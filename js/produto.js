@@ -509,6 +509,8 @@ document.addEventListener('DOMContentLoaded', () => {
         productContent.classList.remove('hidden');
     };
 
+    const isLocationSalesClosed = (loc) => Boolean(loc && loc.salesClosed === true);
+
     const initSeatMap = (product) => {
         if (!product.hasSeatMap) {
             if (productMainContainer) {
@@ -549,7 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Location handling
         if (product.hasLocations && product.locations && product.locations.length > 0) {
             if (webLocationsContainer) webLocationsContainer.classList.remove('hidden');
-            selectedLocation = product.locations[0];
+            selectedLocation = product.locations.find(l => !isLocationSalesClosed(l)) || product.locations[0];
             renderWebLocationTabs(product);
         } else {
             if (webLocationsContainer) webLocationsContainer.classList.add('hidden');
@@ -581,20 +583,51 @@ document.addEventListener('DOMContentLoaded', () => {
         product.locations.forEach((loc) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const isSelected = selectedLocation && selectedLocation.id === loc.id;
-            btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all ${
-                isSelected
-                    ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
-            }`;
-            btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1.5"></i> ${loc.name}`;
-            btn.addEventListener('click', () => {
-                if (selectedLocation && selectedLocation.id === loc.id) return;
-                selectedLocation = loc;
-                renderWebLocationTabs(product);
-            });
+            const isClosed = isLocationSalesClosed(loc);
+            const isSelected = !isClosed && selectedLocation && selectedLocation.id === loc.id;
+            if (isClosed) {
+                btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all bg-gray-900/70 text-gray-500 border border-red-900/40 cursor-not-allowed opacity-75 inline-flex items-center gap-1.5';
+                btn.disabled = true;
+                btn.title = `As vendas para ${loc.name} foram encerradas`;
+                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> <span>${loc.name}</span> <span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-black">ENCERRADO</span>`;
+            } else {
+                btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all ${
+                    isSelected
+                        ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
+                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                }`;
+                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1.5"></i> ${loc.name}`;
+                btn.addEventListener('click', () => {
+                    if (selectedLocation && selectedLocation.id === loc.id) return;
+                    selectedLocation = loc;
+                    renderWebLocationTabs(product);
+                });
+            }
             webLocationsList.appendChild(btn);
         });
+
+        const allClosed = Array.isArray(product.locations) && product.locations.length > 0 && product.locations.every(l => isLocationSalesClosed(l));
+        const closedBannerId = 'web-location-closed-banner';
+        let closedBanner = document.getElementById(closedBannerId);
+        if (allClosed && webLocationsContainer) {
+            if (!closedBanner) {
+                closedBanner = document.createElement('div');
+                closedBanner.id = closedBannerId;
+                closedBanner.className = 'mt-2 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-400 flex items-center gap-2';
+                webLocationsContainer.appendChild(closedBanner);
+            }
+            closedBanner.innerHTML = '<i class="fas fa-ban"></i> <span>As vendas para todos os locais deste evento foram encerradas.</span>';
+            closedBanner.classList.remove('hidden');
+        } else if (closedBanner) {
+            closedBanner.classList.add('hidden');
+        }
+
+        if (payButton) {
+            if (allClosed || isLocationSalesClosed(selectedLocation)) {
+                payButton.disabled = true;
+                payButton.textContent = 'Vendas Encerradas';
+            }
+        }
 
         // Update extra ticket description according to active location pricing
         if (webPurchaseModeContainer && descModeExtra) {
@@ -2008,6 +2041,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Seat Map Validation & Locking
         if (productData.hasSeatMap) {
+            if (productData.hasLocations && isLocationSalesClosed(selectedLocation)) {
+                formStatus.textContent = `As vendas para ${selectedLocation.name} foram encerradas.`;
+                formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
+                payButton.disabled = true;
+                payButton.textContent = 'Vendas Encerradas';
+                return;
+            }
             const all = getAllSelectedSeats();
             const requiresSeats = !hasExtraTicketMode || currentPurchaseMode === 'extra_only';
             if (requiresSeats && all.length === 0) {
@@ -2036,6 +2076,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             body: JSON.stringify({
                                 productId: currentProductId,
                                 sessionId: sessId,
+                                locationId: group.location?.id || null,
                                 seatIds: group.seats,
                                 userIdentifier: userIdentifier
                             })

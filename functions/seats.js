@@ -27,13 +27,37 @@ async function lockSeatsHandler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const { productId, sessionId, seatIds, userIdentifier } = req.body;
+    const { productId, sessionId, locationId, seatIds, userIdentifier } = req.body;
 
     if (!productId || !seatIds || !Array.isArray(seatIds) || seatIds.length === 0 || !userIdentifier) {
         return res.status(400).json({ error: 'Parâmetros obrigatórios ausentes: productId, seatIds (array) e userIdentifier.' });
     }
 
     const db = admin.firestore();
+
+    try {
+        const productSnap = await db.collection('products').doc(productId).get();
+        if (productSnap.exists) {
+            const productData = productSnap.data();
+            if (productData && productData.hasLocations && Array.isArray(productData.locations) && productData.locations.length > 0) {
+                const matchedLoc = productData.locations.find(loc =>
+                    loc && (
+                        (locationId && loc.id === locationId) ||
+                        (sessionId && Array.isArray(loc.sessions) && loc.sessions.some(s => s && s.id === sessionId))
+                    )
+                );
+                const allClosed = productData.locations.every(l => l && l.salesClosed === true);
+                if (allClosed || (matchedLoc && matchedLoc.salesClosed === true)) {
+                    return res.status(400).json({
+                        error: `As vendas para "${(matchedLoc && matchedLoc.name) || 'este local'}" foram encerradas.`
+                    });
+                }
+            }
+        }
+    } catch (prodCheckErr) {
+        console.warn('[lockSeatsHandler] Falha ao verificar status do local no produto:', prodCheckErr);
+    }
+
     const docRef = getSeatDocRef(productId, sessionId);
     const lockDurationMs = 15 * 60 * 1000; // 15 minutos
     const now = Date.now();

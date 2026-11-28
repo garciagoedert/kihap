@@ -1932,6 +1932,20 @@
                                             </div>
                                         </div>
 
+                                        <!-- Encerrar Vendas deste Local -->
+                                        <div class="flex items-center justify-between p-3 bg-red-500/5 dark:bg-red-500/10 border border-red-500/20 rounded-xl">
+                                            <div class="pr-4">
+                                                <label for="active-location-sales-closed" class="text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
+                                                    <i class="fas fa-ban"></i> Encerrar Vendas deste Local
+                                                </label>
+                                                <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">Bloqueia novas compras para esta cidade no site e no app, mantendo o mapa de cadeiras, check-in e histórico de vendas intactos.</p>
+                                            </div>
+                                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                                <input type="checkbox" id="active-location-sales-closed" class="sr-only peer">
+                                                <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                                            </label>
+                                        </div>
+
                                         <!-- Preços Específicos deste Local (Opcional - sobrescreve o valor padrão) -->
                                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-dashed border-gray-200 dark:border-gray-700">
                                             <div class="p-3 bg-blue-500/5 dark:bg-blue-500/10 rounded-xl border border-blue-500/20">

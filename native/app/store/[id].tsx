@@ -250,11 +250,17 @@ export default function ProductDetailScreen() {
         setProduct(data);
         
         if (data.hasLocations && data.locations && data.locations.length > 0) {
+          const openLocations = data.locations.filter((l: any) => !l?.salesClosed);
           const matchedLoc = selectedLocationIdRef.current
-            ? data.locations.find((l: any) => l?.id === selectedLocationIdRef.current)
+            ? data.locations.find((l: any) => l?.id === selectedLocationIdRef.current && !l?.salesClosed)
             : null;
-          const targetLoc = matchedLoc || data.locations[0];
-          selectedLocationIdRef.current = targetLoc?.id ?? null;
+          const targetLoc = matchedLoc || openLocations[0] || data.locations[0];
+          const prevLocId = selectedLocationIdRef.current;
+          const nextLocId = targetLoc?.id ?? null;
+          if (prevLocId && prevLocId !== nextLocId) {
+            setSelectedSeatsBySession({});
+          }
+          selectedLocationIdRef.current = nextLocId;
           setSelectedLocation(targetLoc);
 
           const locSessions = Array.isArray(targetLoc?.sessions) ? targetLoc.sessions : [];
@@ -731,6 +737,19 @@ export default function ProductDetailScreen() {
       return;
     }
 
+    if (
+      product.hasLocations &&
+      Array.isArray(product.locations) &&
+      product.locations.length > 0 &&
+      (selectedLocation?.salesClosed || product.locations.every((l: any) => Boolean(l?.salesClosed)))
+    ) {
+      Alert.alert(
+        'Vendas Encerradas',
+        `As vendas para ${selectedLocation?.name || 'este local'} foram encerradas.`
+      );
+      return;
+    }
+
     const effectiveExtraPrice = (product.hasLocations && selectedLocation?.extraTicketPrice && selectedLocation.extraTicketPrice > 0)
       ? selectedLocation.extraTicketPrice
       : (product.extraTicketPrice || 0);
@@ -875,6 +894,7 @@ export default function ProductDetailScreen() {
             body: JSON.stringify({
               productId: product.id,
               sessionId: sessId,
+              locationId: group.location?.id || null,
               seatIds: group.seats,
               userIdentifier
             })
@@ -1061,6 +1081,14 @@ export default function ProductDetailScreen() {
   const controlsStock = Boolean(product.controlStock);
   const totalAvailableStock = controlsStock ? getProductTotalStock(product) : 0;
   const isProductUnavailable = !isProductAvailableForPurchase(product);
+  const isSelectedLocationClosed = Boolean(product.hasLocations && selectedLocation?.salesClosed);
+  const allLocationsClosed = Boolean(
+    product.hasLocations &&
+    Array.isArray(product.locations) &&
+    product.locations.length > 0 &&
+    product.locations.every((l: any) => Boolean(l?.salesClosed))
+  );
+  const isPurchaseBlocked = isProductUnavailable || isSelectedLocationClosed || allLocationsClosed;
 
   const effective = getEffectiveProductPrice(product, userData);
   let priceText = '';
@@ -1351,12 +1379,23 @@ export default function ProductDetailScreen() {
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 8 }} className="flex-row">
                     {product.locations.map((loc: any) => {
-                      const isSelected = (selectedLocation?.id || product.locations[0]?.id) === loc.id;
+                      const isClosed = Boolean(loc?.salesClosed);
+                      const isSelected = !isClosed && (selectedLocation?.id || product.locations[0]?.id) === loc.id;
                       return (
                         <TouchableOpacity
                           key={loc.id}
-                          activeOpacity={0.8}
+                          activeOpacity={isClosed ? 0.6 : 0.8}
                           onPress={() => {
+                            if (isClosed) {
+                              const openNames = (product.locations || [])
+                                .filter((l: any) => !l?.salesClosed && l?.name)
+                                .map((l: any) => l.name);
+                              const msg = openNames.length > 0
+                                ? `As vendas para ${loc.name} foram encerradas. Locais ainda disponíveis: ${openNames.join(', ')}.`
+                                : `As vendas para ${loc.name} foram encerradas.`;
+                              Alert.alert('Vendas Encerradas', msg);
+                              return;
+                            }
                             if ((selectedLocation?.id || product.locations[0]?.id) === loc.id) return;
                             selectedLocationIdRef.current = loc.id ?? null;
                             setSelectedLocation(loc);
@@ -1370,26 +1409,50 @@ export default function ProductDetailScreen() {
                             padding: 14,
                             borderRadius: 16,
                             borderWidth: 1,
-                            backgroundColor: isSelected ? '#eab308' : (isDark ? '#161616' : '#ffffff'),
-                            borderColor: isSelected ? '#facc15' : (isDark ? '#262626' : '#e5e7eb'),
+                            opacity: isClosed ? 0.75 : 1,
+                            backgroundColor: isClosed
+                              ? (isDark ? '#121212' : '#f3f4f6')
+                              : (isSelected ? '#eab308' : (isDark ? '#161616' : '#ffffff')),
+                            borderColor: isClosed
+                              ? 'rgba(239, 68, 68, 0.35)'
+                              : (isSelected ? '#facc15' : (isDark ? '#262626' : '#e5e7eb')),
                           }}
                         >
-                          <Text 
-                            style={{ 
-                              fontSize: 12, 
-                              fontWeight: '900', 
-                              marginBottom: 4, 
-                              color: isSelected ? '#000000' : (isDark ? '#ffffff' : '#111827') 
-                            }}
-                          >
-                            {loc.name}
-                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: loc.venue ? 4 : 0 }}>
+                            <Text 
+                              style={{ 
+                                fontSize: 12, 
+                                fontWeight: '900', 
+                                color: isClosed
+                                  ? (isDark ? '#9ca3af' : '#6b7280')
+                                  : (isSelected ? '#000000' : (isDark ? '#ffffff' : '#111827'))
+                              }}
+                            >
+                              {loc.name}
+                            </Text>
+                            {isClosed && (
+                              <View
+                                style={{
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                                  borderWidth: 1,
+                                  borderColor: 'rgba(239, 68, 68, 0.35)'
+                                }}
+                              >
+                                <Text style={{ fontSize: 9, fontWeight: '900', color: '#ef4444' }}>
+                                  ENCERRADO
+                                </Text>
+                              </View>
+                            )}
+                          </View>
                           {loc.venue ? (
                             <Text 
                               style={{ 
                                 fontSize: 11, 
                                 fontWeight: '700', 
-                                color: isSelected ? '#1f2937' : '#6b7280' 
+                                color: isClosed ? '#6b7280' : (isSelected ? '#1f2937' : '#6b7280')
                               }}
                             >
                               {loc.venue}
@@ -1399,6 +1462,22 @@ export default function ProductDetailScreen() {
                       );
                     })}
                   </ScrollView>
+                  {allLocationsClosed && (
+                    <View
+                      style={{
+                        marginTop: 10,
+                        padding: 10,
+                        borderRadius: 12,
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(239, 68, 68, 0.3)'
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#ef4444' }}>
+                        As vendas para todos os locais deste evento foram encerradas.
+                      </Text>
+                    </View>
+                  )}
                 </View>
               )}
 
@@ -2281,9 +2360,9 @@ export default function ProductDetailScreen() {
 
         <TouchableOpacity 
           onPress={handleAddToCart}
-          disabled={lockingSeats || isProductUnavailable}
+          disabled={lockingSeats || isPurchaseBlocked}
           className={`py-5 rounded-2xl items-center justify-center flex-row shadow-lg ${
-            isProductUnavailable
+            isPurchaseBlocked
               ? 'bg-gray-400 dark:bg-gray-700'
               : 'bg-[#014fa4] shadow-blue-500/20'
           }`}
@@ -2291,9 +2370,9 @@ export default function ProductDetailScreen() {
         >
           {lockingSeats ? (
             <ActivityIndicator size="small" color="#fff" />
-          ) : isProductUnavailable ? (
+          ) : isPurchaseBlocked ? (
             <Text className="text-white font-black uppercase tracking-widest">
-              Produto Esgotado
+              {(isSelectedLocationClosed || allLocationsClosed) ? 'Vendas Encerradas' : 'Produto Esgotado'}
             </Text>
           ) : (
             <>

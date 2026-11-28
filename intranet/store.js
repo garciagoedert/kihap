@@ -471,6 +471,7 @@ export async function setupStorePage() {
     const activeLocationPriceInput = document.getElementById('active-location-price');
     const activeLocationExtraTicketPriceInput = document.getElementById('active-location-extra-ticket-price');
     const activeLocationHalfPriceInput = document.getElementById('active-location-half-price');
+    const activeLocationSalesClosedInput = document.getElementById('active-location-sales-closed');
     let currentLocationsList = [];
     let activeLocationIndex = 0;
 
@@ -1679,6 +1680,9 @@ export async function setupStorePage() {
             const parsed = parseInt(activeLocationHalfPriceInput.value, 10);
             loc.halfPrice = (!isNaN(parsed) && parsed > 0) ? parsed : null;
         }
+        if (activeLocationSalesClosedInput) {
+            loc.salesClosed = Boolean(activeLocationSalesClosedInput.checked);
+        }
         loc.seatMapConfig = {
             layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
             rows: Math.min(26, Math.max(1, parseInt(seatMapRowsInput ? seatMapRowsInput.value : 8, 10) || 8)),
@@ -1704,6 +1708,7 @@ export async function setupStorePage() {
         if (activeLocationPriceInput) activeLocationPriceInput.value = (loc.price !== undefined && loc.price !== null) ? loc.price : '';
         if (activeLocationExtraTicketPriceInput) activeLocationExtraTicketPriceInput.value = (loc.extraTicketPrice !== undefined && loc.extraTicketPrice !== null) ? loc.extraTicketPrice : '';
         if (activeLocationHalfPriceInput) activeLocationHalfPriceInput.value = (loc.halfPrice !== undefined && loc.halfPrice !== null) ? loc.halfPrice : '';
+        if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = Boolean(loc.salesClosed);
 
         const smConfig = loc.seatMapConfig || {};
         if (seatMapLayoutTypeInput) {
@@ -1769,11 +1774,15 @@ export async function setupStorePage() {
             const priceTagIndicator = hasCustomPrices
                 ? `<span class="px-1.5 py-0.2 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-emerald-500/20 text-emerald-500'} text-[10px]" title="Possui preço personalizado">R$</span>`
                 : '';
+            const closedBadge = loc.salesClosed
+                ? `<span class="px-1.5 py-0.5 rounded-md ${isActive ? 'bg-red-500 text-white' : 'bg-red-500/15 text-red-500 border border-red-500/30'} text-[9px] font-black uppercase tracking-wider">Encerrado</span>`
+                : '';
 
             tabBtn.innerHTML = `
                 <i class="fas fa-map-marker-alt text-[10px]"></i>
                 <span>${loc.name || `Local ${idx + 1}`}</span>
                 ${priceTagIndicator}
+                ${closedBadge}
                 ${currentLocationsList.length > 1 ? `
                 <button type="button" class="btn-remove-location ml-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Remover Local">
                     &times;
@@ -1814,6 +1823,7 @@ export async function setupStorePage() {
             address: '',
             price: null,
             extraTicketPrice: null,
+            salesClosed: false,
             seatMapConfig: {
                 layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
                 rows: 8,
@@ -1866,6 +1876,15 @@ export async function setupStorePage() {
         });
     }
 
+    if (activeLocationSalesClosedInput) {
+        activeLocationSalesClosedInput.addEventListener('change', () => {
+            if (currentLocationsList[activeLocationIndex]) {
+                currentLocationsList[activeLocationIndex].salesClosed = Boolean(activeLocationSalesClosedInput.checked);
+                renderLocationTabs();
+            }
+        });
+    }
+
     if (productHasLocationsInput) {
         productHasLocationsInput.addEventListener('change', () => {
             if (productHasLocationsInput.checked) {
@@ -1878,6 +1897,7 @@ export async function setupStorePage() {
                         address: '',
                         price: null,
                         extraTicketPrice: null,
+                        salesClosed: false,
                         seatMapConfig: {
                             layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
                             rows: Math.min(26, Math.max(1, parseInt(seatMapRowsInput ? seatMapRowsInput.value : 8, 10) || 8)),
