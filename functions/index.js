@@ -26,7 +26,11 @@ const {
     updateScheduledPushNotification,
     cancelScheduledPushNotification,
     listScheduledPushNotifications,
-    processScheduledPushNotifications
+    processScheduledPushNotifications,
+    checkPushReceipts,
+    trackPushEngagement,
+    listPushDispatches,
+    getPushDispatchReport
 } = require('./notifications.js');
 exports.sendPushNotification = sendPushNotification;
 exports.getPushStats = getPushStats;
@@ -35,6 +39,10 @@ exports.updateScheduledPushNotification = updateScheduledPushNotification;
 exports.cancelScheduledPushNotification = cancelScheduledPushNotification;
 exports.listScheduledPushNotifications = listScheduledPushNotifications;
 exports.processScheduledPushNotifications = processScheduledPushNotifications;
+exports.checkPushReceipts = checkPushReceipts;
+exports.trackPushEngagement = trackPushEngagement;
+exports.listPushDispatches = listPushDispatches;
+exports.getPushDispatchReport = getPushDispatchReport;
 
 const {
     sendKihapCheer,

@@ -418,13 +418,14 @@
                                     <th class="py-3 px-4 font-semibold">Data / Hora</th>
                                     <th class="py-3 px-4 font-semibold">Título e Mensagem</th>
                                     <th class="py-3 px-4 font-semibold">Destino</th>
-                                    <th class="py-3 px-4 font-semibold text-center">Status</th>
-                                    <th class="py-3 px-4 font-semibold text-right">Enviado por</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Entrega</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Visualizações</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Detalhes</th>
                                 </tr>
                             </thead>
                             <tbody id="historyTableBody" class="divide-y divide-gray-100 dark:divide-gray-800">
                                 <tr>
-                                    <td colspan="5" class="py-8 text-center text-gray-400">
+                                    <td colspan="6" class="py-8 text-center text-gray-400">
                                         <i class="fas fa-spinner fa-spin mr-2"></i> Carregando histórico...
                                     </td>
                                 </tr>
@@ -571,10 +572,93 @@
         </div>
     </div>
 
+    <!-- Dispatch Report Modal -->
+    <div id="dispatchReportModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-[#1a1a1a] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-gray-200 dark:border-gray-700 shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-gray-100 dark:border-gray-800 flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5 mb-1">
+                        <i class="fas fa-chart-bar"></i> Relatório de Entrega e Visualizações
+                    </div>
+                    <h3 id="reportModalTitle" class="text-lg font-bold text-gray-900 dark:text-white truncate">...</h3>
+                    <p id="reportModalBody" class="text-xs text-gray-500 dark:text-gray-400 mt-1 break-words">...</p>
+                    <div id="reportModalMeta" class="text-[11px] text-gray-400 mt-2">...</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="refreshReportReceiptsBtn" class="hidden px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 text-xs font-semibold transition-colors">
+                        <i class="fas fa-sync-alt mr-1"></i> Verificar Entregas
+                    </button>
+                    <button type="button" id="closeReportModalBtn" class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5">
+                <!-- KPIs do Disparo -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Enviados</div>
+                        <div id="reportSentCount" class="text-xl font-extrabold text-gray-900 dark:text-white mt-0.5">0</div>
+                        <div id="reportSentSub" class="text-[10px] text-gray-400 mt-0.5">0 aparelhos</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Entregues (APNs/FCM)</div>
+                        <div id="reportDeliveredCount" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">-</div>
+                        <div id="reportDeliveredSub" class="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Aguardando</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200/70 dark:border-red-800/50">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-red-700 dark:text-red-400">Falhas</div>
+                        <div id="reportFailedCount" class="text-xl font-extrabold text-red-700 dark:text-red-300 mt-0.5">0</div>
+                        <div id="reportFailedSub" class="text-[10px] text-red-600/80 dark:text-red-400/80 mt-0.5">Sem falhas</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">Abriram / Leram</div>
+                        <div id="reportOpenedCount" class="text-xl font-extrabold text-blue-700 dark:text-blue-300 mt-0.5">0</div>
+                        <div id="reportOpenedSub" class="text-[10px] text-blue-600/80 dark:text-blue-400/80 mt-0.5">0% taxa</div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200/70 dark:border-gray-700/60 text-[11px] text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-info-circle text-amber-500 mr-1"></i>
+                    <strong>Entregues</strong> confirma o recebimento pelos servidores da Apple/Google e remove tokens desinstalados automaticamente.
+                    <strong>Abriram / Leram</strong> conta alunos únicos que tocaram no push ou abriram a notificação dentro do app (iOS e Android não notificam visualização passiva na tela bloqueada sem toque).
+                </div>
+
+                <!-- Lista de Alunos que Abriram -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">
+                        Alunos que abriram ou leram a notificação
+                    </h4>
+                    <div class="border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto max-h-64">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase tracking-wider text-[10px] border-b border-gray-200 dark:border-gray-800 sticky top-0">
+                                    <tr>
+                                        <th class="py-2.5 px-3 font-semibold">Aluno</th>
+                                        <th class="py-2.5 px-3 font-semibold">Unidade</th>
+                                        <th class="py-2.5 px-3 font-semibold">Origem</th>
+                                        <th class="py-2.5 px-3 font-semibold text-center">Plataforma</th>
+                                        <th class="py-2.5 px-3 font-semibold text-right">Data / Hora</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportOpensTableBody" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-gray-400">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="firebase-config.js" type="module"></script>
     <script src="common-ui.js" type="module"></script>
-    <script src="marketing.js?v=2.1" type="module"></script>
+    <script src="marketing.js?v=2.2" type="module"></script>
 </body>
 
 </html>

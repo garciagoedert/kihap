@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -21,7 +21,7 @@ import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { useRouter, useSegments } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
-import { registerForPushNotificationsAsync, clearNotificationBadgeAsync } from '../src/services/notifications';
+import { registerForPushNotificationsAsync, clearNotificationBadgeAsync, trackPushNotificationEngagement } from '../src/services/notifications';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -29,6 +29,18 @@ function RootLayoutNav() {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+  const pendingDispatchTapRef = useRef<string | null>(null);
+  const userUidRef = useRef<string | undefined>(user?.uid);
+
+  useEffect(() => {
+    userUidRef.current = user?.uid;
+    if (user?.uid && pendingDispatchTapRef.current) {
+      const pendingDispatchId = pendingDispatchTapRef.current;
+      pendingDispatchTapRef.current = null;
+      trackPushNotificationEngagement(pendingDispatchId, 'push_tap');
+    }
+  }, [user?.uid]);
 
   // Força verificação e aplicação de atualização OTA ao abrir o app
   useEffect(() => {
@@ -65,11 +77,32 @@ function RootLayoutNav() {
     return () => sub.remove();
   }, []);
 
-  // Listener para quando o usuário toca na notificação recebida
+  // Listener para quando o usuário toca na notificação recebida (inclui abertura a frio)
   useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+    const handleNotificationResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const requestId = response.notification?.request?.identifier;
+      if (requestId && handledNotificationIdsRef.current.has(requestId)) {
+        return;
+      }
+      if (requestId) {
+        handledNotificationIdsRef.current.add(requestId);
+      }
+
       clearNotificationBadgeAsync();
-      const data = response.notification.request.content.data;
+      const data = (response.notification?.request?.content?.data || {}) as Record<string, any>;
+      const dispatchId = typeof data?.dispatchId === 'string' && data.dispatchId.trim()
+        ? data.dispatchId.trim()
+        : null;
+
+      if (dispatchId) {
+        if (userUidRef.current) {
+          trackPushNotificationEngagement(dispatchId, 'push_tap');
+        } else {
+          pendingDispatchTapRef.current = dispatchId;
+        }
+      }
+
       if (data?.url) {
         try {
           router.push(data.url as any);
@@ -79,7 +112,19 @@ function RootLayoutNav() {
       } else {
         router.push('/(tabs)/notificacoes');
       }
-    });
+    };
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
+
+    if (Platform.OS !== 'web' && typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (response) {
+            handleNotificationResponse(response);
+          }
+        })
+        .catch(() => {});
+    }
 
     return () => subscription.remove();
   }, [router]);

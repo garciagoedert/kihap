@@ -1,5 +1,5 @@
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
-import { collection, query, orderBy, limit, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { collection, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { db, functions, auth } from "./firebase-config.js";
 import { getUnidades, loadComponents } from "./common-ui.js";
@@ -11,6 +11,8 @@ const schedulePushNotification = httpsCallable(functions, 'schedulePushNotificat
 const updateScheduledPushNotification = httpsCallable(functions, 'updateScheduledPushNotification');
 const cancelScheduledPushNotification = httpsCallable(functions, 'cancelScheduledPushNotification');
 const listScheduledPushNotifications = httpsCallable(functions, 'listScheduledPushNotifications');
+const listPushDispatches = httpsCallable(functions, 'listPushDispatches');
+const getPushDispatchReport = httpsCallable(functions, 'getPushDispatchReport');
 
 const RECURRENCE_LABELS = {
     once: 'Envio único',
@@ -29,6 +31,8 @@ let currentSendMode = 'now'; // 'now' | 'schedule'
 let editingScheduleId = null;
 let scheduledItemsCache = [];
 let currentScheduledFilter = 'pending'; // 'pending' | 'all'
+let historyItemsCache = [];
+let currentReportDispatchId = null;
 let switchTabFn = null;
 
 // Elements - Navigation
@@ -104,6 +108,23 @@ const historyTableBody = document.getElementById('historyTableBody');
 const refreshHistoryBtn = document.getElementById('refreshHistoryBtn');
 const saveTriggersBtn = document.getElementById('saveTriggersBtn');
 
+// Elements - Dispatch Report Modal
+const dispatchReportModal = document.getElementById('dispatchReportModal');
+const reportModalTitle = document.getElementById('reportModalTitle');
+const reportModalBody = document.getElementById('reportModalBody');
+const reportModalMeta = document.getElementById('reportModalMeta');
+const closeReportModalBtn = document.getElementById('closeReportModalBtn');
+const refreshReportReceiptsBtn = document.getElementById('refreshReportReceiptsBtn');
+const reportSentCount = document.getElementById('reportSentCount');
+const reportSentSub = document.getElementById('reportSentSub');
+const reportDeliveredCount = document.getElementById('reportDeliveredCount');
+const reportDeliveredSub = document.getElementById('reportDeliveredSub');
+const reportFailedCount = document.getElementById('reportFailedCount');
+const reportFailedSub = document.getElementById('reportFailedSub');
+const reportOpenedCount = document.getElementById('reportOpenedCount');
+const reportOpenedSub = document.getElementById('reportOpenedSub');
+const reportOpensTableBody = document.getElementById('reportOpensTableBody');
+
 // Elements - KPIs
 const kpiDevices = document.getElementById('kpiDevices');
 const kpiUsers = document.getElementById('kpiUsers');
@@ -117,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTargetSelection();
     initScheduleControls();
     initScheduledTableActions();
+    initDispatchReportModal();
     setupStudentSearch();
 
     onAuthStateChanged(auth, (user) => {
@@ -1084,28 +1106,30 @@ function renderScheduledTable() {
 
 refreshScheduledBtn?.addEventListener('click', loadScheduledDispatches);
 
-// --- HISTORY LOGIC ---
+// --- HISTORY & REPORT LOGIC ---
 async function loadHistory() {
     if (!historyTableBody) return;
-    historyTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-gray-400"><i class="fas fa-spinner fa-spin mr-2"></i> Carregando histórico...</td></tr>';
+    historyTableBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-gray-400"><i class="fas fa-spinner fa-spin mr-2"></i> Carregando histórico...</td></tr>';
 
     try {
-        const q = query(collection(db, 'push_dispatches'), orderBy('createdAt', 'desc'), limit(25));
-        const snap = await getDocs(q);
+        const result = await listPushDispatches();
+        const resData = result.data || {};
+        const items = Array.isArray(resData.items) ? resData.items : [];
+        historyItemsCache = items;
 
         if (kpiDispatches) {
-            kpiDispatches.textContent = String(snap.size);
+            kpiDispatches.textContent = String(resData.monthCount ?? items.length);
         }
 
-        if (snap.empty) {
-            historyTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-gray-400">Nenhum disparo realizado ainda.</td></tr>';
+        if (items.length === 0) {
+            historyTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-gray-400">Nenhum disparo realizado ainda.</td></tr>';
             return;
         }
 
-        historyTableBody.innerHTML = snap.docs.map(d => {
-            const data = d.data();
-            const dateStr = data.createdAt?.toDate 
-                ? data.createdAt.toDate().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        historyTableBody.innerHTML = items.map(data => {
+            const createdDt = data.createdAtIso ? new Date(data.createdAtIso) : null;
+            const dateStr = createdDt && !Number.isNaN(createdDt.getTime())
+                ? createdDt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
                 : 'Hoje';
 
             let targetBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold text-[10px]">🌐 Todos</span>';
@@ -1119,9 +1143,54 @@ async function loadHistory() {
                 ? '<span class="ml-1 inline-flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-300 font-semibold bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded"><i class="fas fa-calendar-check"></i> Agendado</span>'
                 : '';
 
-            const statusBadge = data.testMode
-                ? '<span class="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-flask"></i> Simulação</span>'
-                : `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-check"></i> ${data.successCount || 0} entregues</span>`;
+            let deliveryCell = '';
+            if (data.testMode || data.receiptStatus === 'simulated') {
+                deliveryCell = '<span class="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-flask"></i> Simulação</span>';
+            } else if (data.receiptStatus === 'legacy') {
+                deliveryCell = `<span title="Disparo anterior ao rastreamento de recibos" class="inline-flex items-center gap-1 text-[10px] text-gray-600 dark:text-gray-300 font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md"><i class="fas fa-paper-plane"></i> ${data.successCount || 0} aceitos</span>`;
+            } else if (data.receiptStatus === 'pending') {
+                const confirmed = Number(data.deliveredCount || 0);
+                const subText = confirmed > 0
+                    ? `${confirmed} confirmados • checagem pendente`
+                    : 'checagem pendente';
+                deliveryCell = `
+                    <span class="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md">
+                        <i class="fas fa-clock"></i> ${data.successCount || 0} aceitos
+                    </span>
+                    <div class="text-[10px] text-gray-400 mt-0.5">${subText}</div>
+                `;
+            } else {
+                const delivered = Number(data.deliveredCount ?? 0);
+                const failed = Number(data.receiptErrorCount ?? 0);
+                const failedLine = failed > 0
+                    ? `<div class="text-[10px] text-red-500 mt-0.5">${failed} falha${failed === 1 ? '' : 's'}</div>`
+                    : '';
+                deliveryCell = `
+                    <span class="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
+                        <i class="fas fa-check-double"></i> ${delivered} entregues
+                    </span>
+                    ${failedLine}
+                `;
+            }
+
+            let viewsCell = '<span class="text-gray-400">—</span>';
+            if (!data.testMode && data.receiptStatus !== 'simulated' && data.receiptStatus !== 'legacy') {
+                const opened = Number(data.openedCount || 0);
+                const denom = Number(data.usersWithTokensCount || data.deliveredCount || data.successCount || 0);
+                const pct = denom > 0 ? Math.min(100, Math.round((opened / denom) * 100)) : 0;
+                const pushTap = Number(data.pushTapCount || 0);
+                const inApp = Number(data.inAppReadCount || 0);
+                const subBreakdown = opened > 0
+                    ? `<div class="text-[10px] text-gray-400 mt-0.5">${pushTap} toque • ${inApp} no app</div>`
+                    : '';
+                viewsCell = `
+                    <div>
+                        <span class="font-bold text-blue-600 dark:text-blue-400">${opened} ${opened === 1 ? 'aluno' : 'alunos'}</span>
+                        <span class="text-[10px] text-gray-400">(${pct}%)</span>
+                    </div>
+                    ${subBreakdown}
+                `;
+            }
 
             return `
                 <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
@@ -1131,19 +1200,219 @@ async function loadHistory() {
                         <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(data.body || '')}</div>
                     </td>
                     <td class="py-3 px-4 whitespace-nowrap">${targetBadge}</td>
-                    <td class="py-3 px-4 text-center whitespace-nowrap">${statusBadge}</td>
-                    <td class="py-3 px-4 text-right text-gray-400 text-[11px] whitespace-nowrap">${escapeHtml((data.sentBy || 'Admin').split('@')[0])}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">${deliveryCell}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">${viewsCell}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-2">
+                            <span class="text-[10px] text-gray-400 hidden xl:inline">${escapeHtml((data.sentBy || 'Admin').split('@')[0])}</span>
+                            <button type="button" data-action="report" data-id="${escapeHtml(data.id)}" class="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 text-[11px] font-semibold transition-colors">
+                                <i class="fas fa-chart-bar mr-1"></i>Relatório
+                            </button>
+                        </div>
+                    </td>
                 </tr>
             `;
         }).join('');
 
     } catch (e) {
         console.error("Erro ao carregar histórico:", e);
-        historyTableBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Erro ao carregar histórico: ${escapeHtml(e.message)}</td></tr>`;
+        historyTableBody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-red-500">Erro ao carregar histórico: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 
 refreshHistoryBtn?.addEventListener('click', loadHistory);
+
+function initDispatchReportModal() {
+    historyTableBody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="report"]');
+        if (!btn) return;
+        const dispatchId = btn.dataset.id;
+        if (dispatchId) {
+            openDispatchReport(dispatchId);
+        }
+    });
+
+    closeReportModalBtn?.addEventListener('click', () => {
+        dispatchReportModal?.classList.add('hidden');
+    });
+
+    dispatchReportModal?.addEventListener('click', (e) => {
+        if (e.target === dispatchReportModal) {
+            dispatchReportModal.classList.add('hidden');
+        }
+    });
+
+    refreshReportReceiptsBtn?.addEventListener('click', async () => {
+        if (!currentReportDispatchId) return;
+        await openDispatchReport(currentReportDispatchId, { refreshReceipts: true });
+        loadHistory();
+    });
+}
+
+function formatDispatchMetaSummary(dispatch) {
+    const createdDt = dispatch.createdAtIso ? new Date(dispatch.createdAtIso) : null;
+    const dateStr = createdDt && !Number.isNaN(createdDt.getTime())
+        ? createdDt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : 'Agora';
+
+    let targetLabel = 'Todos os alunos';
+    if (dispatch.targetType === 'unit') {
+        targetLabel = dispatch.unitNames?.length
+            ? `Unidades: ${dispatch.unitNames.join(', ')}`
+            : (dispatch.unitName || 'Unidades');
+    } else if (dispatch.targetType === 'student') {
+        targetLabel = 'Aluno específico';
+    }
+
+    const author = (dispatch.sentBy || 'Admin').split('@')[0];
+    return `${dateStr} • ${targetLabel} • por ${author}`;
+}
+
+async function openDispatchReport(dispatchId, { refreshReceipts = false } = {}) {
+    currentReportDispatchId = dispatchId;
+
+    const cached = historyItemsCache.find(item => item.id === dispatchId);
+    if (cached) {
+        if (reportModalTitle) reportModalTitle.textContent = cached.title || 'Notificação';
+        if (reportModalBody) reportModalBody.textContent = cached.body || '';
+        if (reportModalMeta) reportModalMeta.textContent = formatDispatchMetaSummary(cached);
+    }
+
+    if (reportOpensTableBody) {
+        reportOpensTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-gray-400"><i class="fas fa-spinner fa-spin mr-2"></i> Carregando relatório...</td></tr>';
+    }
+    dispatchReportModal?.classList.remove('hidden');
+
+    if (refreshReportReceiptsBtn) {
+        refreshReportReceiptsBtn.disabled = true;
+        if (refreshReceipts) {
+            refreshReportReceiptsBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Verificando...';
+        }
+    }
+
+    try {
+        const result = await getPushDispatchReport({ dispatchId, refreshReceipts });
+        const resData = result.data || {};
+        const dispatch = resData.dispatch || cached || {};
+        const opens = Array.isArray(resData.opens) ? resData.opens : [];
+
+        if (reportModalTitle) reportModalTitle.textContent = dispatch.title || 'Notificação';
+        if (reportModalBody) reportModalBody.textContent = dispatch.body || '';
+        if (reportModalMeta) reportModalMeta.textContent = formatDispatchMetaSummary(dispatch);
+
+        const isSimulated = Boolean(dispatch.testMode) || dispatch.receiptStatus === 'simulated';
+        const isLegacy = dispatch.receiptStatus === 'legacy';
+        const isPending = dispatch.receiptStatus === 'pending';
+
+        if (refreshReportReceiptsBtn) {
+            refreshReportReceiptsBtn.classList.toggle('hidden', !isPending);
+            refreshReportReceiptsBtn.innerHTML = '<i class="fas fa-sync-alt mr-1"></i> Verificar Entregas';
+            refreshReportReceiptsBtn.disabled = false;
+        }
+
+        const sentCount = Number(dispatch.successCount || 0);
+        const tokensCount = Number(dispatch.tokensCount || 0);
+        const usersSub = dispatch.usersWithTokensCount !== null && dispatch.usersWithTokensCount !== undefined
+            ? ` • ${dispatch.usersWithTokensCount} alunos`
+            : '';
+        if (reportSentCount) reportSentCount.textContent = String(sentCount);
+        if (reportSentSub) reportSentSub.textContent = `${tokensCount} aparelhos${usersSub}`;
+
+        if (isSimulated) {
+            if (reportDeliveredCount) reportDeliveredCount.textContent = '—';
+            if (reportDeliveredSub) reportDeliveredSub.textContent = 'Modo simulação';
+            if (reportFailedCount) reportFailedCount.textContent = '0';
+            if (reportFailedSub) reportFailedSub.textContent = 'Modo simulação';
+            if (reportOpenedCount) reportOpenedCount.textContent = '—';
+            if (reportOpenedSub) reportOpenedSub.textContent = 'Modo simulação';
+        } else if (isLegacy) {
+            if (reportDeliveredCount) reportDeliveredCount.textContent = '—';
+            if (reportDeliveredSub) reportDeliveredSub.textContent = 'Disparo legado';
+            if (reportFailedCount) reportFailedCount.textContent = String(dispatch.errorCount || 0);
+            if (reportFailedSub) reportFailedSub.textContent = dispatch.errorCount ? 'Erro no envio' : 'Sem falhas';
+            if (reportOpenedCount) reportOpenedCount.textContent = '—';
+            if (reportOpenedSub) reportOpenedSub.textContent = 'Sem rastreamento legado';
+        } else {
+            const delivered = Number(dispatch.deliveredCount ?? 0);
+            const deliveryDenom = Math.max(sentCount, delivered);
+            const deliveryPct = deliveryDenom > 0 ? Math.min(100, Math.round((delivered / deliveryDenom) * 100)) : 0;
+            if (reportDeliveredCount) reportDeliveredCount.textContent = String(delivered);
+            if (reportDeliveredSub) {
+                reportDeliveredSub.textContent = isPending
+                    ? 'Verificando recibos...'
+                    : `${deliveryPct}% confirmados`;
+            }
+
+            const failed = Number(dispatch.receiptErrorCount ?? dispatch.errorCount ?? 0);
+            const breakdownEntries = Object.entries(dispatch.receiptErrorBreakdown || {});
+            if (reportFailedCount) reportFailedCount.textContent = String(failed);
+            if (reportFailedSub) {
+                reportFailedSub.textContent = breakdownEntries.length > 0
+                    ? breakdownEntries.map(([code, cnt]) => `${code}: ${cnt}`).join(', ')
+                    : (failed > 0 ? 'Falha no envio' : 'Sem falhas');
+            }
+
+            const opened = Number(dispatch.openedCount || 0);
+            const openDenom = Number(dispatch.usersWithTokensCount || delivered || sentCount || 0);
+            const openPct = openDenom > 0 ? Math.min(100, Math.round((opened / openDenom) * 100)) : 0;
+            const pushTap = Number(dispatch.pushTapCount || 0);
+            const inApp = Number(dispatch.inAppReadCount || 0);
+            if (reportOpenedCount) reportOpenedCount.textContent = String(opened);
+            if (reportOpenedSub) reportOpenedSub.textContent = `${openPct}% • ${pushTap} toque / ${inApp} no app`;
+        }
+
+        if (reportOpensTableBody) {
+            if (opens.length === 0) {
+                const msg = isSimulated
+                    ? 'Disparos em modo simulação não geram visualizações reais.'
+                    : 'Nenhum aluno registrou abertura desta notificação ainda.';
+                reportOpensTableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">${msg}</td></tr>`;
+            } else {
+                reportOpensTableBody.innerHTML = opens.map(o => {
+                    const origins = [];
+                    if (o.tappedPushAtIso) {
+                        origins.push('<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 text-[10px] font-semibold">Tocou no push</span>');
+                    }
+                    if (o.readInAppAtIso) {
+                        origins.push('<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 text-[10px] font-semibold">Leu no app</span>');
+                    }
+                    const originsHtml = origins.length > 0 ? origins.join(' ') : '<span class="text-gray-400">Abriu</span>';
+
+                    const platLabel = o.platform === 'ios'
+                        ? 'iOS'
+                        : (o.platform === 'android' ? 'Android' : (o.platform === 'web' ? 'Web' : '—'));
+
+                    const dt = o.firstOpenedAtIso ? new Date(o.firstOpenedAtIso) : null;
+                    const dtStr = dt && !Number.isNaN(dt.getTime())
+                        ? dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                        : '-';
+
+                    return `
+                        <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-800/40">
+                            <td class="py-2.5 px-3">
+                                <div class="font-bold text-gray-900 dark:text-white">${escapeHtml(o.userName || 'Aluno')}</div>
+                                ${o.userEmail ? `<div class="text-[10px] text-gray-400">${escapeHtml(o.userEmail)}</div>` : ''}
+                            </td>
+                            <td class="py-2.5 px-3 text-gray-600 dark:text-gray-300 whitespace-nowrap">${escapeHtml(o.userUnit || 'Sem Unidade')}</td>
+                            <td class="py-2.5 px-3 whitespace-nowrap">${originsHtml}</td>
+                            <td class="py-2.5 px-3 text-center text-gray-500 dark:text-gray-400 whitespace-nowrap">${platLabel}</td>
+                            <td class="py-2.5 px-3 text-right text-gray-500 whitespace-nowrap">${dtStr}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+    } catch (e) {
+        console.error('Erro ao carregar relatório do disparo:', e);
+        if (refreshReportReceiptsBtn) {
+            refreshReportReceiptsBtn.innerHTML = '<i class="fas fa-sync-alt mr-1"></i> Verificar Entregas';
+            refreshReportReceiptsBtn.disabled = false;
+        }
+        if (reportOpensTableBody) {
+            reportOpensTableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Erro ao carregar relatório: ${escapeHtml(e.message || String(e))}</td></tr>`;
+        }
+    }
+}
 
 // --- TRIGGERS LOGIC ---
 async function loadTriggers() {

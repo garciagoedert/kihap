@@ -3,7 +3,9 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { doc, updateDoc, arrayUnion, serverTimestamp } from 'firebase/firestore';
-import { db } from './firebase';
+import { getAuth } from 'firebase/auth';
+import { httpsCallable } from 'firebase/functions';
+import app, { db, functions } from './firebase';
 
 // Comportamento quando o app está aberto em primeiro plano (foreground)
 Notifications.setNotificationHandler({
@@ -133,6 +135,28 @@ export async function savePushTokenToFirestore(
     console.log(`[Push] Token registrado com sucesso para o usuário ${userId}`);
   } catch (error) {
     console.warn(`[Push] Erro ao salvar token no Firestore:`, error);
+  }
+}
+
+/**
+ * Registra abertura de push ou leitura in-app no backend de métricas.
+ */
+export async function trackPushNotificationEngagement(
+  dispatchId: string,
+  source: 'push_tap' | 'in_app_read' = 'push_tap',
+  notificationId?: string
+): Promise<void> {
+  if (!dispatchId || !getAuth(app).currentUser) return;
+  try {
+    const trackFn = httpsCallable(functions, 'trackPushEngagement');
+    await trackFn({
+      dispatchId,
+      source,
+      platform: Platform.OS,
+      notificationId: notificationId || null,
+    });
+  } catch (error) {
+    console.warn('[Push] Falha silenciosa ao registrar visualização:', error);
   }
 }
 

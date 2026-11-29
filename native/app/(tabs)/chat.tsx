@@ -3,6 +3,7 @@ import { View, Text, FlatList, Image, TouchableOpacity, ActivityIndicator, TextI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { collection, query, where, onSnapshot, doc, getDoc, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { db } from '../../src/services/firebase';
+import { trackPushNotificationEngagement } from '../../src/services/notifications';
 import { useAuth } from '../../src/context/AuthContext';
 import { useColorScheme } from 'nativewind';
 import { Search, Edit3, MessageCircle, Award, CreditCard, Bell, ArrowLeft } from 'lucide-react-native';
@@ -58,6 +59,11 @@ export default function ChatScreen() {
       setExpandedNotifId(null);
     } else {
       setExpandedNotifId(notif.id);
+    }
+
+    const dispatchId = notif?.dispatchId || notif?.data?.dispatchId;
+    if (typeof dispatchId === 'string' && dispatchId.trim()) {
+      trackPushNotificationEngagement(dispatchId.trim(), 'in_app_read', notif.id);
     }
 
     if (!notif.read) {
