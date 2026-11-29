@@ -36,13 +36,56 @@ async function assertCanManagePush(context) {
 }
 
 /**
+ * Normaliza e deduplica lista de unidades preservando a capitalização original.
+ */
+function normalizeUnitNamesList(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const result = [];
+    for (const item of rawList) {
+        const trimmed = String(item || '').trim();
+        const lower = trimmed.toLowerCase();
+        if (!trimmed || lower === 'all' || seen.has(lower)) continue;
+        seen.add(lower);
+        result.push(trimmed);
+    }
+    return result;
+}
+
+/**
+ * Verifica se a unidade de um aluno corresponde a alguma das unidades selecionadas.
+ */
+function matchesSelectedUnits(userUnitRaw, unitNames = [], unitName = '') {
+    let normalizedTargets = [];
+    if (Array.isArray(unitNames) && unitNames.length > 0) {
+        normalizedTargets = unitNames
+            .map(u => String(u || '').trim().toLowerCase())
+            .filter(u => u && u !== 'all');
+    } else if (unitName && String(unitName).trim().toLowerCase() !== 'all') {
+        normalizedTargets = [String(unitName).trim().toLowerCase()];
+    }
+
+    if (normalizedTargets.length === 0) {
+        return true;
+    }
+
+    const userUnit = String(userUnitRaw || '').trim().toLowerCase();
+    if (!userUnit) {
+        return false;
+    }
+
+    return normalizedTargets.some(
+        normUnit => userUnit === normUnit || userUnit.includes(normUnit) || normUnit.includes(userUnit)
+    );
+}
+
+/**
  * Valida e normaliza o payload de envio imediato ou agendado.
  */
 function normalizePushPayload(data = {}, { requireSchedule = false } = {}) {
     const title = String(data.title || '').trim();
     const body = String(data.body || '').trim();
     const targetType = String(data.targetType || 'all').trim();
-    const unitName = targetType === 'unit' ? String(data.unitName || '').trim() : '';
     const studentId = targetType === 'student' ? String(data.studentId || '').trim() : '';
     const studentName = targetType === 'student' && data.studentName
         ? String(data.studentName).trim()
@@ -69,11 +112,33 @@ function normalizePushPayload(data = {}, { requireSchedule = false } = {}) {
         throw new functions.https.HttpsError('invalid-argument', 'ID do aluno é obrigatório.');
     }
 
+    let unitNames = [];
+    let unitName = '';
+    if (targetType === 'unit') {
+        const deduped = normalizeUnitNamesList(data.unitNames);
+        const rawUnitName = typeof data.unitName === 'string' ? data.unitName.trim() : '';
+        if (deduped.length > 0) {
+            unitNames = deduped;
+            unitName = deduped.join(', ');
+        } else if (rawUnitName) {
+            if (rawUnitName.toLowerCase() === 'all') {
+                unitNames = [];
+                unitName = 'all';
+            } else {
+                unitNames = [rawUnitName];
+                unitName = rawUnitName;
+            }
+        } else {
+            throw new functions.https.HttpsError('invalid-argument', 'Selecione pelo menos uma unidade.');
+        }
+    }
+
     const basePayload = {
         title,
         body,
         targetType,
         unitName,
+        unitNames,
         studentId,
         studentName,
         url,
@@ -192,12 +257,16 @@ function toIsoOrNull(val) {
  */
 function serializeScheduledDoc(docSnap) {
     const data = docSnap.data() || {};
+    const unitNames = Array.isArray(data.unitNames) && data.unitNames.length > 0
+        ? data.unitNames
+        : (data.targetType === 'unit' && data.unitName && data.unitName !== 'all' ? [data.unitName] : []);
     return {
         id: docSnap.id,
         title: data.title || '',
         body: data.body || '',
         targetType: data.targetType || 'all',
         unitName: data.unitName || '',
+        unitNames,
         studentId: data.studentId || '',
         studentName: data.studentName || null,
         url: data.url || '/(tabs)/notificacoes',
@@ -231,6 +300,7 @@ async function executePushDispatch({
     body,
     targetType = 'all',
     unitName = '',
+    unitNames = [],
     studentId = '',
     url = '/(tabs)/notificacoes',
     testMode = false,
@@ -238,6 +308,12 @@ async function executePushDispatch({
     scheduledDispatchId = null,
     recurrence = null
 }) {
+    const effectiveUnitNames = targetType === 'unit'
+        ? (normalizeUnitNamesList(unitNames).length > 0
+            ? normalizeUnitNamesList(unitNames)
+            : (unitName && unitName.trim().toLowerCase() !== 'all' ? [unitName.trim()] : []))
+        : [];
+
     // 1. Busca os usuários destinatários
     const recipients = [];
     const usersRef = db.collection('users');
@@ -251,16 +327,13 @@ async function executePushDispatch({
             recipients.push({ id: userDoc.id, ...userDoc.data() });
         }
     } else if (targetType === 'unit') {
-        if (!unitName || unitName === 'all') {
-            const snap = await usersRef.get();
+        const snap = await usersRef.get();
+        if (effectiveUnitNames.length === 0) {
             snap.forEach(d => recipients.push({ id: d.id, ...d.data() }));
         } else {
-            const normUnit = unitName.trim().toLowerCase();
-            const snap = await usersRef.get();
             snap.forEach(d => {
                 const u = d.data();
-                const userUnit = String(u.unidade || u.unit || u.unitName || '').trim().toLowerCase();
-                if (userUnit && (userUnit === normUnit || userUnit.includes(normUnit) || normUnit.includes(userUnit))) {
+                if (matchesSelectedUnits(u.unidade || u.unit || u.unitName, effectiveUnitNames, unitName)) {
                     recipients.push({ id: d.id, ...u });
                 }
             });
@@ -425,11 +498,18 @@ async function executePushDispatch({
     }
 
     // 6. Grava histórico de disparos
+    const historyUnitName = targetType === 'unit'
+        ? (effectiveUnitNames.length > 0
+            ? effectiveUnitNames.join(', ')
+            : (unitName && unitName !== 'all' ? unitName : 'Todas as Unidades'))
+        : (unitName || 'Todas as Unidades');
+
     const dispatchRef = await db.collection('push_dispatches').add({
         title: title.trim(),
         body: body.trim(),
         targetType,
-        unitName: unitName || 'Todas as Unidades',
+        unitName: historyUnitName,
+        unitNames: effectiveUnitNames,
         studentId: studentId || null,
         url: url || '/(tabs)/notificacoes',
         testMode: Boolean(testMode),
@@ -507,6 +587,7 @@ exports.schedulePushNotification = functions
                 body: payload.body,
                 targetType: payload.targetType,
                 unitName: payload.unitName,
+                unitNames: payload.unitNames,
                 studentId: payload.studentId,
                 studentName: payload.studentName,
                 url: payload.url,
@@ -576,6 +657,7 @@ exports.updateScheduledPushNotification = functions
                     body: payload.body,
                     targetType: payload.targetType,
                     unitName: payload.unitName,
+                    unitNames: payload.unitNames,
                     studentId: payload.studentId,
                     studentName: payload.studentName,
                     url: payload.url,
@@ -770,6 +852,7 @@ exports.processScheduledPushNotifications = functions
                     body: claimedData.body,
                     targetType: claimedData.targetType || 'all',
                     unitName: claimedData.unitName || '',
+                    unitNames: Array.isArray(claimedData.unitNames) ? claimedData.unitNames : [],
                     studentId: claimedData.studentId || '',
                     url: claimedData.url || '/(tabs)/notificacoes',
                     testMode: Boolean(claimedData.testMode),
@@ -880,3 +963,4 @@ exports.getPushStats = functions.https.onCall(async (data, context) => {
 });
 
 exports._computeNextOccurrence = computeNextOccurrence;
+exports._matchesSelectedUnits = matchesSelectedUnits;

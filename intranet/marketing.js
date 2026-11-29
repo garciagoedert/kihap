@@ -23,6 +23,8 @@ const RECURRENCE_LABELS = {
 let currentTargetType = 'all'; // 'all' | 'unit' | 'student'
 let selectedStudent = null;
 let allStudentsCache = [];
+let selectedUnits = new Set();
+let availableUnitsCache = [];
 let currentSendMode = 'now'; // 'now' | 'schedule'
 let editingScheduleId = null;
 let scheduledItemsCache = [];
@@ -47,7 +49,10 @@ const cancelEditScheduleBtn = document.getElementById('cancelEditScheduleBtn');
 // Elements - Form
 const targetTypeBtns = document.querySelectorAll('.target-type-btn');
 const unitSelectorContainer = document.getElementById('unitSelectorContainer');
-const unitSelect = document.getElementById('unitSelect');
+const unitCheckboxesContainer = document.getElementById('unitCheckboxesContainer');
+const selectedUnitsCount = document.getElementById('selectedUnitsCount');
+const selectAllUnitsBtn = document.getElementById('selectAllUnitsBtn');
+const clearUnitsBtn = document.getElementById('clearUnitsBtn');
 const studentSelectorContainer = document.getElementById('studentSelectorContainer');
 const studentSearchInput = document.getElementById('studentSearchInput');
 const studentSearchResults = document.getElementById('studentSearchResults');
@@ -319,6 +324,7 @@ function resetComposeForm() {
 
     if (scheduleDateTimeInput) scheduleDateTimeInput.value = '';
     if (scheduleRecurrenceSelect) scheduleRecurrenceSelect.value = 'once';
+    setSelectedUnits([]);
 
     setEditingMode(null);
     setSendMode('now');
@@ -371,11 +377,109 @@ function setTargetType(type) {
     }
 }
 
+function updateSelectedUnitsCount() {
+    if (!selectedUnitsCount) return;
+    const count = selectedUnits.size;
+    selectedUnitsCount.textContent = count === 1 ? '1 selecionada' : `${count} selecionadas`;
+}
+
+function renderUnitCheckboxes() {
+    if (!unitCheckboxesContainer) return;
+
+    const allNames = [];
+    const seen = new Set();
+    const pushUnique = (name) => {
+        const trimmed = String(name || '').trim();
+        const lower = trimmed.toLowerCase();
+        if (!trimmed || seen.has(lower)) return;
+        seen.add(lower);
+        allNames.push(trimmed);
+    };
+
+    availableUnitsCache.forEach(pushUnique);
+    selectedUnits.forEach(pushUnique);
+
+    if (allNames.length === 0) {
+        unitCheckboxesContainer.innerHTML = '<div class="col-span-full text-xs text-gray-400 py-2 text-center">Nenhuma unidade encontrada.</div>';
+        updateSelectedUnitsCount();
+        return;
+    }
+
+    unitCheckboxesContainer.innerHTML = allNames.map(name => {
+        const isChecked = Array.from(selectedUnits).some(s => s.toLowerCase() === name.toLowerCase());
+        const cardClasses = isChecked
+            ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 shadow-sm'
+            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-amber-300 dark:hover:border-amber-700';
+
+        return `
+            <label class="unit-option-label flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-semibold transition-all select-none ${cardClasses}">
+                <input type="checkbox" class="unit-checkbox h-4 w-4 rounded text-amber-500 focus:ring-amber-500 cursor-pointer shrink-0" value="${escapeHtml(name)}" ${isChecked ? 'checked' : ''} />
+                <span class="truncate" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+            </label>
+        `;
+    }).join('');
+
+    updateSelectedUnitsCount();
+}
+
+function setSelectedUnits(names) {
+    selectedUnits = new Set(
+        (Array.isArray(names) ? names : [])
+            .map(n => String(n || '').trim())
+            .filter(Boolean)
+    );
+    renderUnitCheckboxes();
+}
+
 function initTargetSelection() {
     targetTypeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             setTargetType(btn.dataset.target);
         });
+    });
+
+    unitCheckboxesContainer?.addEventListener('change', (e) => {
+        const cb = e.target.closest('input.unit-checkbox');
+        if (!cb) return;
+
+        const val = cb.value;
+        if (cb.checked) {
+            selectedUnits.add(val);
+        } else {
+            Array.from(selectedUnits).forEach(item => {
+                if (item.toLowerCase() === val.toLowerCase()) {
+                    selectedUnits.delete(item);
+                }
+            });
+        }
+
+        const label = cb.closest('.unit-option-label');
+        if (label) {
+            label.classList.toggle('border-amber-500', cb.checked);
+            label.classList.toggle('bg-amber-50', cb.checked);
+            label.classList.toggle('dark:bg-amber-950/40', cb.checked);
+            label.classList.toggle('text-amber-900', cb.checked);
+            label.classList.toggle('dark:text-amber-200', cb.checked);
+            label.classList.toggle('shadow-sm', cb.checked);
+            label.classList.toggle('border-gray-200', !cb.checked);
+            label.classList.toggle('dark:border-gray-700', !cb.checked);
+            label.classList.toggle('bg-white', !cb.checked);
+            label.classList.toggle('dark:bg-gray-800', !cb.checked);
+            label.classList.toggle('text-gray-700', !cb.checked);
+            label.classList.toggle('dark:text-gray-300', !cb.checked);
+            label.classList.toggle('hover:border-amber-300', !cb.checked);
+            label.classList.toggle('dark:hover:border-amber-700', !cb.checked);
+        }
+
+        updateSelectedUnitsCount();
+    });
+
+    selectAllUnitsBtn?.addEventListener('click', () => {
+        setSelectedUnits(availableUnitsCache);
+    });
+
+    clearUnitsBtn?.addEventListener('click', () => {
+        setSelectedUnits([]);
     });
 
     clearSelectedStudent?.addEventListener('click', () => {
@@ -478,19 +582,22 @@ async function searchStudents(term) {
 async function loadUnits() {
     try {
         const units = await getUnidades();
-        const prevVal = unitSelect.value;
-        unitSelect.innerHTML = '<option value="all">🏢 Todas as Unidades</option>';
+        const names = [];
+        const seen = new Set();
         units.forEach(u => {
-            const opt = document.createElement('option');
-            opt.value = u.name;
-            opt.textContent = `📍 ${u.name}`;
-            unitSelect.appendChild(opt);
+            const name = String(u?.name || '').trim();
+            if (name && !seen.has(name.toLowerCase())) {
+                seen.add(name.toLowerCase());
+                names.push(name);
+            }
         });
-        if (prevVal && Array.from(unitSelect.options).some(o => o.value === prevVal)) {
-            unitSelect.value = prevVal;
-        }
+        availableUnitsCache = names;
+        renderUnitCheckboxes();
     } catch (e) {
         console.error("Erro ao carregar unidades:", e);
+        if (unitCheckboxesContainer) {
+            unitCheckboxesContainer.innerHTML = '<div class="col-span-full text-xs text-red-500 py-2 text-center">Erro ao carregar unidades.</div>';
+        }
     }
 }
 
@@ -533,6 +640,11 @@ sendPushBtn?.addEventListener('click', () => {
         return;
     }
 
+    if (currentTargetType === 'unit' && selectedUnits.size === 0) {
+        alert("Selecione pelo menos uma unidade para enviar a notificação.");
+        return;
+    }
+
     if (currentTargetType === 'student' && !selectedStudent) {
         alert("Selecione um aluno para enviar a notificação.");
         studentSearchInput.focus();
@@ -552,8 +664,14 @@ sendPushBtn?.addEventListener('click', () => {
 
     let targetSummary = 'Todos os Alunos do App';
     if (currentTargetType === 'unit') {
-        const unitVal = unitSelect.value;
-        targetSummary = unitVal === 'all' ? 'Todas as Unidades' : `Unidade ${unitVal}`;
+        const unitsArr = Array.from(selectedUnits);
+        if (unitsArr.length === 1) {
+            targetSummary = `Unidade ${unitsArr[0]}`;
+        } else if (availableUnitsCache.length > 0 && unitsArr.length === availableUnitsCache.length) {
+            targetSummary = `Todas as Unidades (${unitsArr.length})`;
+        } else {
+            targetSummary = `${unitsArr.length} Unidades: ${unitsArr.join(', ')}`;
+        }
     } else if (currentTargetType === 'student') {
         targetSummary = `Aluno: ${selectedStudent.name}`;
     }
@@ -627,11 +745,13 @@ executeSendBtn?.addEventListener('click', async () => {
         : '<i class="fas fa-spinner fa-spin"></i> <span>Enviando...</span>';
 
     try {
+        const unitNamesArr = currentTargetType === 'unit' ? Array.from(selectedUnits) : [];
         const basePayload = {
             title,
             body,
             targetType: currentTargetType,
-            unitName: currentTargetType === 'unit' ? unitSelect.value : '',
+            unitName: unitNamesArr.join(', '),
+            unitNames: unitNamesArr,
             studentId: currentTargetType === 'student' ? selectedStudent?.id : '',
             url: route,
             testMode: isTest
@@ -728,14 +848,15 @@ function loadScheduleIntoForm(item, { asEdit }) {
     setTargetType(item.targetType || 'all');
 
     if (item.targetType === 'unit') {
-        const unitVal = item.unitName || 'all';
-        if (!Array.from(unitSelect.options).some(o => o.value === unitVal)) {
-            const opt = document.createElement('option');
-            opt.value = unitVal;
-            opt.textContent = `📍 ${unitVal}`;
-            unitSelect.appendChild(opt);
+        let unitsToSelect = [];
+        if (Array.isArray(item.unitNames) && item.unitNames.length > 0) {
+            unitsToSelect = item.unitNames;
+        } else if (item.unitName && item.unitName.trim().toLowerCase() === 'all') {
+            unitsToSelect = [...availableUnitsCache];
+        } else if (item.unitName) {
+            unitsToSelect = item.unitName.split(',').map(s => s.trim()).filter(Boolean);
         }
-        unitSelect.value = unitVal;
+        setSelectedUnits(unitsToSelect);
     } else if (item.targetType === 'student' && item.studentId) {
         selectedStudent = {
             id: item.studentId,
@@ -841,6 +962,23 @@ async function loadScheduledDispatches() {
     }
 }
 
+function formatUnitsBadge(unitNames, unitName) {
+    let list = [];
+    if (Array.isArray(unitNames) && unitNames.length > 0) {
+        list = unitNames.map(u => String(u || '').trim()).filter(Boolean);
+    } else if (unitName && unitName !== 'all' && unitName !== 'Todas as Unidades') {
+        list = String(unitName).split(',').map(u => u.trim()).filter(Boolean);
+    }
+
+    if (list.length === 0) {
+        return '<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-semibold text-[10px]">📍 Todas as Unidades</span>';
+    }
+
+    const preview = list.slice(0, 2).join(', ') + (list.length > 2 ? ` (+${list.length - 2})` : '');
+    const titleAttr = escapeHtml(list.join(', '));
+    return `<span title="${titleAttr}" class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-semibold text-[10px]">📍 ${escapeHtml(preview)}</span>`;
+}
+
 function renderScheduledTable() {
     if (!scheduledTableBody) return;
 
@@ -872,7 +1010,7 @@ function renderScheduledTable() {
 
         let targetBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold text-[10px]">🌐 Todos</span>';
         if (item.targetType === 'unit') {
-            targetBadge = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-semibold text-[10px]">📍 ${escapeHtml(item.unitName && item.unitName !== 'all' ? item.unitName : 'Todas as Unidades')}</span>`;
+            targetBadge = formatUnitsBadge(item.unitNames, item.unitName);
         } else if (item.targetType === 'student') {
             targetBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 font-semibold text-[10px]">👤 ${escapeHtml(item.studentName || item.studentId || 'Aluno')}</span>`;
         }
@@ -972,7 +1110,7 @@ async function loadHistory() {
 
             let targetBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold text-[10px]">🌐 Todos</span>';
             if (data.targetType === 'unit') {
-                targetBadge = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-semibold text-[10px]">📍 ${escapeHtml(data.unitName || 'Unidade')}</span>`;
+                targetBadge = formatUnitsBadge(data.unitNames, data.unitName);
             } else if (data.targetType === 'student') {
                 targetBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 font-semibold text-[10px]">👤 Aluno Específico</span>';
             }

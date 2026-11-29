@@ -162,12 +162,22 @@
                                 </button>
                             </div>
 
-                            <!-- Seletor de Unidade (oculto por padrão) -->
-                            <div id="unitSelectorContainer" class="hidden mt-2">
-                                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Selecione a Unidade:</label>
-                                <select id="unitSelect" class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 text-sm form-select focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                    <option value="all">🏢 Todas as Unidades</option>
-                                </select>
+                            <!-- Seletor de Unidades (oculto por padrão) -->
+                            <div id="unitSelectorContainer" class="hidden mt-2 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-xs font-medium text-gray-500 dark:text-gray-400">Selecione uma ou mais Unidades:</label>
+                                        <span id="selectedUnitsCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">0 selecionadas</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-[11px]">
+                                        <button type="button" id="selectAllUnitsBtn" class="text-amber-600 dark:text-amber-400 hover:underline font-semibold">Selecionar todas</button>
+                                        <span class="text-gray-300 dark:text-gray-600">•</span>
+                                        <button type="button" id="clearUnitsBtn" class="text-gray-500 dark:text-gray-400 hover:text-red-500 font-semibold">Limpar</button>
+                                    </div>
+                                </div>
+                                <div id="unitCheckboxesContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl">
+                                    <div class="col-span-full text-xs text-gray-400 py-2 text-center">Carregando unidades...</div>
+                                </div>
                             </div>
 
                             <!-- Seletor de Aluno Específico (oculto por padrão) -->
@@ -564,7 +574,7 @@
     <!-- Scripts -->
     <script src="firebase-config.js" type="module"></script>
     <script src="common-ui.js" type="module"></script>
-    <script src="marketing.js?v=2.0" type="module"></script>
+    <script src="marketing.js?v=2.1" type="module"></script>
 </body>
 
 </html>
