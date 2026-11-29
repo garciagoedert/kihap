@@ -1,5 +1,5 @@
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
-import { collection, query, orderBy, limit, getDocs, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { collection, query, orderBy, limit, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { db, functions, auth } from "./firebase-config.js";
 import { getUnidades, loadComponents } from "./common-ui.js";
@@ -7,19 +7,42 @@ import { getUnidades, loadComponents } from "./common-ui.js";
 // Cloud Functions
 const sendPushNotification = httpsCallable(functions, 'sendPushNotification');
 const getPushStats = httpsCallable(functions, 'getPushStats');
+const schedulePushNotification = httpsCallable(functions, 'schedulePushNotification');
+const updateScheduledPushNotification = httpsCallable(functions, 'updateScheduledPushNotification');
+const cancelScheduledPushNotification = httpsCallable(functions, 'cancelScheduledPushNotification');
+const listScheduledPushNotifications = httpsCallable(functions, 'listScheduledPushNotifications');
+
+const RECURRENCE_LABELS = {
+    once: 'Envio único',
+    daily: 'Diariamente',
+    weekly: 'Semanalmente',
+    monthly: 'Mensalmente'
+};
 
 // State
 let currentTargetType = 'all'; // 'all' | 'unit' | 'student'
 let selectedStudent = null;
 let allStudentsCache = [];
+let currentSendMode = 'now'; // 'now' | 'schedule'
+let editingScheduleId = null;
+let scheduledItemsCache = [];
+let currentScheduledFilter = 'pending'; // 'pending' | 'all'
+let switchTabFn = null;
 
 // Elements - Navigation
 const tabBtnSend = document.getElementById('tabBtnSend');
+const tabBtnScheduled = document.getElementById('tabBtnScheduled');
+const scheduledCountBadge = document.getElementById('scheduledCountBadge');
 const tabBtnHistory = document.getElementById('tabBtnHistory');
 const tabBtnTriggers = document.getElementById('tabBtnTriggers');
 const tabContentSend = document.getElementById('tabContentSend');
+const tabContentScheduled = document.getElementById('tabContentScheduled');
 const tabContentHistory = document.getElementById('tabContentHistory');
 const tabContentTriggers = document.getElementById('tabContentTriggers');
+
+// Elements - Edit Schedule Banner
+const editingScheduleBanner = document.getElementById('editingScheduleBanner');
+const cancelEditScheduleBtn = document.getElementById('cancelEditScheduleBtn');
 
 // Elements - Form
 const targetTypeBtns = document.querySelectorAll('.target-type-btn');
@@ -40,20 +63,38 @@ const bodyCharCount = document.getElementById('bodyCharCount');
 
 const previewTitle = document.getElementById('previewTitle');
 const previewBody = document.getElementById('previewBody');
+const previewHeaderTime = document.getElementById('previewHeaderTime');
+const previewCardTime = document.getElementById('previewCardTime');
+
+// Elements - Scheduling Controls
+const sendModeBtns = document.querySelectorAll('.send-mode-btn');
+const scheduleOptionsContainer = document.getElementById('scheduleOptionsContainer');
+const scheduleDateTimeInput = document.getElementById('scheduleDateTimeInput');
+const scheduleRecurrenceSelect = document.getElementById('scheduleRecurrenceSelect');
+const scheduleTimezoneHint = document.getElementById('scheduleTimezoneHint');
 
 const testModeToggle = document.getElementById('testModeToggle');
 const sendPushBtn = document.getElementById('sendPushBtn');
 
 // Elements - Modal
 const confirmModal = document.getElementById('confirmModal');
+const confirmModalTitle = document.getElementById('confirmModalTitle');
 const confirmTargetSummary = document.getElementById('confirmTargetSummary');
 const confirmTitleSummary = document.getElementById('confirmTitleSummary');
+const confirmScheduleRow = document.getElementById('confirmScheduleRow');
+const confirmScheduleSummary = document.getElementById('confirmScheduleSummary');
 const testNotice = document.getElementById('testNotice');
+const testNoticeText = document.getElementById('testNoticeText');
 const realNotice = document.getElementById('realNotice');
+const realNoticeText = document.getElementById('realNoticeText');
 const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
 const executeSendBtn = document.getElementById('executeSendBtn');
+const executeSendBtnLabel = document.getElementById('executeSendBtnLabel');
 
-// Elements - History & Triggers
+// Elements - Scheduled List, History & Triggers
+const scheduledTableBody = document.getElementById('scheduledTableBody');
+const refreshScheduledBtn = document.getElementById('refreshScheduledBtn');
+const scheduledFilterBtns = document.querySelectorAll('.scheduled-filter-btn');
 const historyTableBody = document.getElementById('historyTableBody');
 const refreshHistoryBtn = document.getElementById('refreshHistoryBtn');
 const saveTriggersBtn = document.getElementById('saveTriggersBtn');
@@ -69,12 +110,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initLivePreview();
     initTargetSelection();
+    initScheduleControls();
+    initScheduledTableActions();
     setupStudentSearch();
 
     onAuthStateChanged(auth, (user) => {
         if (user) {
             loadUnits();
             loadKPIs();
+            loadScheduledDispatches();
             loadHistory();
             loadTriggers();
         } else {
@@ -86,36 +130,107 @@ document.addEventListener('DOMContentLoaded', () => {
 // --- TABS LOGIC ---
 function initTabs() {
     function switchTab(activeTab) {
-        // Reset buttons
-        [tabBtnSend, tabBtnHistory, tabBtnTriggers].forEach(btn => {
+        [tabBtnSend, tabBtnScheduled, tabBtnHistory, tabBtnTriggers].forEach(btn => {
+            if (!btn) return;
             btn.classList.remove('border-amber-500', 'text-amber-500', 'font-bold');
             btn.classList.add('border-transparent', 'text-gray-500', 'dark:text-gray-400');
         });
-        // Reset contents
-        [tabContentSend, tabContentHistory, tabContentTriggers].forEach(c => c.classList.add('hidden'));
+        [tabContentSend, tabContentScheduled, tabContentHistory, tabContentTriggers].forEach(c => {
+            c?.classList.add('hidden');
+        });
 
         if (activeTab === 'send') {
-            tabBtnSend.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
-            tabBtnSend.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
-            tabContentSend.classList.remove('hidden');
+            tabBtnSend?.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
+            tabBtnSend?.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
+            tabContentSend?.classList.remove('hidden');
+        } else if (activeTab === 'scheduled') {
+            tabBtnScheduled?.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
+            tabBtnScheduled?.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
+            tabContentScheduled?.classList.remove('hidden');
+            loadScheduledDispatches();
         } else if (activeTab === 'history') {
-            tabBtnHistory.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
-            tabBtnHistory.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
-            tabContentHistory.classList.remove('hidden');
+            tabBtnHistory?.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
+            tabBtnHistory?.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
+            tabContentHistory?.classList.remove('hidden');
             loadHistory();
         } else if (activeTab === 'triggers') {
-            tabBtnTriggers.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
-            tabBtnTriggers.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
-            tabContentTriggers.classList.remove('hidden');
+            tabBtnTriggers?.classList.add('border-amber-500', 'text-amber-500', 'font-bold');
+            tabBtnTriggers?.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-400');
+            tabContentTriggers?.classList.remove('hidden');
         }
     }
 
+    switchTabFn = switchTab;
     tabBtnSend?.addEventListener('click', () => switchTab('send'));
+    tabBtnScheduled?.addEventListener('click', () => switchTab('scheduled'));
     tabBtnHistory?.addEventListener('click', () => switchTab('history'));
     tabBtnTriggers?.addEventListener('click', () => switchTab('triggers'));
 }
 
 // --- LIVE PREVIEW & INPUTS ---
+function updateSendButtonUI() {
+    if (!sendPushBtn || !testModeToggle) return;
+    const isTest = testModeToggle.checked;
+
+    sendPushBtn.classList.remove(
+        'bg-amber-500', 'hover:bg-amber-600',
+        'bg-red-600', 'hover:bg-red-700',
+        'bg-blue-600', 'hover:bg-blue-700'
+    );
+
+    if (currentSendMode === 'schedule') {
+        if (editingScheduleId) {
+            sendPushBtn.innerHTML = '<i class="fas fa-save"></i> <span>Salvar Agendamento</span>';
+            sendPushBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+        } else if (isTest) {
+            sendPushBtn.innerHTML = '<i class="fas fa-calendar-check"></i> <span>Agendar Simulação</span>';
+            sendPushBtn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+        } else {
+            sendPushBtn.innerHTML = '<i class="fas fa-calendar-check"></i> <span>Agendar Disparo</span>';
+            sendPushBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+        }
+        return;
+    }
+
+    if (isTest) {
+        sendPushBtn.innerHTML = '<i class="fas fa-flask"></i> <span>Simular Envio</span>';
+        sendPushBtn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+    } else {
+        sendPushBtn.innerHTML = '<i class="fas fa-paper-plane"></i> <span>Disparar Push REAL</span>';
+        sendPushBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+    }
+}
+
+function updatePreviewTime() {
+    if (!previewHeaderTime || !previewCardTime) return;
+    if (currentSendMode !== 'schedule') {
+        previewHeaderTime.textContent = 'Agora';
+        previewCardTime.textContent = 'agora';
+        return;
+    }
+
+    const raw = scheduleDateTimeInput?.value;
+    const recurrence = scheduleRecurrenceSelect?.value || 'once';
+    if (raw) {
+        const dt = new Date(raw);
+        if (!Number.isNaN(dt.getTime())) {
+            const formatted = dt.toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            const recSuffix = recurrence !== 'once' ? ` • ${RECURRENCE_LABELS[recurrence]}` : '';
+            previewHeaderTime.textContent = `${formatted}${recSuffix}`;
+            previewCardTime.textContent = 'agendado';
+            return;
+        }
+    }
+
+    previewHeaderTime.textContent = 'Programado';
+    previewCardTime.textContent = 'agendado';
+}
+
 function initLivePreview() {
     pushTitleInput?.addEventListener('input', () => {
         const val = pushTitleInput.value.trim();
@@ -129,42 +244,137 @@ function initLivePreview() {
         previewBody.textContent = val || 'A mensagem digitada aparecerá aqui exatamente como o aluno verá na tela de bloqueio do celular.';
     });
 
-    testModeToggle?.addEventListener('change', () => {
-        if (testModeToggle.checked) {
-            sendPushBtn.innerHTML = '<i class="fas fa-flask"></i> <span>Simular Envio</span>';
-            sendPushBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
-            sendPushBtn.classList.add('bg-amber-500', 'hover:bg-amber-600');
-        } else {
-            sendPushBtn.innerHTML = '<i class="fas fa-paper-plane"></i> <span>Disparar Push REAL</span>';
-            sendPushBtn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
-            sendPushBtn.classList.add('bg-red-600', 'hover:bg-red-700');
-        }
+    testModeToggle?.addEventListener('change', updateSendButtonUI);
+}
+
+// --- SCHEDULE CONTROLS ---
+function toDateTimeLocalString(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function getDefaultScheduleDateTimeValue() {
+    const now = new Date();
+    const candidate = new Date(now.getTime());
+    candidate.setSeconds(0, 0);
+    candidate.setMinutes(0);
+    candidate.setHours(candidate.getHours() + 1);
+    if (candidate.getTime() - now.getTime() < 10 * 60000) {
+        candidate.setTime(now.getTime() + 15 * 60000);
+        candidate.setSeconds(0, 0);
+    }
+    return toDateTimeLocalString(candidate);
+}
+
+function setSendMode(mode) {
+    currentSendMode = mode === 'schedule' ? 'schedule' : 'now';
+
+    sendModeBtns.forEach(btn => {
+        const isActive = btn.dataset.sendMode === currentSendMode;
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('dark:bg-gray-700', isActive);
+        btn.classList.toggle('text-gray-900', isActive);
+        btn.classList.toggle('dark:text-white', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-gray-500', !isActive);
+        btn.classList.toggle('dark:text-gray-400', !isActive);
     });
+
+    if (currentSendMode === 'schedule') {
+        scheduleOptionsContainer?.classList.remove('hidden');
+        if (scheduleDateTimeInput) {
+            scheduleDateTimeInput.min = toDateTimeLocalString(new Date(Date.now() + 60000));
+            if (!scheduleDateTimeInput.value) {
+                scheduleDateTimeInput.value = getDefaultScheduleDateTimeValue();
+            }
+        }
+    } else {
+        scheduleOptionsContainer?.classList.add('hidden');
+    }
+
+    updatePreviewTime();
+    updateSendButtonUI();
+}
+
+function setEditingMode(scheduleId) {
+    editingScheduleId = scheduleId || null;
+    if (editingScheduleId) {
+        editingScheduleBanner?.classList.remove('hidden');
+        editingScheduleBanner?.classList.add('flex');
+    } else {
+        editingScheduleBanner?.classList.add('hidden');
+        editingScheduleBanner?.classList.remove('flex');
+    }
+    updateSendButtonUI();
+}
+
+function resetComposeForm() {
+    pushTitleInput.value = '';
+    pushBodyInput.value = '';
+    if (pushRouteSelect) pushRouteSelect.value = '/(tabs)/notificacoes';
+    titleCharCount.textContent = '0/60';
+    bodyCharCount.textContent = '0/180';
+    previewTitle.textContent = 'Título da Notificação';
+    previewBody.textContent = 'A mensagem digitada aparecerá aqui exatamente como o aluno verá na tela de bloqueio do celular.';
+
+    if (scheduleDateTimeInput) scheduleDateTimeInput.value = '';
+    if (scheduleRecurrenceSelect) scheduleRecurrenceSelect.value = 'once';
+
+    setEditingMode(null);
+    setSendMode('now');
+}
+
+function initScheduleControls() {
+    const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
+    if (scheduleTimezoneHint) {
+        scheduleTimezoneHint.textContent = `Fuso horário detectado: ${detectedTz}. Checagem automática a cada 1 minuto.`;
+    }
+
+    sendModeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            setSendMode(btn.dataset.sendMode);
+        });
+    });
+
+    scheduleDateTimeInput?.addEventListener('input', updatePreviewTime);
+    scheduleDateTimeInput?.addEventListener('change', updatePreviewTime);
+    scheduleRecurrenceSelect?.addEventListener('change', updatePreviewTime);
+
+    cancelEditScheduleBtn?.addEventListener('click', resetComposeForm);
+    updateSendButtonUI();
 }
 
 // --- TARGET SELECTION ---
+function setTargetType(type) {
+    currentTargetType = type || 'all';
+
+    targetTypeBtns.forEach(b => {
+        const isActive = b.dataset.target === currentTargetType;
+        b.classList.toggle('bg-white', isActive);
+        b.classList.toggle('dark:bg-gray-700', isActive);
+        b.classList.toggle('text-gray-900', isActive);
+        b.classList.toggle('dark:text-white', isActive);
+        b.classList.toggle('shadow-sm', isActive);
+        b.classList.toggle('text-gray-500', !isActive);
+        b.classList.toggle('dark:text-gray-400', !isActive);
+    });
+
+    if (currentTargetType === 'unit') {
+        unitSelectorContainer?.classList.remove('hidden');
+        studentSelectorContainer?.classList.add('hidden');
+    } else if (currentTargetType === 'student') {
+        studentSelectorContainer?.classList.remove('hidden');
+        unitSelectorContainer?.classList.add('hidden');
+    } else {
+        unitSelectorContainer?.classList.add('hidden');
+        studentSelectorContainer?.classList.add('hidden');
+    }
+}
+
 function initTargetSelection() {
     targetTypeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            targetTypeBtns.forEach(b => {
-                b.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-                b.classList.add('text-gray-500', 'dark:text-gray-400');
-            });
-            btn.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-            btn.classList.remove('text-gray-500', 'dark:text-gray-400');
-
-            currentTargetType = btn.dataset.target;
-
-            if (currentTargetType === 'unit') {
-                unitSelectorContainer.classList.remove('hidden');
-                studentSelectorContainer.classList.add('hidden');
-            } else if (currentTargetType === 'student') {
-                studentSelectorContainer.classList.remove('hidden');
-                unitSelectorContainer.classList.add('hidden');
-            } else {
-                unitSelectorContainer.classList.add('hidden');
-                studentSelectorContainer.classList.add('hidden');
-            }
+            setTargetType(btn.dataset.target);
         });
     });
 
@@ -233,7 +443,7 @@ async function searchStudents(term) {
                 <div class="p-2.5 hover:bg-gray-50 dark:hover:bg-gray-700/60 cursor-pointer flex items-center justify-between text-xs select-student-item" data-id="${s.id}" data-name="${escapeHtml(name)}">
                     <div>
                         <div class="font-bold text-gray-900 dark:text-white">${escapeHtml(name)}</div>
-                        <div class="text-[10px] text-gray-400">📍 ${escapeHtml(unit)} • ${s.email || ''}</div>
+                        <div class="text-[10px] text-gray-400">📍 ${escapeHtml(unit)} • ${escapeHtml(s.email || '')}</div>
                     </div>
                     <div>
                         ${hasPush 
@@ -260,7 +470,7 @@ async function searchStudents(term) {
 
     } catch (e) {
         console.error("Erro na busca de alunos:", e);
-        studentSearchResults.innerHTML = `<div class="p-3 text-xs text-red-500 text-center">Erro: ${e.message}</div>`;
+        studentSearchResults.innerHTML = `<div class="p-3 text-xs text-red-500 text-center">Erro: ${escapeHtml(e.message)}</div>`;
     }
 }
 
@@ -268,6 +478,7 @@ async function searchStudents(term) {
 async function loadUnits() {
     try {
         const units = await getUnidades();
+        const prevVal = unitSelect.value;
         unitSelect.innerHTML = '<option value="all">🏢 Todas as Unidades</option>';
         units.forEach(u => {
             const opt = document.createElement('option');
@@ -275,6 +486,9 @@ async function loadUnits() {
             opt.textContent = `📍 ${u.name}`;
             unitSelect.appendChild(opt);
         });
+        if (prevVal && Array.from(unitSelect.options).some(o => o.value === prevVal)) {
+            unitSelect.value = prevVal;
+        }
     } catch (e) {
         console.error("Erro ao carregar unidades:", e);
     }
@@ -302,7 +516,7 @@ async function loadKPIs() {
     }
 }
 
-// --- SEND PUSH FLOW ---
+// --- SEND / SCHEDULE PUSH FLOW ---
 sendPushBtn?.addEventListener('click', () => {
     const title = pushTitleInput.value.trim();
     const body = pushBodyInput.value.trim();
@@ -325,6 +539,17 @@ sendPushBtn?.addEventListener('click', () => {
         return;
     }
 
+    let scheduleDate = null;
+    if (currentSendMode === 'schedule') {
+        const rawDate = scheduleDateTimeInput?.value;
+        scheduleDate = rawDate ? new Date(rawDate) : null;
+        if (!scheduleDate || Number.isNaN(scheduleDate.getTime()) || scheduleDate.getTime() <= Date.now() + 30000) {
+            alert("Selecione uma data e hora futuras (pelo menos 1 minuto à frente).");
+            scheduleDateTimeInput?.focus();
+            return;
+        }
+    }
+
     let targetSummary = 'Todos os Alunos do App';
     if (currentTargetType === 'unit') {
         const unitVal = unitSelect.value;
@@ -335,6 +560,44 @@ sendPushBtn?.addEventListener('click', () => {
 
     confirmTargetSummary.textContent = targetSummary;
     confirmTitleSummary.textContent = title;
+
+    if (currentSendMode === 'schedule') {
+        const recurrence = scheduleRecurrenceSelect?.value || 'once';
+        const formatted = scheduleDate.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+        confirmModalTitle.textContent = editingScheduleId
+            ? 'Confirmar Alteração do Agendamento'
+            : 'Confirmar Agendamento de Push';
+        confirmScheduleSummary.textContent = `${formatted} (${RECURRENCE_LABELS[recurrence] || 'Envio único'})`;
+        confirmScheduleRow.classList.remove('hidden');
+
+        if (testNoticeText) {
+            testNoticeText.textContent = 'Modo Simulação ativo: No horário programado o disparo será apenas simulado e nenhum push real será emitido.';
+        }
+        if (realNoticeText) {
+            realNoticeText.textContent = 'Agendamento REAL: Os alunos selecionados receberão a notificação no horário programado.';
+        }
+        if (executeSendBtnLabel) {
+            executeSendBtnLabel.textContent = editingScheduleId ? 'Salvar Alterações' : 'Confirmar Agendamento';
+        }
+    } else {
+        confirmModalTitle.textContent = 'Confirmar Disparo de Notificação';
+        confirmScheduleRow.classList.add('hidden');
+        if (testNoticeText) {
+            testNoticeText.textContent = 'Modo Simulação ativo: O disparo será registrado mas nenhum push real será emitido.';
+        }
+        if (realNoticeText) {
+            realNoticeText.textContent = 'Disparo REAL: Todos os alunos selecionados receberão a notificação no celular imediatamente.';
+        }
+        if (executeSendBtnLabel) {
+            executeSendBtnLabel.textContent = 'Confirmar e Disparar';
+        }
+    }
 
     if (isTest) {
         testNotice.classList.remove('hidden');
@@ -359,11 +622,12 @@ executeSendBtn?.addEventListener('click', async () => {
 
     executeSendBtn.disabled = true;
     sendPushBtn.disabled = true;
-    const origBtnHtml = sendPushBtn.innerHTML;
-    sendPushBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Enviando...</span>';
+    sendPushBtn.innerHTML = currentSendMode === 'schedule'
+        ? '<i class="fas fa-spinner fa-spin"></i> <span>Salvando...</span>'
+        : '<i class="fas fa-spinner fa-spin"></i> <span>Enviando...</span>';
 
     try {
-        const payload = {
+        const basePayload = {
             title,
             body,
             targetType: currentTargetType,
@@ -373,31 +637,314 @@ executeSendBtn?.addEventListener('click', async () => {
             testMode: isTest
         };
 
-        const result = await sendPushNotification(payload);
-        const resData = result.data || {};
+        if (currentSendMode === 'schedule') {
+            const schedDate = new Date(scheduleDateTimeInput.value);
+            const schedulePayload = {
+                ...basePayload,
+                studentName: currentTargetType === 'student' ? (selectedStudent?.name || null) : null,
+                scheduledForIso: schedDate.toISOString(),
+                recurrence: scheduleRecurrenceSelect?.value || 'once',
+                utcOffsetMinutes: -new Date().getTimezoneOffset(),
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'
+            };
 
-        if (resData.success) {
-            alert(`✓ ${resData.message || 'Disparo concluído com sucesso!'}`);
-            pushTitleInput.value = '';
-            pushBodyInput.value = '';
-            titleCharCount.textContent = '0/60';
-            bodyCharCount.textContent = '0/180';
-            previewTitle.textContent = 'Título da Notificação';
-            previewBody.textContent = 'A mensagem digitada aparecerá aqui exatamente como o aluno verá na tela de bloqueio do celular.';
-            loadHistory();
-            loadKPIs();
+            const result = editingScheduleId
+                ? await updateScheduledPushNotification({ scheduleId: editingScheduleId, ...schedulePayload })
+                : await schedulePushNotification(schedulePayload);
+            const resData = result.data || {};
+
+            if (resData.success) {
+                alert(`✓ ${resData.message || 'Agendamento salvo com sucesso!'}`);
+                resetComposeForm();
+                await loadScheduledDispatches();
+                switchTabFn?.('scheduled');
+            } else {
+                alert('Aviso: ' + (resData.message || 'O servidor não confirmou o agendamento.'));
+            }
         } else {
-            alert('Aviso: ' + (resData.message || 'O servidor retornou falha no envio.'));
+            const result = await sendPushNotification(basePayload);
+            const resData = result.data || {};
+
+            if (resData.success) {
+                alert(`✓ ${resData.message || 'Disparo concluído com sucesso!'}`);
+                resetComposeForm();
+                loadHistory();
+                loadKPIs();
+            } else {
+                alert('Aviso: ' + (resData.message || 'O servidor retornou falha no envio.'));
+            }
         }
     } catch (e) {
-        console.error("Erro ao enviar push:", e);
-        alert('Erro no envio da notificação: ' + (e.message || e));
+        console.error("Erro ao processar push:", e);
+        alert('Erro no processamento da notificação: ' + (e.message || e));
     } finally {
         executeSendBtn.disabled = false;
         sendPushBtn.disabled = false;
-        sendPushBtn.innerHTML = origBtnHtml;
+        updateSendButtonUI();
     }
 });
+
+// --- SCHEDULED DISPATCHES LOGIC ---
+function initScheduledTableActions() {
+    scheduledFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentScheduledFilter = btn.dataset.filter === 'all' ? 'all' : 'pending';
+            scheduledFilterBtns.forEach(b => {
+                const isActive = b.dataset.filter === currentScheduledFilter;
+                b.classList.toggle('bg-white', isActive);
+                b.classList.toggle('dark:bg-gray-700', isActive);
+                b.classList.toggle('text-gray-900', isActive);
+                b.classList.toggle('dark:text-white', isActive);
+                b.classList.toggle('shadow-sm', isActive);
+                b.classList.toggle('font-bold', isActive);
+                b.classList.toggle('font-semibold', !isActive);
+                b.classList.toggle('text-gray-500', !isActive);
+                b.classList.toggle('dark:text-gray-400', !isActive);
+            });
+            renderScheduledTable();
+        });
+    });
+
+    scheduledTableBody?.addEventListener('click', async (e) => {
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.action;
+        const scheduleId = actionBtn.dataset.id;
+        const item = scheduledItemsCache.find(i => i.id === scheduleId);
+        if (!item) return;
+
+        if (action === 'edit') {
+            loadScheduleIntoForm(item, { asEdit: true });
+        } else if (action === 'reschedule') {
+            loadScheduleIntoForm(item, { asEdit: false });
+        } else if (action === 'cancel') {
+            await handleCancelSchedule(item, actionBtn);
+        }
+    });
+}
+
+function loadScheduleIntoForm(item, { asEdit }) {
+    setTargetType(item.targetType || 'all');
+
+    if (item.targetType === 'unit') {
+        const unitVal = item.unitName || 'all';
+        if (!Array.from(unitSelect.options).some(o => o.value === unitVal)) {
+            const opt = document.createElement('option');
+            opt.value = unitVal;
+            opt.textContent = `📍 ${unitVal}`;
+            unitSelect.appendChild(opt);
+        }
+        unitSelect.value = unitVal;
+    } else if (item.targetType === 'student' && item.studentId) {
+        selectedStudent = {
+            id: item.studentId,
+            name: item.studentName || item.studentId
+        };
+        selectedStudentName.textContent = `👤 ${selectedStudent.name}`;
+        selectedStudentBadge.classList.remove('hidden');
+        selectedStudentBadge.classList.add('flex');
+    } else {
+        selectedStudent = null;
+        selectedStudentBadge.classList.add('hidden');
+        selectedStudentBadge.classList.remove('flex');
+    }
+
+    pushTitleInput.value = item.title || '';
+    pushBodyInput.value = item.body || '';
+    titleCharCount.textContent = `${pushTitleInput.value.length}/60`;
+    bodyCharCount.textContent = `${pushBodyInput.value.length}/180`;
+    previewTitle.textContent = item.title || 'Título da Notificação';
+    previewBody.textContent = item.body || 'A mensagem digitada aparecerá aqui exatamente como o aluno verá na tela de bloqueio do celular.';
+
+    if (pushRouteSelect) {
+        pushRouteSelect.value = Array.from(pushRouteSelect.options).some(o => o.value === item.url)
+            ? item.url
+            : '/(tabs)/notificacoes';
+    }
+
+    if (testModeToggle) {
+        testModeToggle.checked = Boolean(item.testMode);
+    }
+
+    if (scheduleRecurrenceSelect) {
+        scheduleRecurrenceSelect.value = RECURRENCE_LABELS[item.recurrence] ? item.recurrence : 'once';
+    }
+
+    if (scheduleDateTimeInput) {
+        if (asEdit && item.scheduledForIso) {
+            const dt = new Date(item.scheduledForIso);
+            scheduleDateTimeInput.value = Number.isNaN(dt.getTime())
+                ? getDefaultScheduleDateTimeValue()
+                : toDateTimeLocalString(dt);
+        } else {
+            scheduleDateTimeInput.value = getDefaultScheduleDateTimeValue();
+        }
+    }
+
+    setEditingMode(asEdit ? item.id : null);
+    setSendMode('schedule');
+    switchTabFn?.('send');
+}
+
+async function handleCancelSchedule(item, btn) {
+    const confirmed = confirm(`Deseja cancelar o disparo agendado "${item.title}"?`);
+    if (!confirmed) return;
+
+    btn.disabled = true;
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+    try {
+        const result = await cancelScheduledPushNotification({ scheduleId: item.id });
+        const resData = result.data || {};
+        if (resData.success) {
+            await loadScheduledDispatches();
+        } else {
+            alert('Não foi possível cancelar o agendamento.');
+        }
+    } catch (e) {
+        console.error('Erro ao cancelar agendamento:', e);
+        alert('Erro ao cancelar agendamento: ' + (e.message || e));
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+    }
+}
+
+async function loadScheduledDispatches() {
+    if (scheduledTableBody) {
+        scheduledTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-gray-400"><i class="fas fa-spinner fa-spin mr-2"></i> Carregando agendamentos...</td></tr>';
+    }
+
+    try {
+        const result = await listScheduledPushNotifications();
+        const resData = result.data || {};
+        scheduledItemsCache = Array.isArray(resData.items) ? resData.items : [];
+        const pendingCount = Number(resData.pendingCount || 0);
+
+        if (scheduledCountBadge) {
+            if (pendingCount > 0) {
+                scheduledCountBadge.textContent = String(pendingCount);
+                scheduledCountBadge.classList.remove('hidden');
+            } else {
+                scheduledCountBadge.classList.add('hidden');
+            }
+        }
+
+        renderScheduledTable();
+    } catch (e) {
+        console.error("Erro ao carregar agendamentos:", e);
+        if (scheduledTableBody) {
+            scheduledTableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Erro ao carregar agendamentos: ${escapeHtml(e.message || String(e))}</td></tr>`;
+        }
+    }
+}
+
+function renderScheduledTable() {
+    if (!scheduledTableBody) return;
+
+    const filtered = currentScheduledFilter === 'pending'
+        ? scheduledItemsCache.filter(item => item.status === 'pending' || item.status === 'processing')
+        : scheduledItemsCache;
+
+    if (filtered.length === 0) {
+        const emptyMsg = currentScheduledFilter === 'pending'
+            ? 'Nenhum disparo programado pendente.'
+            : 'Nenhum agendamento encontrado.';
+        scheduledTableBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">${emptyMsg}</td></tr>`;
+        return;
+    }
+
+    scheduledTableBody.innerHTML = filtered.map(item => {
+        const schedDate = item.scheduledForIso ? new Date(item.scheduledForIso) : null;
+        const dateStr = schedDate && !Number.isNaN(schedDate.getTime())
+            ? schedDate.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : '-';
+
+        const recLabel = item.recurrence && item.recurrence !== 'once'
+            ? `<div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 text-[10px] font-semibold"><i class="fas fa-redo text-[9px]"></i> ${RECURRENCE_LABELS[item.recurrence] || item.recurrence}</div>`
+            : '';
+
+        const runCountInfo = item.runCount > 0
+            ? `<div class="text-[10px] text-gray-400 mt-0.5">${item.runCount}x enviado</div>`
+            : '';
+
+        let targetBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold text-[10px]">🌐 Todos</span>';
+        if (item.targetType === 'unit') {
+            targetBadge = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-semibold text-[10px]">📍 ${escapeHtml(item.unitName && item.unitName !== 'all' ? item.unitName : 'Todas as Unidades')}</span>`;
+        } else if (item.targetType === 'student') {
+            targetBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 font-semibold text-[10px]">👤 ${escapeHtml(item.studentName || item.studentId || 'Aluno')}</span>`;
+        }
+
+        const simBadge = item.testMode
+            ? '<div class="mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold"><i class="fas fa-flask mr-1"></i>Simulação</div>'
+            : '';
+
+        let statusBadge = '';
+        if (item.status === 'pending') {
+            statusBadge = '<span class="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-clock"></i> Pendente</span>';
+        } else if (item.status === 'processing') {
+            statusBadge = '<span class="inline-flex items-center gap-1 text-[10px] text-blue-700 dark:text-blue-300 font-bold bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-spinner fa-spin"></i> Processando</span>';
+        } else if (item.status === 'sent') {
+            const delivered = item.lastResult?.successCount ?? 0;
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-check"></i> Enviado (${delivered})</span>`;
+        } else if (item.status === 'cancelled') {
+            statusBadge = '<span class="inline-flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400 font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md"><i class="fas fa-ban"></i> Cancelado</span>';
+        } else if (item.status === 'failed') {
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] text-red-700 dark:text-red-300 font-bold bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md" title="${escapeHtml(item.lastError || '')}"><i class="fas fa-exclamation-triangle"></i> Falhou</span>`;
+        }
+
+        const errorHint = item.status === 'failed' && item.lastError
+            ? `<div class="text-[10px] text-red-500 mt-1 max-w-[160px] truncate" title="${escapeHtml(item.lastError)}">${escapeHtml(item.lastError)}</div>`
+            : '';
+
+        let actionsHtml = '';
+        if (item.status === 'pending') {
+            actionsHtml = `
+                <div class="inline-flex items-center justify-end gap-1.5">
+                    <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[11px] font-semibold transition-colors">
+                        <i class="fas fa-edit mr-1"></i>Editar
+                    </button>
+                    <button type="button" data-action="cancel" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 text-[11px] font-semibold transition-colors">
+                        <i class="fas fa-times mr-1"></i>Cancelar
+                    </button>
+                </div>
+            `;
+        } else if (item.status === 'processing') {
+            actionsHtml = '<span class="text-[11px] text-gray-400">Em execução...</span>';
+        } else {
+            actionsHtml = `
+                <button type="button" data-action="reschedule" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 text-[11px] font-semibold transition-colors">
+                    <i class="fas fa-redo mr-1"></i>Reagendar
+                </button>
+            `;
+        }
+
+        return `
+            <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
+                <td class="py-3 px-4 whitespace-nowrap text-gray-700 dark:text-gray-300 font-medium">
+                    <div>${dateStr}</div>
+                    ${recLabel}
+                    ${runCountInfo}
+                </td>
+                <td class="py-3 px-4 max-w-xs">
+                    <div class="font-bold text-gray-900 dark:text-white truncate">${escapeHtml(item.title)}</div>
+                    <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(item.body)}</div>
+                </td>
+                <td class="py-3 px-4 whitespace-nowrap">${targetBadge}</td>
+                <td class="py-3 px-4 text-center whitespace-nowrap">
+                    ${statusBadge}
+                    ${simBadge}
+                    ${errorHint}
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap">${actionsHtml}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+refreshScheduledBtn?.addEventListener('click', loadScheduledDispatches);
 
 // --- HISTORY LOGIC ---
 async function loadHistory() {
@@ -430,13 +977,17 @@ async function loadHistory() {
                 targetBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 font-semibold text-[10px]">👤 Aluno Específico</span>';
             }
 
+            const scheduledBadge = data.isScheduled
+                ? '<span class="ml-1 inline-flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-300 font-semibold bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded"><i class="fas fa-calendar-check"></i> Agendado</span>'
+                : '';
+
             const statusBadge = data.testMode
                 ? '<span class="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-flask"></i> Simulação</span>'
                 : `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md"><i class="fas fa-check"></i> ${data.successCount || 0} entregues</span>`;
 
             return `
                 <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
-                    <td class="py-3 px-4 whitespace-nowrap text-gray-500 font-medium">${dateStr}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-gray-500 font-medium">${dateStr}${scheduledBadge}</td>
                     <td class="py-3 px-4 max-w-xs">
                         <div class="font-bold text-gray-900 dark:text-white truncate">${escapeHtml(data.title || '')}</div>
                         <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(data.body || '')}</div>
@@ -450,7 +1001,7 @@ async function loadHistory() {
 
     } catch (e) {
         console.error("Erro ao carregar histórico:", e);
-        historyTableBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Erro ao carregar histórico: ${e.message}</td></tr>`;
+        historyTableBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Erro ao carregar histórico: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 

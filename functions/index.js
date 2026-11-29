@@ -19,9 +19,22 @@ exports.syncEvoToOlistScheduled = syncEvoToOlistScheduled;
 const { getSwitchProfileToken } = require('./switch-profile.js');
 exports.getSwitchProfileToken = getSwitchProfileToken;
 
-const { sendPushNotification, getPushStats } = require('./notifications.js');
+const {
+    sendPushNotification,
+    getPushStats,
+    schedulePushNotification,
+    updateScheduledPushNotification,
+    cancelScheduledPushNotification,
+    listScheduledPushNotifications,
+    processScheduledPushNotifications
+} = require('./notifications.js');
 exports.sendPushNotification = sendPushNotification;
 exports.getPushStats = getPushStats;
+exports.schedulePushNotification = schedulePushNotification;
+exports.updateScheduledPushNotification = updateScheduledPushNotification;
+exports.cancelScheduledPushNotification = cancelScheduledPushNotification;
+exports.listScheduledPushNotifications = listScheduledPushNotifications;
+exports.processScheduledPushNotifications = processScheduledPushNotifications;
 
 const {
     sendKihapCheer,

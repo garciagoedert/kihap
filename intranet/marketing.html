@@ -73,7 +73,7 @@
                         Central de Notificações
                     </h1>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Envie notificações push em tempo real para o app dos alunos e gerencie gatilhos automáticos.
+                        Envie ou programe notificações push para o app dos alunos e gerencie gatilhos automáticos.
                     </p>
                 </div>
 
@@ -110,14 +110,18 @@
             </div>
 
             <!-- Tabs Navigation -->
-            <div class="border-b border-gray-200 dark:border-gray-800 flex items-center gap-6">
-                <button id="tabBtnSend" class="tab-btn py-3 border-b-2 border-amber-500 text-amber-500 font-bold text-sm flex items-center gap-2 transition-all">
+            <div class="border-b border-gray-200 dark:border-gray-800 flex items-center gap-6 overflow-x-auto">
+                <button id="tabBtnSend" class="tab-btn whitespace-nowrap py-3 border-b-2 border-amber-500 text-amber-500 font-bold text-sm flex items-center gap-2 transition-all">
                     <i class="fas fa-bell"></i> Novo Disparo Push
                 </button>
-                <button id="tabBtnHistory" class="tab-btn py-3 border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold text-sm flex items-center gap-2 transition-all">
+                <button id="tabBtnScheduled" class="tab-btn whitespace-nowrap py-3 border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold text-sm flex items-center gap-2 transition-all">
+                    <i class="fas fa-calendar-alt"></i> Agendados
+                    <span id="scheduledCountBadge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                </button>
+                <button id="tabBtnHistory" class="tab-btn whitespace-nowrap py-3 border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold text-sm flex items-center gap-2 transition-all">
                     <i class="fas fa-history"></i> Histórico de Envios
                 </button>
-                <button id="tabBtnTriggers" class="tab-btn py-3 border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold text-sm flex items-center gap-2 transition-all">
+                <button id="tabBtnTriggers" class="tab-btn whitespace-nowrap py-3 border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-semibold text-sm flex items-center gap-2 transition-all">
                     <i class="fas fa-bolt"></i> Gatilhos Automáticos
                 </button>
             </div>
@@ -128,6 +132,17 @@
                     
                     <!-- Form Column -->
                     <div class="lg:col-span-7 bg-white dark:bg-[#1a1a1a] rounded-2xl p-6 border border-gray-200/80 dark:border-gray-800 shadow-sm space-y-5">
+
+                        <!-- Banner Modo Edição de Agendamento -->
+                        <div id="editingScheduleBanner" class="hidden flex items-center justify-between gap-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 text-xs text-blue-800 dark:text-blue-200">
+                            <div class="flex items-center gap-2 font-semibold">
+                                <i class="fas fa-edit text-blue-500"></i>
+                                <span>Editando disparo agendado</span>
+                            </div>
+                            <button type="button" id="cancelEditScheduleBtn" class="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 font-semibold transition-colors">
+                                Cancelar edição
+                            </button>
+                        </div>
                         
                         <!-- Destinatários -->
                         <div>
@@ -209,6 +224,47 @@
                             </div>
                         </div>
 
+                        <!-- Quando Enviar (Imediato vs Programado) -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">
+                                3. Quando enviar?
+                            </label>
+
+                            <div class="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-gray-800/60 rounded-xl">
+                                <button type="button" class="send-mode-btn py-2 text-xs font-bold rounded-lg transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" data-send-mode="now">
+                                    ⚡ Enviar agora
+                                </button>
+                                <button type="button" class="send-mode-btn py-2 text-xs font-bold rounded-lg transition-all text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-send-mode="schedule">
+                                    🗓️ Programar envio
+                                </button>
+                            </div>
+
+                            <div id="scheduleOptionsContainer" class="hidden mt-3 p-4 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/80 space-y-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="scheduleDateTimeInput" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">
+                                            Data e hora do disparo
+                                        </label>
+                                        <input type="datetime-local" id="scheduleDateTimeInput" class="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                                    </div>
+                                    <div>
+                                        <label for="scheduleRecurrenceSelect" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">
+                                            Repetição
+                                        </label>
+                                        <select id="scheduleRecurrenceSelect" class="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 text-sm form-select focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                            <option value="once">Apenas uma vez</option>
+                                            <option value="daily">Diariamente</option>
+                                            <option value="weekly">Semanalmente</option>
+                                            <option value="monthly">Mensalmente</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <p id="scheduleTimezoneHint" class="text-[11px] text-gray-400">
+                                    Horário local detectado: America/Sao_Paulo. Checagem automática a cada 1 minuto.
+                                </p>
+                            </div>
+                        </div>
+
                         <!-- Footer Actions -->
                         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 dark:border-gray-800 pt-5">
                             <div class="flex items-center gap-2 self-start sm:self-center">
@@ -243,7 +299,7 @@
                                 
                                 <div class="text-[10px] font-semibold text-gray-400 mb-3 flex items-center justify-between">
                                     <span>Android & iOS Push</span>
-                                    <span>Agora</span>
+                                    <span id="previewHeaderTime">Agora</span>
                                 </div>
 
                                 <!-- Card estilo Notificação Android/iOS -->
@@ -258,7 +314,7 @@
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center justify-between">
                                                 <span class="text-[11px] font-bold tracking-tight text-gray-800 dark:text-gray-200 truncate">Kihap Martial Arts</span>
-                                                <span class="text-[10px] text-gray-400">agora</span>
+                                                <span id="previewCardTime" class="text-[10px] text-gray-400">agora</span>
                                             </div>
                                             <div id="previewTitle" class="text-xs font-bold text-gray-900 dark:text-white mt-0.5 leading-snug">
                                                 Título da Notificação
@@ -286,7 +342,53 @@
                 </div>
             </div>
 
-            <!-- TAB 2: HISTÓRICO DE ENVIOS -->
+            <!-- TAB 2: AGENDADOS -->
+            <div id="tabContentScheduled" class="hidden space-y-4">
+                <div class="bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-base text-gray-900 dark:text-white">Disparos Programados</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Notificações agendadas aguardando envio automático (checagem a cada minuto).</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="inline-flex p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
+                                <button type="button" class="scheduled-filter-btn px-3 py-1 text-xs font-bold rounded-md transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" data-filter="pending">
+                                    Pendentes
+                                </button>
+                                <button type="button" class="scheduled-filter-btn px-3 py-1 text-xs font-semibold rounded-md transition-all text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-filter="all">
+                                    Todos
+                                </button>
+                            </div>
+                            <button id="refreshScheduledBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                                <i class="fas fa-sync-alt mr-1"></i> Atualizar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-500 uppercase tracking-wider text-[10px] border-b border-gray-200 dark:border-gray-800">
+                                <tr>
+                                    <th class="py-3 px-4 font-semibold">Agendado para</th>
+                                    <th class="py-3 px-4 font-semibold">Título e Mensagem</th>
+                                    <th class="py-3 px-4 font-semibold">Destino</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Status</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduledTableBody" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                <tr>
+                                    <td colspan="5" class="py-8 text-center text-gray-400">
+                                        <i class="fas fa-spinner fa-spin mr-2"></i> Carregando agendamentos...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: HISTÓRICO DE ENVIOS -->
             <div id="tabContentHistory" class="hidden space-y-4">
                 <div class="bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
@@ -423,7 +525,8 @@
     <div id="confirmModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white dark:bg-[#1a1a1a] rounded-2xl max-w-md w-full p-6 border border-gray-200 dark:border-gray-700 shadow-2xl">
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
-                <i class="fas fa-paper-plane text-amber-500"></i> Confirmar Disparo de Notificação
+                <i class="fas fa-paper-plane text-amber-500"></i>
+                <span id="confirmModalTitle">Confirmar Disparo de Notificação</span>
             </h3>
             
             <div class="space-y-3 my-4 text-xs">
@@ -435,11 +538,15 @@
                     <span class="text-gray-400 block mb-0.5">Título:</span>
                     <strong class="text-gray-900 dark:text-white" id="confirmTitleSummary">...</strong>
                 </div>
+                <div id="confirmScheduleRow" class="hidden p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50 rounded-xl">
+                    <span class="text-blue-600 dark:text-blue-300 block mb-0.5">Agendamento:</span>
+                    <strong class="text-gray-900 dark:text-white" id="confirmScheduleSummary">...</strong>
+                </div>
                 <div id="testNotice" class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl font-medium">
-                    <i class="fas fa-flask mr-1"></i> Modo Simulação ativo: O disparo será registrado mas nenhum push real será emitido.
+                    <i class="fas fa-flask mr-1"></i> <span id="testNoticeText">Modo Simulação ativo: O disparo será registrado mas nenhum push real será emitido.</span>
                 </div>
                 <div id="realNotice" class="hidden p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-xl font-medium">
-                    <i class="fas fa-exclamation-triangle mr-1"></i> Disparo REAL: Todos os alunos selecionados receberão a notificação no celular imediatamente.
+                    <i class="fas fa-exclamation-triangle mr-1"></i> <span id="realNoticeText">Disparo REAL: Todos os alunos selecionados receberão a notificação no celular imediatamente.</span>
                 </div>
             </div>
 
@@ -448,7 +555,7 @@
                     Cancelar
                 </button>
                 <button id="executeSendBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2">
-                    <i class="fas fa-check"></i> Confirmar e Disparar
+                    <i class="fas fa-check"></i> <span id="executeSendBtnLabel">Confirmar e Disparar</span>
                 </button>
             </div>
         </div>
@@ -457,7 +564,7 @@
     <!-- Scripts -->
     <script src="firebase-config.js" type="module"></script>
     <script src="common-ui.js" type="module"></script>
-    <script src="marketing.js" type="module"></script>
+    <script src="marketing.js?v=2.0" type="module"></script>
 </body>
 
 </html>
