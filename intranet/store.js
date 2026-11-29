@@ -1211,13 +1211,13 @@ export async function setupStorePage() {
             const querySnapshot = await getDocs(q);
             
             // Keep the default option
-            productMpAccountSelect.innerHTML = '<option value="default">Vidual / Principal (Default)</option>';
+            productMpAccountSelect.innerHTML = '<option value="default">STORE MP</option>';
             
             querySnapshot.forEach((doc) => {
                 const account = doc.data();
                 const option = document.createElement('option');
                 option.value = doc.id;
-                option.textContent = account.name || doc.id;
+                option.textContent = account.label || account.name || doc.id;
                 productMpAccountSelect.appendChild(option);
             });
         } catch (error) {

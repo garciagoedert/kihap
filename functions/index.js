@@ -4626,7 +4626,9 @@ exports.mpOAuthCallback = functions.https.onRequest(async (req, res) => {
             userId: tokenData.user_id,
             expiresIn: tokenData.expires_in,
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            label: accountLabel
+            label: accountLabel,
+            name: accountLabel,
+            authType: 'oauth'
         }, { merge: true });
 
         // Redireciona de volta para a intranet após sucesso
@@ -4636,6 +4638,141 @@ exports.mpOAuthCallback = functions.https.onRequest(async (req, res) => {
         res.redirect(`https://www.kihap.com.br/intranet/contas-mp.html?error=true`);
     }
 });
+
+exports.saveManualMercadoPagoAccount = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        if (!context.auth) {
+            throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado.');
+        }
+
+        const isTokenAdmin = context.auth.token?.admin === true || context.auth.token?.isAdmin === true;
+        if (!isTokenAdmin) {
+            const callerSnap = await db.collection('users').doc(context.auth.uid).get();
+            const callerData = callerSnap.exists ? (callerSnap.data() || {}) : {};
+            const isDocAdmin = callerData.isAdmin === true || callerData.isAdmin === 'true';
+            if (!isDocAdmin) {
+                throw new functions.https.HttpsError(
+                    'permission-denied',
+                    'Apenas administradores podem gerenciar contas Mercado Pago.'
+                );
+            }
+        }
+
+        const label = String(data?.label || '').trim();
+        if (label.length < 2 || label.length > 80) {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'Informe um apelido/nome válido para a conta (entre 2 e 80 caracteres).'
+            );
+        }
+
+        const rawSlug = String(data?.slug || label).trim();
+        const slug = rawSlug
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9-_]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+
+        if (!slug || slug === 'default') {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'Slug / ID inválido para a conta (não pode ficar vazio ou ser "default").'
+            );
+        }
+
+        const accessToken = String(data?.accessToken || '').trim();
+        const isUpdate = Boolean(data?.isUpdate);
+
+        const docRef = db.collection('mercadopagoAccounts').doc(slug);
+        const existingSnap = await docRef.get();
+        const existingData = existingSnap.exists ? (existingSnap.data() || {}) : null;
+
+        if (!accessToken && (!isUpdate || !existingData || !existingData.accessToken)) {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'O Access Token de Produção do Mercado Pago é obrigatório.'
+            );
+        }
+
+        let validatedInfo = null;
+        if (accessToken) {
+            try {
+                const mpResponse = await axios.get('https://api.mercadopago.com/users/me', {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`
+                    },
+                    timeout: 15000
+                });
+                const mpData = mpResponse.data || {};
+                validatedInfo = {
+                    userId: String(mpData.id || 'conta_manual'),
+                    mpNickname: String(mpData.nickname || ''),
+                    mpEmail: String(mpData.email || ''),
+                    mpSiteId: String(mpData.site_id || ''),
+                    tokenLast4: accessToken.slice(-4)
+                };
+            } catch (err) {
+                const status = err.response?.status;
+                console.warn(`[MP Manual Account] Falha ao validar token na API MP (status ${status || 'network'}):`, err.message);
+                if (status === 400 || status === 401 || status === 403) {
+                    throw new functions.https.HttpsError(
+                        'invalid-argument',
+                        'Access Token inválido ou expirado no Mercado Pago. Verifique se copiou o Access Token de Produção corretamente.'
+                    );
+                }
+                throw new functions.https.HttpsError(
+                    'unavailable',
+                    'Não foi possível validar o token na API do Mercado Pago. Tente novamente em instantes.'
+                );
+            }
+        }
+
+        const savePayload = {
+            label,
+            name: label,
+            slug,
+            authType: 'manual',
+            updatedBy: context.auth.token?.email || context.auth.uid,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+
+        if (!existingSnap.exists) {
+            savePayload.createdAt = admin.firestore.FieldValue.serverTimestamp();
+        }
+        if (data?.publicKey !== undefined) {
+            savePayload.publicKey = String(data.publicKey || '').trim();
+        }
+        if (validatedInfo) {
+            savePayload.accessToken = accessToken;
+            savePayload.userId = validatedInfo.userId;
+            savePayload.mpNickname = validatedInfo.mpNickname;
+            savePayload.mpEmail = validatedInfo.mpEmail;
+            savePayload.mpSiteId = validatedInfo.mpSiteId;
+            savePayload.tokenLast4 = validatedInfo.tokenLast4;
+        }
+
+        await docRef.set(savePayload, { merge: true });
+
+        const finalUserId = validatedInfo ? validatedInfo.userId : String(existingData?.userId || '—');
+        const finalNickname = validatedInfo ? validatedInfo.mpNickname : String(existingData?.mpNickname || '');
+        const finalEmail = validatedInfo ? validatedInfo.mpEmail : String(existingData?.mpEmail || '');
+
+        console.log(`[MP Manual Account] Conta '${slug}' (${label}) salva com MP User ID ${finalUserId} por ${savePayload.updatedBy}`);
+
+        return {
+            success: true,
+            id: slug,
+            label,
+            userId: finalUserId,
+            mpNickname: finalNickname,
+            mpEmail: finalEmail,
+            message: existingSnap.exists
+                ? `Conta "${label}" atualizada com sucesso!`
+                : `Conta "${label}" validada e cadastrada com sucesso!`
+        };
+    });
 
 // ==========================================
 // Assinaturas - Painel Administrativo
