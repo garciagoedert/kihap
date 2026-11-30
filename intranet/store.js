@@ -472,6 +472,11 @@ export async function setupStorePage() {
     const activeLocationExtraTicketPriceInput = document.getElementById('active-location-extra-ticket-price');
     const activeLocationHalfPriceInput = document.getElementById('active-location-half-price');
     const activeLocationSalesClosedInput = document.getElementById('active-location-sales-closed');
+    const activeLocationRegistrationClosedInput = document.getElementById('active-location-registration-closed');
+    const activeLocationSeatsClosedInput = document.getElementById('active-location-seats-closed');
+    const singleLocationSalesControls = document.getElementById('single-location-sales-controls');
+    const productRegistrationClosedInput = document.getElementById('product-registration-closed');
+    const productSeatsClosedInput = document.getElementById('product-seats-closed');
     let currentLocationsList = [];
     let activeLocationIndex = 0;
 
@@ -1680,9 +1685,12 @@ export async function setupStorePage() {
             const parsed = parseInt(activeLocationHalfPriceInput.value, 10);
             loc.halfPrice = (!isNaN(parsed) && parsed > 0) ? parsed : null;
         }
-        if (activeLocationSalesClosedInput) {
-            loc.salesClosed = Boolean(activeLocationSalesClosedInput.checked);
-        }
+        const regClosed = Boolean(activeLocationRegistrationClosedInput && activeLocationRegistrationClosedInput.checked);
+        const seatsClosed = Boolean(activeLocationSeatsClosedInput && activeLocationSeatsClosedInput.checked);
+        const allClosed = Boolean(activeLocationSalesClosedInput && activeLocationSalesClosedInput.checked);
+        loc.registrationClosed = allClosed || regClosed;
+        loc.seatsClosed = allClosed || seatsClosed;
+        loc.salesClosed = Boolean(allClosed || (loc.registrationClosed && loc.seatsClosed));
         loc.seatMapConfig = {
             layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
             rows: Math.min(26, Math.max(1, parseInt(seatMapRowsInput ? seatMapRowsInput.value : 8, 10) || 8)),
@@ -1708,7 +1716,12 @@ export async function setupStorePage() {
         if (activeLocationPriceInput) activeLocationPriceInput.value = (loc.price !== undefined && loc.price !== null) ? loc.price : '';
         if (activeLocationExtraTicketPriceInput) activeLocationExtraTicketPriceInput.value = (loc.extraTicketPrice !== undefined && loc.extraTicketPrice !== null) ? loc.extraTicketPrice : '';
         if (activeLocationHalfPriceInput) activeLocationHalfPriceInput.value = (loc.halfPrice !== undefined && loc.halfPrice !== null) ? loc.halfPrice : '';
-        if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = Boolean(loc.salesClosed);
+        const regClosed = Boolean(loc.salesClosed || loc.registrationClosed);
+        const seatsClosed = Boolean(loc.salesClosed || loc.seatsClosed);
+        const allClosed = Boolean(loc.salesClosed || (regClosed && seatsClosed));
+        if (activeLocationRegistrationClosedInput) activeLocationRegistrationClosedInput.checked = regClosed;
+        if (activeLocationSeatsClosedInput) activeLocationSeatsClosedInput.checked = seatsClosed;
+        if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = allClosed;
 
         const smConfig = loc.seatMapConfig || {};
         if (seatMapLayoutTypeInput) {
@@ -1774,9 +1787,16 @@ export async function setupStorePage() {
             const priceTagIndicator = hasCustomPrices
                 ? `<span class="px-1.5 py-0.2 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-emerald-500/20 text-emerald-500'} text-[10px]" title="Possui preço personalizado">R$</span>`
                 : '';
-            const closedBadge = loc.salesClosed
+            const regClosed = Boolean(loc.salesClosed || loc.registrationClosed);
+            const seatsClosed = Boolean(loc.salesClosed || loc.seatsClosed);
+            const allClosed = Boolean(loc.salesClosed || (regClosed && seatsClosed));
+            const closedBadge = allClosed
                 ? `<span class="px-1.5 py-0.5 rounded-md ${isActive ? 'bg-red-500 text-white' : 'bg-red-500/15 text-red-500 border border-red-500/30'} text-[9px] font-black uppercase tracking-wider">Encerrado</span>`
-                : '';
+                : (regClosed && !seatsClosed
+                    ? `<span class="px-1.5 py-0.5 rounded-md ${isActive ? 'bg-amber-400 text-black' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'} text-[9px] font-black uppercase tracking-wider">Só Assentos</span>`
+                    : (!regClosed && seatsClosed
+                        ? `<span class="px-1.5 py-0.5 rounded-md ${isActive ? 'bg-rose-500 text-white' : 'bg-rose-500/15 text-rose-500 border border-rose-500/30'} text-[9px] font-black uppercase tracking-wider">Só Inscrição</span>`
+                        : ''));
 
             tabBtn.innerHTML = `
                 <i class="fas fa-map-marker-alt text-[10px]"></i>
@@ -1824,6 +1844,8 @@ export async function setupStorePage() {
             price: null,
             extraTicketPrice: null,
             salesClosed: false,
+            registrationClosed: false,
+            seatsClosed: false,
             seatMapConfig: {
                 layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
                 rows: 8,
@@ -1876,17 +1898,45 @@ export async function setupStorePage() {
         });
     }
 
+    const syncLocationClosingCheckboxesFromTotal = () => {
+        const loc = currentLocationsList[activeLocationIndex];
+        if (!loc || !activeLocationSalesClosedInput) return;
+        const checked = Boolean(activeLocationSalesClosedInput.checked);
+        loc.salesClosed = checked;
+        loc.registrationClosed = checked;
+        loc.seatsClosed = checked;
+        if (activeLocationRegistrationClosedInput) activeLocationRegistrationClosedInput.checked = checked;
+        if (activeLocationSeatsClosedInput) activeLocationSeatsClosedInput.checked = checked;
+        renderLocationTabs();
+    };
+
+    const syncLocationTotalCheckboxFromPartials = () => {
+        const loc = currentLocationsList[activeLocationIndex];
+        if (!loc) return;
+        const regClosed = Boolean(activeLocationRegistrationClosedInput && activeLocationRegistrationClosedInput.checked);
+        const seatsClosed = Boolean(activeLocationSeatsClosedInput && activeLocationSeatsClosedInput.checked);
+        loc.registrationClosed = regClosed;
+        loc.seatsClosed = seatsClosed;
+        loc.salesClosed = Boolean(regClosed && seatsClosed);
+        if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = loc.salesClosed;
+        renderLocationTabs();
+    };
+
     if (activeLocationSalesClosedInput) {
-        activeLocationSalesClosedInput.addEventListener('change', () => {
-            if (currentLocationsList[activeLocationIndex]) {
-                currentLocationsList[activeLocationIndex].salesClosed = Boolean(activeLocationSalesClosedInput.checked);
-                renderLocationTabs();
-            }
-        });
+        activeLocationSalesClosedInput.addEventListener('change', syncLocationClosingCheckboxesFromTotal);
+    }
+    if (activeLocationRegistrationClosedInput) {
+        activeLocationRegistrationClosedInput.addEventListener('change', syncLocationTotalCheckboxFromPartials);
+    }
+    if (activeLocationSeatsClosedInput) {
+        activeLocationSeatsClosedInput.addEventListener('change', syncLocationTotalCheckboxFromPartials);
     }
 
     if (productHasLocationsInput) {
         productHasLocationsInput.addEventListener('change', () => {
+            if (singleLocationSalesControls) {
+                singleLocationSalesControls.classList.toggle('hidden', productHasLocationsInput.checked);
+            }
             if (productHasLocationsInput.checked) {
                 if (eventLocationsBar) eventLocationsBar.classList.remove('hidden');
                 if (currentLocationsList.length === 0) {
@@ -1898,6 +1948,8 @@ export async function setupStorePage() {
                         price: null,
                         extraTicketPrice: null,
                         salesClosed: false,
+                        registrationClosed: false,
+                        seatsClosed: false,
                         seatMapConfig: {
                             layoutType: (seatMapLayoutTypeInput && seatMapLayoutTypeInput.value) || 'theater',
                             rows: Math.min(26, Math.max(1, parseInt(seatMapRowsInput ? seatMapRowsInput.value : 8, 10) || 8)),
@@ -2478,6 +2530,12 @@ export async function setupStorePage() {
         // Reset seat map fields
         if (productHasSeatMapInput) productHasSeatMapInput.checked = false;
         if (productHasLocationsInput) productHasLocationsInput.checked = false;
+        if (singleLocationSalesControls) singleLocationSalesControls.classList.remove('hidden');
+        if (productRegistrationClosedInput) productRegistrationClosedInput.checked = false;
+        if (productSeatsClosedInput) productSeatsClosedInput.checked = false;
+        if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = false;
+        if (activeLocationRegistrationClosedInput) activeLocationRegistrationClosedInput.checked = false;
+        if (activeLocationSeatsClosedInput) activeLocationSeatsClosedInput.checked = false;
         if (eventLocationsBar) eventLocationsBar.classList.add('hidden');
         if (productHasExtraTicketPriceInput) productHasExtraTicketPriceInput.checked = false;
         if (productMultiSessionSingleChargeInput) productMultiSessionSingleChargeInput.checked = false;
@@ -2541,6 +2599,12 @@ export async function setupStorePage() {
             recalculateKitSummary(false);
             if (productHasSeatMapInput) productHasSeatMapInput.checked = false;
             if (productHasLocationsInput) productHasLocationsInput.checked = false;
+            if (singleLocationSalesControls) singleLocationSalesControls.classList.remove('hidden');
+            if (productRegistrationClosedInput) productRegistrationClosedInput.checked = false;
+            if (productSeatsClosedInput) productSeatsClosedInput.checked = false;
+            if (activeLocationSalesClosedInput) activeLocationSalesClosedInput.checked = false;
+            if (activeLocationRegistrationClosedInput) activeLocationRegistrationClosedInput.checked = false;
+            if (activeLocationSeatsClosedInput) activeLocationSeatsClosedInput.checked = false;
             if (eventLocationsBar) eventLocationsBar.classList.add('hidden');
             if (productHasExtraTicketPriceInput) productHasExtraTicketPriceInput.checked = false;
             if (productMultiSessionSingleChargeInput) productMultiSessionSingleChargeInput.checked = false;
@@ -2784,6 +2848,8 @@ Requisitos:
                         ? (parseInt(productExtraTicketHalfPriceInput.value, 10) || null)
                         : null,
                     hasLocations: (productHasSeatMapInput && productHasSeatMapInput.checked && productHasLocationsInput && productHasLocationsInput.checked),
+                    registrationClosed: Boolean(productHasSeatMapInput && productHasSeatMapInput.checked && !(productHasLocationsInput && productHasLocationsInput.checked) && productRegistrationClosedInput && productRegistrationClosedInput.checked),
+                    seatsClosed: Boolean(productHasSeatMapInput && productHasSeatMapInput.checked && !(productHasLocationsInput && productHasLocationsInput.checked) && productSeatsClosedInput && productSeatsClosedInput.checked),
                     hasExtraTicketPrice: Boolean(productHasSeatMapInput && productHasSeatMapInput.checked && productHasExtraTicketPriceInput && productHasExtraTicketPriceInput.checked),
                     multiSessionSingleCharge: Boolean(productHasSeatMapInput && productHasSeatMapInput.checked && productMultiSessionSingleChargeInput && productMultiSessionSingleChargeInput.checked),
                     extraTicketPrice: (productHasSeatMapInput && productHasSeatMapInput.checked && productHasExtraTicketPriceInput && productHasExtraTicketPriceInput.checked)
@@ -3298,11 +3364,17 @@ Requisitos:
 
                     if (product.hasLocations && product.locations && Array.isArray(product.locations) && product.locations.length > 0) {
                         if (productHasLocationsInput) productHasLocationsInput.checked = true;
+                        if (singleLocationSalesControls) singleLocationSalesControls.classList.add('hidden');
+                        if (productRegistrationClosedInput) productRegistrationClosedInput.checked = false;
+                        if (productSeatsClosedInput) productSeatsClosedInput.checked = false;
                         if (eventLocationsBar) eventLocationsBar.classList.remove('hidden');
                         currentLocationsList = JSON.parse(JSON.stringify(product.locations));
                         loadLocationToUI(0);
                     } else {
                         if (productHasLocationsInput) productHasLocationsInput.checked = false;
+                        if (singleLocationSalesControls) singleLocationSalesControls.classList.remove('hidden');
+                        if (productRegistrationClosedInput) productRegistrationClosedInput.checked = Boolean(product.registrationClosed);
+                        if (productSeatsClosedInput) productSeatsClosedInput.checked = Boolean(product.seatsClosed);
                         if (eventLocationsBar) eventLocationsBar.classList.add('hidden');
                         currentLocationsList = [];
 

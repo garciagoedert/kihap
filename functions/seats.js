@@ -1,5 +1,118 @@
 const admin = require('firebase-admin');
 
+function hasExtraTicketModeFor(productData, loc) {
+    return Boolean(
+        productData && productData.hasSeatMap && (
+            productData.hasExtraTicketPrice ||
+            (productData.extraTicketPrice || 0) > 0 ||
+            (loc && (loc.extraTicketPrice || 0) > 0) ||
+            (!loc && productData.hasLocations && Array.isArray(productData.locations) && productData.locations.some(l => l && (l.extraTicketPrice || 0) > 0))
+        )
+    );
+}
+
+function getClosingRulesForProductLocation(productData, loc) {
+    const hasExtra = hasExtraTicketModeFor(productData, loc);
+    if (productData && productData.hasLocations && Array.isArray(productData.locations) && productData.locations.length > 0) {
+        const registrationClosed = Boolean(loc && (loc.salesClosed === true || loc.registrationClosed === true));
+        const seatsClosed = Boolean(loc && (loc.salesClosed === true || loc.seatsClosed === true));
+        const fullyClosed = Boolean(
+            loc && (
+                loc.salesClosed === true ||
+                (hasExtra ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed))
+            )
+        );
+        return { hasExtra, registrationClosed, seatsClosed, fullyClosed };
+    }
+    const registrationClosed = Boolean(productData && productData.hasSeatMap && productData.registrationClosed === true);
+    const seatsClosed = Boolean(productData && productData.hasSeatMap && productData.seatsClosed === true);
+    const fullyClosed = Boolean(
+        productData && productData.hasSeatMap && (
+            hasExtra ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed)
+        )
+    );
+    return { hasExtra, registrationClosed, seatsClosed, fullyClosed };
+}
+
+function validateProductItemClosingRules(productData, cartItem, forms) {
+    if (!productData) return;
+    const rawForms = Array.isArray(forms) ? forms : [];
+    const hasRegistration = rawForms.length > 0
+        ? rawForms.some(f => !f || (f.isExtraTicket !== true && f.isMultiSessionFree !== true))
+        : !(cartItem && (cartItem.isExtraTicketOnly === true || cartItem.purchaseMode === 'extra_only'));
+    const hasSeatsOrExtra = Boolean(
+        (cartItem && (
+            cartItem.isExtraTicketOnly === true ||
+            cartItem.purchaseMode === 'extra_only' ||
+            (Array.isArray(cartItem.seats) && cartItem.seats.length > 0)
+        )) ||
+        rawForms.some(f => f && (f.isExtraTicket === true || Boolean(f.seatId)))
+    );
+
+    if (productData.hasLocations && Array.isArray(productData.locations) && productData.locations.length > 0) {
+        const normLoc = (s) => String(s || '').trim().toLowerCase();
+        const candidateLocIds = new Set();
+        const candidateLocNames = new Set();
+        const candidateSessIds = new Set();
+
+        if (cartItem && cartItem.locationId) candidateLocIds.add(cartItem.locationId);
+        if (cartItem && cartItem.locationName) candidateLocNames.add(normLoc(cartItem.locationName));
+        if (cartItem && cartItem.sessionId) candidateSessIds.add(cartItem.sessionId);
+
+        for (const f of rawForms) {
+            if (!f) continue;
+            if (f.locationId) candidateLocIds.add(f.locationId);
+            if (f.locationName) candidateLocNames.add(normLoc(f.locationName));
+            if (f.sessionId) candidateSessIds.add(f.sessionId);
+        }
+
+        if (productData.locations.every(l => getClosingRulesForProductLocation(productData, l).fullyClosed)) {
+            throw new Error(`As vendas para "${productData.name || 'este evento'}" foram encerradas.`);
+        }
+
+        const matchedLocs = productData.locations.filter(loc => {
+            if (!loc) return false;
+            const matchesId = Boolean(loc.id && candidateLocIds.has(loc.id));
+            const matchesName = Boolean(loc.name && candidateLocNames.has(normLoc(loc.name)));
+            const matchesSess = Array.isArray(loc.sessions) && loc.sessions.some(s => s && s.id && candidateSessIds.has(s.id));
+            return matchesId || matchesName || matchesSess;
+        });
+
+        for (const loc of matchedLocs) {
+            const rules = getClosingRulesForProductLocation(productData, loc);
+            if (rules.fullyClosed) {
+                throw new Error(`As vendas para "${loc.name || 'este local'}" foram encerradas.`);
+            }
+            if (hasRegistration && rules.registrationClosed) {
+                throw new Error(`As inscrições para "${loc.name || 'este local'}" foram encerradas. Apenas ingressos/assentos extras estão disponíveis.`);
+            }
+            if (hasSeatsOrExtra && rules.seatsClosed) {
+                throw new Error(`A venda de assentos/ingressos extras para "${loc.name || 'este local'}" foi encerrada.`);
+            }
+        }
+
+        if (matchedLocs.length === 0) {
+            if (hasRegistration && productData.locations.every(l => getClosingRulesForProductLocation(productData, l).registrationClosed)) {
+                throw new Error(`As inscrições para "${productData.name || 'este evento'}" foram encerradas.`);
+            }
+            if (hasSeatsOrExtra && productData.locations.every(l => getClosingRulesForProductLocation(productData, l).seatsClosed)) {
+                throw new Error(`A venda de assentos para "${productData.name || 'este evento'}" foi encerrada.`);
+            }
+        }
+    } else if (productData.hasSeatMap) {
+        const rules = getClosingRulesForProductLocation(productData, null);
+        if (rules.fullyClosed) {
+            throw new Error(`As vendas para "${productData.name || 'este evento'}" foram encerradas.`);
+        }
+        if (hasRegistration && rules.registrationClosed) {
+            throw new Error(`As inscrições para "${productData.name || 'este evento'}" foram encerradas. Apenas ingressos/assentos extras estão disponíveis.`);
+        }
+        if (hasSeatsOrExtra && rules.seatsClosed) {
+            throw new Error(`A venda de assentos/ingressos extras para "${productData.name || 'este evento'}" foi encerrada.`);
+        }
+    }
+}
+
 /**
  * Retorna referência ao documento de reservas de uma sessão específica de um produto.
  * Coleção: productSeatReservations
@@ -46,10 +159,31 @@ async function lockSeatsHandler(req, res) {
                         (sessionId && Array.isArray(loc.sessions) && loc.sessions.some(s => s && s.id === sessionId))
                     )
                 );
-                const allClosed = productData.locations.every(l => l && l.salesClosed === true);
-                if (allClosed || (matchedLoc && matchedLoc.salesClosed === true)) {
+                const allFullyClosed = productData.locations.every(l => getClosingRulesForProductLocation(productData, l).fullyClosed);
+                const isLocSeatsBlocked = (l) => {
+                    const r = getClosingRulesForProductLocation(productData, l);
+                    return r.fullyClosed || r.seatsClosed;
+                };
+                const allSeatsBlocked = productData.locations.every(isLocSeatsBlocked);
+                const matchedRules = matchedLoc ? getClosingRulesForProductLocation(productData, matchedLoc) : null;
+
+                if (allSeatsBlocked || (matchedLoc && isLocSeatsBlocked(matchedLoc))) {
+                    const locLabel = (matchedLoc && matchedLoc.name) || productData.name || 'este local';
+                    const isTotal = Boolean(allFullyClosed || (matchedRules && matchedRules.fullyClosed));
                     return res.status(400).json({
-                        error: `As vendas para "${(matchedLoc && matchedLoc.name) || 'este local'}" foram encerradas.`
+                        error: isTotal
+                            ? `As vendas para "${locLabel}" foram encerradas.`
+                            : `A venda de assentos para "${locLabel}" foi encerrada.`
+                    });
+                }
+            } else if (productData && productData.hasSeatMap) {
+                const rules = getClosingRulesForProductLocation(productData, null);
+                if (rules.fullyClosed || rules.seatsClosed) {
+                    const prodLabel = productData.name || 'este evento';
+                    return res.status(400).json({
+                        error: rules.fullyClosed
+                            ? `As vendas para "${prodLabel}" foram encerradas.`
+                            : `A venda de assentos para "${prodLabel}" foi encerrada.`
                     });
                 }
             }
@@ -345,5 +479,7 @@ module.exports = {
     releaseSeatsHandler,
     getSeatsStatusHandler,
     bookSeatsForSale,
-    adminToggleSeatHandler
+    adminToggleSeatHandler,
+    getClosingRulesForProductLocation,
+    validateProductItemClosingRules
 };

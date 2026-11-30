@@ -73,7 +73,8 @@ const {
     releaseSeatsHandler, 
     getSeatsStatusHandler, 
     bookSeatsForSale, 
-    adminToggleSeatHandler 
+    adminToggleSeatHandler,
+    validateProductItemClosingRules
 } = require('./seats.js');
 exports.lockSeats = functions.https.onRequest(lockSeatsHandler);
 exports.releaseSeats = functions.https.onRequest(releaseSeatsHandler);
@@ -1118,37 +1119,7 @@ async function validateCartStock(cartItems) {
             ? cartItem.formDataList
             : [{}];
 
-        if (productData && productData.hasLocations && Array.isArray(productData.locations) && productData.locations.length > 0) {
-            const normLoc = (s) => String(s || '').trim().toLowerCase();
-            const candidateLocIds = new Set();
-            const candidateLocNames = new Set();
-            const candidateSessIds = new Set();
-
-            if (cartItem.locationId) candidateLocIds.add(cartItem.locationId);
-            if (cartItem.locationName) candidateLocNames.add(normLoc(cartItem.locationName));
-            if (cartItem.sessionId) candidateSessIds.add(cartItem.sessionId);
-
-            for (const f of forms) {
-                if (!f) continue;
-                if (f.locationId) candidateLocIds.add(f.locationId);
-                if (f.locationName) candidateLocNames.add(normLoc(f.locationName));
-                if (f.sessionId) candidateSessIds.add(f.sessionId);
-            }
-
-            if (productData.locations.every(l => l && l.salesClosed === true)) {
-                throw new Error(`As vendas para "${productData.name || 'este evento'}" foram encerradas.`);
-            }
-
-            for (const loc of productData.locations) {
-                if (!loc || loc.salesClosed !== true) continue;
-                const matchesId = Boolean(loc.id && candidateLocIds.has(loc.id));
-                const matchesName = Boolean(loc.name && candidateLocNames.has(normLoc(loc.name)));
-                const matchesSess = Array.isArray(loc.sessions) && loc.sessions.some(s => s && s.id && candidateSessIds.has(s.id));
-                if (matchesId || matchesName || matchesSess) {
-                    throw new Error(`As vendas para "${loc.name || 'este local'}" foram encerradas.`);
-                }
-            }
-        }
+        validateProductItemClosingRules(productData, cartItem, forms);
 
         for (const itemFormData of forms) {
             if (itemFormData && (itemFormData.isExtraTicket === true || itemFormData.isMultiSessionFree === true)) {
@@ -1810,6 +1781,11 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
         }
         const product = productDoc.data();
         product.id = productDoc.id; // Adiciona o ID do documento ao objeto do produto
+        try {
+            validateProductItemClosingRules(product, req.body, formDataList);
+        } catch (closingErr) {
+            return res.status(400).json({ error: closingErr.message });
+        }
         const currency = 'brl';
 
         // Força o uso do Mercado Pago como gateway padrão.
@@ -2298,6 +2274,11 @@ exports.processFreePurchase = functions.https.onRequest(async (req, res) => {
             return res.status(404).send('Product not found.');
         }
         const product = productDoc.data();
+        try {
+            validateProductItemClosingRules(product, req.body, formDataList);
+        } catch (closingErr) {
+            return res.status(400).json({ error: closingErr.message });
+        }
         const currency = 'brl';
 
         for (const formData of formDataList) {

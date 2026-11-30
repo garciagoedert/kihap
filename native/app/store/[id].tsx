@@ -78,6 +78,38 @@ const computeAgeFromUserData = (userData: any): string => {
   return age >= 0 && age <= 110 ? String(age) : '';
 };
 
+const hasExtraTicketModeFor = (product: any, loc: any): boolean => Boolean(
+  product && product.hasSeatMap && (
+    product.hasExtraTicketPrice ||
+    (product.extraTicketPrice || 0) > 0 ||
+    (loc && (loc.extraTicketPrice || 0) > 0) ||
+    (!loc && product.hasLocations && Array.isArray(product.locations) && product.locations.some((l: any) => l && (l.extraTicketPrice || 0) > 0))
+  )
+);
+
+const getLocationClosingState = (product: any, loc: any) => {
+  const hasExtraMode = hasExtraTicketModeFor(product, loc);
+  if (product && product.hasLocations && Array.isArray(product.locations) && product.locations.length > 0) {
+    const registrationClosed = Boolean(loc && (loc.salesClosed === true || loc.registrationClosed === true));
+    const seatsClosed = Boolean(loc && (loc.salesClosed === true || loc.seatsClosed === true));
+    const fullyClosed = Boolean(
+      loc && (
+        loc.salesClosed === true ||
+        (hasExtraMode ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed))
+      )
+    );
+    return { hasExtraMode, registrationClosed, seatsClosed, fullyClosed };
+  }
+  const registrationClosed = Boolean(product && product.hasSeatMap && product.registrationClosed === true);
+  const seatsClosed = Boolean(product && product.hasSeatMap && product.seatsClosed === true);
+  const fullyClosed = Boolean(
+    product && product.hasSeatMap && (
+      hasExtraMode ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed)
+    )
+  );
+  return { hasExtraMode, registrationClosed, seatsClosed, fullyClosed };
+};
+
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
   const [product, setProduct] = useState<any>(null);
@@ -290,9 +322,9 @@ export default function ProductDetailScreen() {
         setProduct(data);
         
         if (data.hasLocations && data.locations && data.locations.length > 0) {
-          const openLocations = data.locations.filter((l: any) => !l?.salesClosed);
+          const openLocations = data.locations.filter((l: any) => !getLocationClosingState(data, l).fullyClosed);
           const matchedLoc = selectedLocationIdRef.current
-            ? data.locations.find((l: any) => l?.id === selectedLocationIdRef.current && !l?.salesClosed)
+            ? data.locations.find((l: any) => l?.id === selectedLocationIdRef.current && !getLocationClosingState(data, l).fullyClosed)
             : null;
           const targetLoc = matchedLoc || openLocations[0] || data.locations[0];
           const prevLocId = selectedLocationIdRef.current;
@@ -398,7 +430,10 @@ export default function ProductDetailScreen() {
         });
         if (found) {
           setHasExistingEnrollment(true);
-          setPurchaseMode('extra_only');
+          const currentClosing = getLocationClosingState(product, selectedLocation);
+          if (!currentClosing.seatsClosed) {
+            setPurchaseMode('extra_only');
+          }
         }
       } catch (err) {
         console.warn('Erro ao verificar inscrição existente:', err);
@@ -407,7 +442,24 @@ export default function ProductDetailScreen() {
     checkUserEnrollment();
   }, [userData?.uid, id, product?.hasSeatMap, product?.hasExtraTicketPrice, product?.extraTicketPrice]);
 
+  useEffect(() => {
+    if (!product?.hasSeatMap) return;
+    const closing = getLocationClosingState(product, selectedLocation);
+    if (!closing.hasExtraMode) return;
+    if (closing.registrationClosed && !closing.seatsClosed) {
+      setPurchaseMode('extra_only');
+    } else if (!closing.registrationClosed && closing.seatsClosed) {
+      setPurchaseMode('full');
+      setSelectedSeatsBySession({});
+    }
+  }, [product, selectedLocation]);
+
   const handleSeatToggle = (seatId: string) => {
+    const closing = getLocationClosingState(product, selectedLocation);
+    if (closing.seatsClosed || closing.fullyClosed) {
+      Alert.alert('Assentos Encerrados', 'A venda de assentos para este local foi encerrada.');
+      return;
+    }
     const activeSess = selectedSession || availableSessions[0];
     if (!activeSess) return;
     const sessKey = activeSess.id || 'default';
@@ -804,15 +856,21 @@ export default function ProductDetailScreen() {
       return;
     }
 
-    if (
+    const closing = getLocationClosingState(product, selectedLocation);
+    const allLocsClosed = Boolean(
       product.hasLocations &&
       Array.isArray(product.locations) &&
       product.locations.length > 0 &&
-      (selectedLocation?.salesClosed || product.locations.every((l: any) => Boolean(l?.salesClosed)))
-    ) {
+      product.locations.every((l: any) => getLocationClosingState(product, l).fullyClosed)
+    );
+    const targetLocName = (product.hasLocations && selectedLocation?.name)
+      ? selectedLocation.name
+      : (product.name || 'este evento');
+
+    if (closing.fullyClosed || allLocsClosed) {
       Alert.alert(
         'Vendas Encerradas',
-        `As vendas para ${selectedLocation?.name || 'este local'} foram encerradas.`
+        `As vendas para ${targetLocName} foram encerradas.`
       );
       return;
     }
@@ -821,6 +879,22 @@ export default function ProductDetailScreen() {
       ? selectedLocation.extraTicketPrice
       : (product.extraTicketPrice || 0);
     const isGraduation = Boolean(product.hasSeatMap && (product.hasExtraTicketPrice || product.extraTicketPrice > 0 || effectiveExtraPrice > 0));
+
+    if (isGraduation && purchaseMode === 'full' && closing.registrationClosed) {
+      Alert.alert(
+        'Inscrições Encerradas',
+        `As inscrições para ${targetLocName} foram encerradas. Apenas cadeiras extras seguem disponíveis.`
+      );
+      return;
+    }
+
+    if (closing.seatsClosed && (purchaseMode === 'extra_only' || allSelectedSeats.length > 0)) {
+      Alert.alert(
+        'Assentos Encerrados',
+        `A venda de assentos para ${targetLocName} foi encerrada.`
+      );
+      return;
+    }
 
     if (product.hasSeatMap && purchaseMode === 'extra_only') {
       if (allSelectedSeats.length === 0) {
@@ -1150,12 +1224,13 @@ export default function ProductDetailScreen() {
   const controlsStock = Boolean(product.controlStock);
   const totalAvailableStock = controlsStock ? getProductTotalStock(product) : 0;
   const isProductUnavailable = !isProductAvailableForPurchase(product);
-  const isSelectedLocationClosed = Boolean(product.hasLocations && selectedLocation?.salesClosed);
+  const closingState = getLocationClosingState(product, selectedLocation);
+  const isSelectedLocationClosed = closingState.fullyClosed;
   const allLocationsClosed = Boolean(
     product.hasLocations &&
     Array.isArray(product.locations) &&
     product.locations.length > 0 &&
-    product.locations.every((l: any) => Boolean(l?.salesClosed))
+    product.locations.every((l: any) => getLocationClosingState(product, l).fullyClosed)
   );
   const isPurchaseBlocked = isProductUnavailable || isSelectedLocationClosed || allLocationsClosed;
 
@@ -1363,7 +1438,7 @@ export default function ProductDetailScreen() {
           {product.hasSeatMap && (
             <View className="mb-6">
               {/* Seletor de Modalidade: Inscrição Completa vs Apenas Ingressos Acompanhante */}
-              {(product.hasExtraTicketPrice || (product.extraTicketPrice && product.extraTicketPrice > 0)) && (
+              {closingState.hasExtraMode && (
                 <View 
                   style={{
                     marginBottom: 20,
@@ -1378,7 +1453,7 @@ export default function ProductDetailScreen() {
                     O que você deseja adquirir?
                   </Text>
                   
-                  {hasExistingEnrollment && (
+                  {hasExistingEnrollment && !closingState.seatsClosed && (
                     <View style={{ marginBottom: 12, padding: 10, borderRadius: 12, backgroundColor: 'rgba(16, 185, 129, 0.12)', borderWidth: 1, borderColor: 'rgba(16, 185, 129, 0.3)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <Ticket size={16} color="#10b981" />
                       <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: '#10b981' }}>
@@ -1387,50 +1462,104 @@ export default function ProductDetailScreen() {
                     </View>
                   )}
 
+                  {closingState.registrationClosed && !closingState.seatsClosed && (
+                    <View style={{ marginBottom: 12, padding: 10, borderRadius: 12, backgroundColor: 'rgba(245, 158, 11, 0.12)', borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.35)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ticket size={16} color="#f59e0b" />
+                      <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: isDark ? '#fcd34d' : '#b45309' }}>
+                        As inscrições de alunos foram encerradas neste local. Apenas a compra de cadeiras extras segue disponível.
+                      </Text>
+                    </View>
+                  )}
+
+                  {!closingState.registrationClosed && closingState.seatsClosed && (
+                    <View style={{ marginBottom: 12, padding: 10, borderRadius: 12, backgroundColor: 'rgba(244, 63, 94, 0.12)', borderWidth: 1, borderColor: 'rgba(244, 63, 94, 0.35)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Armchair size={16} color="#f43f5e" />
+                      <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: isDark ? '#fda4af' : '#be123c' }}>
+                        A venda de assentos extras foi encerrada neste local. A inscrição do aluno segue disponível.
+                      </Text>
+                    </View>
+                  )}
+
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     <TouchableOpacity
-                      onPress={() => setPurchaseMode('full')}
-                      activeOpacity={0.8}
+                      onPress={() => {
+                        if (closingState.registrationClosed) {
+                          Alert.alert('Inscrições Encerradas', 'As inscrições de alunos foram encerradas para este local.');
+                          return;
+                        }
+                        setPurchaseMode('full');
+                      }}
+                      activeOpacity={closingState.registrationClosed ? 0.6 : 0.8}
                       style={{
                         flex: 1,
                         padding: 14,
                         borderRadius: 16,
                         borderWidth: 2,
-                        borderColor: purchaseMode === 'full' ? '#eab308' : (isDark ? '#262626' : '#e5e7eb'),
-                        backgroundColor: purchaseMode === 'full' ? 'rgba(234, 179, 8, 0.12)' : (isDark ? '#1c1c1c' : '#ffffff')
+                        opacity: closingState.registrationClosed ? 0.55 : 1,
+                        borderColor: closingState.registrationClosed
+                          ? 'rgba(239, 68, 68, 0.35)'
+                          : (purchaseMode === 'full' ? '#eab308' : (isDark ? '#262626' : '#e5e7eb')),
+                        backgroundColor: closingState.registrationClosed
+                          ? (isDark ? '#121212' : '#f3f4f6')
+                          : (purchaseMode === 'full' ? 'rgba(234, 179, 8, 0.12)' : (isDark ? '#1c1c1c' : '#ffffff'))
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '900', color: purchaseMode === 'full' ? '#eab308' : (isDark ? '#ffffff' : '#111827') }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, gap: 4 }}>
+                        <Text style={{ flex: 1, fontSize: 13, fontWeight: '900', color: closingState.registrationClosed ? '#9ca3af' : (purchaseMode === 'full' ? '#eab308' : (isDark ? '#ffffff' : '#111827')) }}>
                           Inscrição do Aluno
                         </Text>
-                        {purchaseMode === 'full' && <Check size={14} color="#eab308" />}
+                        {closingState.registrationClosed ? (
+                          <View style={{ paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(239, 68, 68, 0.18)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.35)' }}>
+                            <Text style={{ fontSize: 8, fontWeight: '900', color: '#ef4444' }}>ENCERRADO</Text>
+                          </View>
+                        ) : (
+                          purchaseMode === 'full' && <Check size={14} color="#eab308" />
+                        )}
                       </View>
                       <Text style={{ fontSize: 10, color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>
-                        Graduação no tatame (cadeira não inclusa)
+                        {closingState.registrationClosed ? 'Inscrições encerradas neste local' : 'Graduação no tatame (cadeira não inclusa)'}
                       </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => setPurchaseMode('extra_only')}
-                      activeOpacity={0.8}
+                      onPress={() => {
+                        if (closingState.seatsClosed) {
+                          Alert.alert('Assentos Encerrados', 'A venda de cadeiras extras foi encerrada para este local.');
+                          return;
+                        }
+                        setPurchaseMode('extra_only');
+                      }}
+                      activeOpacity={closingState.seatsClosed ? 0.6 : 0.8}
                       style={{
                         flex: 1,
                         padding: 14,
                         borderRadius: 16,
                         borderWidth: 2,
-                        borderColor: purchaseMode === 'extra_only' ? '#10b981' : (isDark ? '#262626' : '#e5e7eb'),
-                        backgroundColor: purchaseMode === 'extra_only' ? 'rgba(16, 185, 129, 0.12)' : (isDark ? '#1c1c1c' : '#ffffff')
+                        opacity: closingState.seatsClosed ? 0.55 : 1,
+                        borderColor: closingState.seatsClosed
+                          ? 'rgba(239, 68, 68, 0.35)'
+                          : (purchaseMode === 'extra_only' ? '#10b981' : (isDark ? '#262626' : '#e5e7eb')),
+                        backgroundColor: closingState.seatsClosed
+                          ? (isDark ? '#121212' : '#f3f4f6')
+                          : (purchaseMode === 'extra_only' ? 'rgba(16, 185, 129, 0.12)' : (isDark ? '#1c1c1c' : '#ffffff'))
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '900', color: purchaseMode === 'extra_only' ? '#10b981' : (isDark ? '#ffffff' : '#111827') }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, gap: 4 }}>
+                        <Text style={{ flex: 1, fontSize: 13, fontWeight: '900', color: closingState.seatsClosed ? '#9ca3af' : (purchaseMode === 'extra_only' ? '#10b981' : (isDark ? '#ffffff' : '#111827')) }}>
                           Apenas Cadeira Extra
                         </Text>
-                        {purchaseMode === 'extra_only' && <Check size={14} color="#10b981" />}
+                        {closingState.seatsClosed ? (
+                          <View style={{ paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(239, 68, 68, 0.18)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.35)' }}>
+                            <Text style={{ fontSize: 8, fontWeight: '900', color: '#ef4444' }}>ENCERRADO</Text>
+                          </View>
+                        ) : (
+                          purchaseMode === 'extra_only' && <Check size={14} color="#10b981" />
+                        )}
                       </View>
                       <Text style={{ fontSize: 10, color: isDark ? '#9ca3af' : '#6b7280', fontWeight: '500' }}>
-                        {formatCentsToCurrency((product.hasLocations && selectedLocation?.extraTicketPrice && selectedLocation.extraTicketPrice > 0) ? selectedLocation.extraTicketPrice : (product.extraTicketPrice || 0))} cada (Acompanhante)
+                        {closingState.seatsClosed
+                          ? 'Assentos encerrados neste local'
+                          : `${formatCentsToCurrency((product.hasLocations && selectedLocation?.extraTicketPrice && selectedLocation.extraTicketPrice > 0) ? selectedLocation.extraTicketPrice : (product.extraTicketPrice || 0))} cada (Acompanhante)`}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1448,7 +1577,8 @@ export default function ProductDetailScreen() {
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 8 }} className="flex-row">
                     {product.locations.map((loc: any) => {
-                      const isClosed = Boolean(loc?.salesClosed);
+                      const locClosing = getLocationClosingState(product, loc);
+                      const isClosed = locClosing.fullyClosed;
                       const isSelected = !isClosed && (selectedLocation?.id || product.locations[0]?.id) === loc.id;
                       return (
                         <TouchableOpacity
@@ -1457,7 +1587,7 @@ export default function ProductDetailScreen() {
                           onPress={() => {
                             if (isClosed) {
                               const openNames = (product.locations || [])
-                                .filter((l: any) => !l?.salesClosed && l?.name)
+                                .filter((l: any) => !getLocationClosingState(product, l).fullyClosed && l?.name)
                                 .map((l: any) => l.name);
                               const msg = openNames.length > 0
                                 ? `As vendas para ${loc.name} foram encerradas. Locais ainda disponíveis: ${openNames.join(', ')}.`
@@ -1469,6 +1599,13 @@ export default function ProductDetailScreen() {
                             selectedLocationIdRef.current = loc.id ?? null;
                             setSelectedLocation(loc);
                             setSelectedSeatsBySession({});
+                            if (locClosing.registrationClosed && !locClosing.seatsClosed) {
+                              setPurchaseMode('extra_only');
+                            } else if (!locClosing.registrationClosed && locClosing.seatsClosed) {
+                              setPurchaseMode('full');
+                            } else if (!hasExistingEnrollment) {
+                              setPurchaseMode('full');
+                            }
                             const nextSess = (loc.sessions && loc.sessions.length > 0) ? loc.sessions[0] : null;
                             selectedSessionIdRef.current = nextSess?.id ?? null;
                             setSelectedSession(nextSess);
@@ -1499,7 +1636,7 @@ export default function ProductDetailScreen() {
                             >
                               {loc.name}
                             </Text>
-                            {isClosed && (
+                            {isClosed ? (
                               <View
                                 style={{
                                   paddingHorizontal: 6,
@@ -1514,7 +1651,37 @@ export default function ProductDetailScreen() {
                                   ENCERRADO
                                 </Text>
                               </View>
-                            )}
+                            ) : (locClosing.registrationClosed && !locClosing.seatsClosed) ? (
+                              <View
+                                style={{
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  backgroundColor: isSelected ? 'rgba(0,0,0,0.18)' : 'rgba(245, 158, 11, 0.16)',
+                                  borderWidth: isSelected ? 0 : 1,
+                                  borderColor: 'rgba(245, 158, 11, 0.4)'
+                                }}
+                              >
+                                <Text style={{ fontSize: 9, fontWeight: '900', color: isSelected ? '#000000' : '#f59e0b' }}>
+                                  SÓ ASSENTOS
+                                </Text>
+                              </View>
+                            ) : (!locClosing.registrationClosed && locClosing.seatsClosed) ? (
+                              <View
+                                style={{
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  backgroundColor: isSelected ? 'rgba(0,0,0,0.18)' : 'rgba(244, 63, 94, 0.16)',
+                                  borderWidth: isSelected ? 0 : 1,
+                                  borderColor: 'rgba(244, 63, 94, 0.4)'
+                                }}
+                              >
+                                <Text style={{ fontSize: 9, fontWeight: '900', color: isSelected ? '#000000' : '#f43f5e' }}>
+                                  SÓ INSCRIÇÃO
+                                </Text>
+                              </View>
+                            ) : null}
                           </View>
                           {loc.venue ? (
                             <Text 
@@ -1657,16 +1824,43 @@ export default function ProductDetailScreen() {
               )}
 
               {/* Mapa de Assentos Interativo */}
-              <SeatMapSelector
-                productId={product.id}
-                sessionId={activeSessionId}
-                config={activeSeatMapConfig}
-                selectedSeats={currentSessionSeats}
-                onSeatToggle={handleSeatToggle}
-              />
+              {closingState.seatsClosed || closingState.fullyClosed ? (
+                <View
+                  style={{
+                    padding: 16,
+                    borderRadius: 16,
+                    backgroundColor: isDark ? 'rgba(244, 63, 94, 0.1)' : '#fff1f2',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(244, 63, 94, 0.3)' : '#fecdd3',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10
+                  }}
+                >
+                  <Armchair size={18} color="#f43f5e" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '900', color: isDark ? '#fda4af' : '#be123c' }}>
+                      {closingState.fullyClosed ? 'Vendas Encerradas' : 'Venda de Assentos Encerrada'}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: isDark ? '#fecdd3' : '#9f1239', marginTop: 2 }}>
+                      {closingState.fullyClosed
+                        ? 'As vendas de inscrições e assentos foram encerradas para este local.'
+                        : 'A seleção de cadeiras está fechada para este local. Você ainda pode realizar a inscrição do aluno.'}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <SeatMapSelector
+                  productId={product.id}
+                  sessionId={activeSessionId}
+                  config={activeSeatMapConfig}
+                  selectedSeats={currentSessionSeats}
+                  onSeatToggle={handleSeatToggle}
+                />
+              )}
 
               {/* Replicar cadeiras para outra(s) sessão(ões) */}
-              {Boolean(product.multiSessionSingleCharge) && availableSessions.length > 1 && currentSessionSeats.length > 0 && (
+              {!closingState.seatsClosed && !closingState.fullyClosed && Boolean(product.multiSessionSingleCharge) && availableSessions.length > 1 && currentSessionSeats.length > 0 && (
                 <View
                   style={{
                     marginTop: 14,
@@ -2422,7 +2616,7 @@ export default function ProductDetailScreen() {
           
           <View className="items-end" style={{ flex: 1, minWidth: 0 }}>
             <Text className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1" style={{ textAlign: 'right' }} numberOfLines={2}>
-              {product.hasSeatMap && (product.hasExtraTicketPrice || ((product.hasLocations && selectedLocation?.extraTicketPrice) ? selectedLocation.extraTicketPrice > 0 : product.extraTicketPrice > 0))
+              {closingState.hasExtraMode
                 ? (purchaseMode === 'extra_only'
                     ? (freeMultiSessionCount > 0
                         ? `${paidSeatsCount}x Cadeira Extra (${freeMultiSessionCount === 1 ? '+1 inclusa' : `+${freeMultiSessionCount} inclusas`})`

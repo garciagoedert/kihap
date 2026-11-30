@@ -123,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Purchase Mode (Inscrição Completa vs Apenas Ingressos Acompanhante)
     const webPurchaseModeContainer = document.getElementById('web-purchase-mode-container');
+    const webClosingStatusBanner = document.getElementById('web-closing-status-banner');
+    const webSeatMapClosedBanner = document.getElementById('web-seat-map-closed-banner');
     const btnModeFull = document.getElementById('btn-mode-full');
     const btnModeExtra = document.getElementById('btn-mode-extra');
     const iconModeFull = document.getElementById('icon-mode-full');
@@ -130,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const descModeFull = document.getElementById('desc-mode-full');
     const descModeExtra = document.getElementById('desc-mode-extra');
     let currentPurchaseMode = 'full'; // 'full' | 'extra_only'
+    let isProductOutOfStock = false;
 
     let productId = null;
     let productData = null;
@@ -144,22 +147,196 @@ document.addEventListener('DOMContentLoaded', () => {
     let reservedSeatsMap = {};
     let unsubscribeSeatListener = null;
 
-    const setPurchaseMode = (mode) => {
-        currentPurchaseMode = mode;
-        if (!btnModeFull || !btnModeExtra) return;
-        if (mode === 'full') {
-            btnModeFull.className = 'p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all cursor-pointer';
-            if (iconModeFull) iconModeFull.className = 'fas fa-check-circle text-amber-400 text-sm';
-            btnModeExtra.className = 'p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
-            if (iconModeExtra) iconModeExtra.className = 'far fa-circle text-gray-500 text-sm';
-        } else {
-            btnModeExtra.className = 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition-all cursor-pointer';
-            if (iconModeExtra) iconModeExtra.className = 'fas fa-check-circle text-emerald-400 text-sm';
-            btnModeFull.className = 'p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
-            if (iconModeFull) iconModeFull.className = 'far fa-circle text-gray-500 text-sm';
+    const hasExtraTicketModeFor = (product, loc) => Boolean(
+        product && product.hasSeatMap && (
+            product.hasExtraTicketPrice ||
+            (product.extraTicketPrice || 0) > 0 ||
+            (loc && (loc.extraTicketPrice || 0) > 0) ||
+            (!loc && product.hasLocations && Array.isArray(product.locations) && product.locations.some(l => l && (l.extraTicketPrice || 0) > 0))
+        )
+    );
+
+    const getLocationClosingState = (product, loc) => {
+        const hasExtra = hasExtraTicketModeFor(product, loc);
+        if (product && product.hasLocations && Array.isArray(product.locations) && product.locations.length > 0) {
+            const registrationClosed = Boolean(loc && (loc.salesClosed === true || loc.registrationClosed === true));
+            const seatsClosed = Boolean(loc && (loc.salesClosed === true || loc.seatsClosed === true));
+            const fullyClosed = Boolean(
+                loc && (
+                    loc.salesClosed === true ||
+                    (hasExtra ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed))
+                )
+            );
+            return { hasExtra, registrationClosed, seatsClosed, fullyClosed };
         }
-        renderForms(getAllSelectedSeats().length > 0 ? getAllSelectedSeats().length : 1);
-        updateTotalPrice();
+        const registrationClosed = Boolean(product && product.hasSeatMap && product.registrationClosed === true);
+        const seatsClosed = Boolean(product && product.hasSeatMap && product.seatsClosed === true);
+        const fullyClosed = Boolean(
+            product && product.hasSeatMap && (
+                hasExtra ? (registrationClosed && seatsClosed) : (registrationClosed || seatsClosed)
+            )
+        );
+        return { hasExtra, registrationClosed, seatsClosed, fullyClosed };
+    };
+
+    const isLocationSalesClosed = (loc, product = productData) => getLocationClosingState(product, loc).fullyClosed;
+
+    const ensureModeClosedBadge = (btn, badgeId) => {
+        if (!btn) return null;
+        let badge = document.getElementById(badgeId);
+        if (!badge) {
+            const titleEl = btn.querySelector('div > span');
+            if (titleEl) {
+                badge = document.createElement('span');
+                badge.id = badgeId;
+                badge.className = 'hidden ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-black uppercase';
+                badge.textContent = 'ENCERRADO';
+                titleEl.appendChild(badge);
+            }
+        }
+        return badge;
+    };
+
+    const setPurchaseMode = (mode, { skipRender = false } = {}) => {
+        const state = getLocationClosingState(productData, selectedLocation);
+        let targetMode = mode;
+        if (targetMode === 'full' && state.registrationClosed) {
+            if (!state.seatsClosed) targetMode = 'extra_only';
+            else return;
+        }
+        if (targetMode === 'extra_only' && state.seatsClosed) {
+            if (!state.registrationClosed) targetMode = 'full';
+            else return;
+        }
+        currentPurchaseMode = targetMode;
+        if (!btnModeFull || !btnModeExtra) return;
+
+        const fullClosedBadge = ensureModeClosedBadge(btnModeFull, 'badge-mode-full-closed');
+        const extraClosedBadge = ensureModeClosedBadge(btnModeExtra, 'badge-mode-extra-closed');
+
+        if (state.registrationClosed) {
+            btnModeFull.disabled = true;
+            btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border border-red-900/40 bg-gray-900/60 text-left opacity-60 cursor-not-allowed transition-all';
+            if (iconModeFull) iconModeFull.className = 'fas fa-ban text-red-400 text-sm shrink-0';
+            if (fullClosedBadge) fullClosedBadge.classList.remove('hidden');
+        } else {
+            btnModeFull.disabled = false;
+            if (fullClosedBadge) fullClosedBadge.classList.add('hidden');
+            if (targetMode === 'full') {
+                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all cursor-pointer';
+                if (iconModeFull) iconModeFull.className = 'fas fa-check-circle text-amber-400 text-sm shrink-0';
+            } else {
+                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
+                if (iconModeFull) iconModeFull.className = 'far fa-circle text-gray-500 text-sm shrink-0';
+            }
+        }
+
+        if (state.seatsClosed) {
+            btnModeExtra.disabled = true;
+            btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border border-red-900/40 bg-gray-900/60 text-left opacity-60 cursor-not-allowed transition-all';
+            if (iconModeExtra) iconModeExtra.className = 'fas fa-ban text-red-400 text-sm shrink-0';
+            if (extraClosedBadge) extraClosedBadge.classList.remove('hidden');
+        } else {
+            btnModeExtra.disabled = false;
+            if (extraClosedBadge) extraClosedBadge.classList.add('hidden');
+            if (targetMode === 'extra_only') {
+                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition-all cursor-pointer';
+                if (iconModeExtra) iconModeExtra.className = 'fas fa-check-circle text-emerald-400 text-sm shrink-0';
+            } else {
+                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
+                if (iconModeExtra) iconModeExtra.className = 'far fa-circle text-gray-500 text-sm shrink-0';
+            }
+        }
+
+        if (!skipRender) {
+            renderForms(getAllSelectedSeats().length > 0 ? getAllSelectedSeats().length : 1);
+            updateTotalPrice();
+        }
+    };
+
+    const syncPurchaseModeAndClosingUI = (product, { resetModeIfOpen = false } = {}) => {
+        if (!product) return;
+        const state = getLocationClosingState(product, selectedLocation);
+        const allClosed = Boolean(
+            product.hasLocations &&
+            Array.isArray(product.locations) &&
+            product.locations.length > 0 &&
+            product.locations.every(l => getLocationClosingState(product, l).fullyClosed)
+        );
+        const targetName = (product.hasLocations && selectedLocation && selectedLocation.name)
+            ? selectedLocation.name
+            : (product.name || 'este evento');
+
+        const effectiveExtraTicketPrice = (product.hasLocations && selectedLocation && selectedLocation.extraTicketPrice && selectedLocation.extraTicketPrice > 0)
+            ? selectedLocation.extraTicketPrice
+            : (product.extraTicketPrice || 0);
+
+        if (webPurchaseModeContainer) {
+            if (state.hasExtra) {
+                webPurchaseModeContainer.classList.remove('hidden');
+                if (descModeExtra && effectiveExtraTicketPrice > 0) {
+                    const priceFormatted = (effectiveExtraTicketPrice / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    descModeExtra.textContent = `${priceFormatted} cada (para familiares e amigos assistirem)`;
+                }
+            } else {
+                webPurchaseModeContainer.classList.add('hidden');
+            }
+        }
+
+        if (state.hasExtra && state.registrationClosed && !state.seatsClosed) {
+            currentPurchaseMode = 'extra_only';
+        } else if (state.hasExtra && !state.registrationClosed && state.seatsClosed) {
+            currentPurchaseMode = 'full';
+            selectedSeatsBySession = {};
+        } else if (resetModeIfOpen && !state.registrationClosed) {
+            currentPurchaseMode = 'full';
+        }
+
+        setPurchaseMode(currentPurchaseMode, { skipRender: true });
+
+        if (webClosingStatusBanner) {
+            if (state.fullyClosed || allClosed) {
+                webClosingStatusBanner.className = 'p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-400 flex items-center gap-2';
+                webClosingStatusBanner.innerHTML = `<i class="fas fa-ban shrink-0"></i><span>As vendas para ${targetName} foram encerradas.</span>`;
+            } else if (state.registrationClosed && !state.seatsClosed) {
+                webClosingStatusBanner.className = 'p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs font-bold text-amber-300 flex items-center gap-2';
+                webClosingStatusBanner.innerHTML = `<i class="fas fa-info-circle shrink-0"></i><span>As inscrições de alunos para ${targetName} foram encerradas. Apenas a compra de cadeiras/ingressos extras segue disponível.</span>`;
+            } else if (!state.registrationClosed && state.seatsClosed) {
+                webClosingStatusBanner.className = 'p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-bold text-rose-300 flex items-center gap-2';
+                webClosingStatusBanner.innerHTML = `<i class="fas fa-chair shrink-0"></i><span>A venda de assentos/cadeiras extras para ${targetName} foi encerrada. A inscrição do aluno segue disponível.</span>`;
+            } else {
+                webClosingStatusBanner.className = 'hidden';
+                webClosingStatusBanner.innerHTML = '';
+            }
+        }
+
+        if (webSeatMapClosedBanner) {
+            if (state.fullyClosed || allClosed) {
+                webSeatMapClosedBanner.className = 'p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-300 flex items-center gap-2';
+                webSeatMapClosedBanner.innerHTML = `<i class="fas fa-ban shrink-0"></i><span>As vendas para ${targetName} foram encerradas.</span>`;
+            } else if (state.seatsClosed) {
+                webSeatMapClosedBanner.className = 'p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-bold text-rose-300 flex items-center gap-2';
+                webSeatMapClosedBanner.innerHTML = `<i class="fas fa-chair shrink-0"></i><span>A venda de assentos/cadeiras extras para ${targetName} foi encerrada. Você ainda pode concluir a inscrição do aluno abaixo.</span>`;
+            } else {
+                webSeatMapClosedBanner.className = 'hidden';
+                webSeatMapClosedBanner.innerHTML = '';
+            }
+        }
+
+        if (payButton) {
+            if (isProductOutOfStock) {
+                payButton.disabled = true;
+                payButton.textContent = 'Produto Esgotado';
+            } else if (allClosed || state.fullyClosed) {
+                payButton.disabled = true;
+                payButton.textContent = 'Vendas Encerradas';
+            } else {
+                payButton.disabled = false;
+                payButton.innerHTML = product.isSubscription
+                    ? '<i class="fas fa-lock mr-2"></i> Assinar Agora'
+                    : '<i class="fas fa-bolt text-lg"></i><span>Comprar Agora</span>';
+            }
+        }
     };
 
     if (btnModeFull && btnModeExtra) {
@@ -464,6 +641,7 @@ document.addEventListener('DOMContentLoaded', () => {
             priceRegular.classList.remove('hidden');
         }
 
+        isProductOutOfStock = false;
         if (product.controlStock) {
             productStockDisplay.classList.remove('hidden');
             const totalQty = (typeof product.stockQuantity === 'number' && product.stockQuantity <= 0)
@@ -473,6 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     : (Number(product.stockQuantity) || 0));
 
             if (totalQty <= 0) {
+                isProductOutOfStock = true;
                 productStockDisplay.innerHTML = `<span class="text-red-400 font-bold">Esgotado</span>`;
                 if (payButton) {
                     payButton.disabled = true;
@@ -508,8 +687,6 @@ document.addEventListener('DOMContentLoaded', () => {
         productLoading.classList.add('hidden');
         productContent.classList.remove('hidden');
     };
-
-    const isLocationSalesClosed = (loc) => Boolean(loc && loc.salesClosed === true);
 
     const initSeatMap = (product) => {
         if (!product.hasSeatMap) {
@@ -551,39 +728,25 @@ document.addEventListener('DOMContentLoaded', () => {
         // Location handling
         if (product.hasLocations && product.locations && product.locations.length > 0) {
             if (webLocationsContainer) webLocationsContainer.classList.remove('hidden');
-            selectedLocation = product.locations.find(l => !isLocationSalesClosed(l)) || product.locations[0];
+            selectedLocation = product.locations.find(l => !isLocationSalesClosed(l, product)) || product.locations[0];
             renderWebLocationTabs(product);
         } else {
             if (webLocationsContainer) webLocationsContainer.classList.add('hidden');
             selectedLocation = null;
+            syncPurchaseModeAndClosingUI(product);
             setupSessionsForCurrentLocation(product);
-        }
-
-        const effectiveExtraTicketPrice = (product.hasLocations && selectedLocation && selectedLocation.extraTicketPrice && selectedLocation.extraTicketPrice > 0)
-            ? selectedLocation.extraTicketPrice
-            : (product.extraTicketPrice || 0);
-
-        if (webPurchaseModeContainer) {
-            if (product.hasExtraTicketPrice || product.extraTicketPrice > 0 || effectiveExtraTicketPrice > 0) {
-                webPurchaseModeContainer.classList.remove('hidden');
-                if (descModeExtra && effectiveExtraTicketPrice > 0) {
-                    const priceFormatted = (effectiveExtraTicketPrice / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    descModeExtra.textContent = `${priceFormatted} cada (para familiares e amigos assistirem)`;
-                }
-            } else {
-                webPurchaseModeContainer.classList.add('hidden');
-            }
         }
     };
 
-    const renderWebLocationTabs = (product) => {
+    const renderWebLocationTabs = (product, resetModeIfOpen = false) => {
         if (!webLocationsList) return;
         webLocationsList.innerHTML = '';
 
         product.locations.forEach((loc) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const isClosed = isLocationSalesClosed(loc);
+            const locState = getLocationClosingState(product, loc);
+            const isClosed = locState.fullyClosed;
             const isSelected = !isClosed && selectedLocation && selectedLocation.id === loc.id;
             if (isClosed) {
                 btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all bg-gray-900/70 text-gray-500 border border-red-900/40 cursor-not-allowed opacity-75 inline-flex items-center gap-1.5';
@@ -591,22 +754,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.title = `As vendas para ${loc.name} foram encerradas`;
                 btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> <span>${loc.name}</span> <span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-black">ENCERRADO</span>`;
             } else {
-                btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all ${
+                btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5 ${
                     isSelected
                         ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
                         : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
                 }`;
-                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1.5"></i> ${loc.name}`;
+                const partialBadge = (locState.registrationClosed && !locState.seatsClosed)
+                    ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/20 text-black' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'} text-[9px] font-black">SÓ ASSENTOS</span>`
+                    : ((!locState.registrationClosed && locState.seatsClosed)
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/20 text-black' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'} text-[9px] font-black">SÓ INSCRIÇÃO</span>`
+                        : '');
+                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> <span>${loc.name}</span>${partialBadge}`;
                 btn.addEventListener('click', () => {
                     if (selectedLocation && selectedLocation.id === loc.id) return;
                     selectedLocation = loc;
-                    renderWebLocationTabs(product);
+                    renderWebLocationTabs(product, true);
                 });
             }
             webLocationsList.appendChild(btn);
         });
 
-        const allClosed = Array.isArray(product.locations) && product.locations.length > 0 && product.locations.every(l => isLocationSalesClosed(l));
+        const allClosed = Array.isArray(product.locations) && product.locations.length > 0 && product.locations.every(l => isLocationSalesClosed(l, product));
         const closedBannerId = 'web-location-closed-banner';
         let closedBanner = document.getElementById(closedBannerId);
         if (allClosed && webLocationsContainer) {
@@ -622,24 +790,6 @@ document.addEventListener('DOMContentLoaded', () => {
             closedBanner.classList.add('hidden');
         }
 
-        if (payButton) {
-            if (allClosed || isLocationSalesClosed(selectedLocation)) {
-                payButton.disabled = true;
-                payButton.textContent = 'Vendas Encerradas';
-            }
-        }
-
-        // Update extra ticket description according to active location pricing
-        if (webPurchaseModeContainer && descModeExtra) {
-            const effectiveExtra = (selectedLocation && selectedLocation.extraTicketPrice && selectedLocation.extraTicketPrice > 0)
-                ? selectedLocation.extraTicketPrice
-                : (product.extraTicketPrice || 0);
-            if (effectiveExtra > 0) {
-                const priceFormatted = (effectiveExtra / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                descModeExtra.textContent = `${priceFormatted} cada (para familiares e amigos assistirem)`;
-            }
-        }
-
         // Venue Info Card
         if (webSelectedLocationInfo && webLocationVenueText) {
             if (selectedLocation && (selectedLocation.venue || selectedLocation.address)) {
@@ -651,6 +801,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        syncPurchaseModeAndClosingUI(product, { resetModeIfOpen });
         setupSessionsForCurrentLocation(product);
     };
 
@@ -714,7 +865,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentSeats = selectedSeatsBySession[activeSessId]?.seats || [];
         const otherSessions = sessions.filter(s => (s.id || 'default') !== activeSessId);
 
-        if (!productData.multiSessionSingleCharge || sessions.length <= 1 || currentSeats.length === 0 || otherSessions.length === 0) {
+        const closingState = getLocationClosingState(productData, selectedLocation);
+        if (closingState.seatsClosed || closingState.fullyClosed || !productData.multiSessionSingleCharge || sessions.length <= 1 || currentSeats.length === 0 || otherSessions.length === 0) {
             webReplicateSeatsBar.classList.add('hidden');
             webReplicateSeatsButtons.innerHTML = '';
             return;
@@ -940,6 +1092,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         webSeatGridContainer.innerHTML = '';
 
+        const closingState = getLocationClosingState(productData, selectedLocation);
+        const seatSalesClosed = Boolean(closingState.seatsClosed || closingState.fullyClosed);
+
         const createWebSeatBtn = (seatId, c, sector = '') => {
             const reservation = reservedSeatsMap[seatId];
             let status = 'available';
@@ -962,11 +1117,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const seatBtn = document.createElement('button');
             seatBtn.type = 'button';
             seatBtn.dataset.seatId = seatId;
-            seatBtn.title = `Cadeira ${seatId}${sector ? ` (${sector})` : ''}`;
+            seatBtn.title = seatSalesClosed
+                ? 'Venda de assentos encerrada para este local'
+                : `Cadeira ${seatId}${sector ? ` (${sector})` : ''}`;
 
             let btnClass = 'shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[10px] sm:text-xs font-bold transition-all ';
 
-            if (status === 'selected') {
+            if (seatSalesClosed) {
+                if (status === 'booked') {
+                    btnClass += 'bg-red-950/60 text-red-500 border border-red-900 cursor-not-allowed opacity-50';
+                } else if (status === 'disabled') {
+                    btnClass += 'bg-gray-900 text-gray-700 border border-dashed border-gray-800 cursor-not-allowed opacity-30';
+                } else {
+                    btnClass += 'bg-gray-900 text-gray-600 border border-gray-800 cursor-not-allowed opacity-40';
+                }
+                seatBtn.disabled = true;
+            } else if (status === 'selected') {
                 btnClass += 'bg-amber-500 text-black border-2 border-amber-300 font-black shadow-lg shadow-amber-500/30 scale-105';
             } else if (status === 'locked_by_me') {
                 btnClass += 'bg-purple-600 text-white border border-purple-400 font-bold';
@@ -986,7 +1152,7 @@ document.addEventListener('DOMContentLoaded', () => {
             seatBtn.className = btnClass;
             seatBtn.innerHTML = `<span>${c}</span>`;
 
-            if (status === 'available' || status === 'selected' || status === 'locked_by_me') {
+            if (!seatSalesClosed && (status === 'available' || status === 'selected' || status === 'locked_by_me')) {
                 seatBtn.addEventListener('click', () => {
                     toggleSeat(seatId);
                 });
@@ -1193,6 +1359,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const toggleSeat = (seatId) => {
+        const closingState = getLocationClosingState(productData, selectedLocation);
+        if (closingState.seatsClosed || closingState.fullyClosed) return;
         if (!selectedSession) return;
         const sessId = selectedSession.id || 'default';
 
@@ -2041,14 +2209,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Seat Map Validation & Locking
         if (productData.hasSeatMap) {
-            if (productData.hasLocations && isLocationSalesClosed(selectedLocation)) {
-                formStatus.textContent = `As vendas para ${selectedLocation.name} foram encerradas.`;
+            const closingState = getLocationClosingState(productData, selectedLocation);
+            const locLabel = (productData.hasLocations && selectedLocation && selectedLocation.name)
+                ? selectedLocation.name
+                : (productData.name || 'este evento');
+            const all = getAllSelectedSeats();
+
+            if (closingState.fullyClosed) {
+                formStatus.textContent = `As vendas para ${locLabel} foram encerradas.`;
                 formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
                 payButton.disabled = true;
                 payButton.textContent = 'Vendas Encerradas';
                 return;
             }
-            const all = getAllSelectedSeats();
+            if (hasExtraTicketMode && currentPurchaseMode === 'full' && closingState.registrationClosed) {
+                formStatus.textContent = `As inscrições para ${locLabel} foram encerradas. Apenas cadeiras/ingressos extras estão disponíveis.`;
+                formStatus.className = 'mt-6 text-center text-lg text-amber-400 font-bold';
+                payButton.disabled = false;
+                return;
+            }
+            if (closingState.seatsClosed && (currentPurchaseMode === 'extra_only' || all.length > 0)) {
+                formStatus.textContent = `A venda de assentos para ${locLabel} foi encerrada.`;
+                formStatus.className = 'mt-6 text-center text-lg text-rose-400 font-bold';
+                payButton.disabled = false;
+                return;
+            }
+
             const requiresSeats = !hasExtraTicketMode || currentPurchaseMode === 'extra_only';
             if (requiresSeats && all.length === 0) {
                 formStatus.textContent = (currentPurchaseMode === 'extra_only')
