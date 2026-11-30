@@ -94,14 +94,35 @@ export async function setupStorePage() {
     // Events Tab elements
     const eventProductFilter = document.getElementById('event-product-filter');
     const eventRingFilter = document.getElementById('event-ring-filter');
-    const eventUnitFilter = document.getElementById('event-unit-filter');
+    const eventUnitFilterBtn = document.getElementById('event-unit-filter-btn');
+    const eventUnitFilterPopover = document.getElementById('event-unit-filter-popover');
+    const eventUnitFilterLabel = document.getElementById('event-unit-filter-label');
+    const eventUnitOptionsList = document.getElementById('event-unit-options-list');
+    const eventUnitSelectAllBtn = document.getElementById('event-unit-select-all');
+    const eventUnitClearAllBtn = document.getElementById('event-unit-clear-all');
+    const eventUnitSearchInput = document.getElementById('event-unit-search-input');
+    const eventSelectedUnitsChips = document.getElementById('event-selected-units-chips');
     const eventSearchInput = document.getElementById('event-search-input');
     const eventsTableBody = document.getElementById('events-table-body');
     const totalEventSubscribersElem = document.getElementById('total-event-subscribers');
+    const totalEventSeatsElem = document.getElementById('total-event-seats');
     const totalEventCheckinsElem = document.getElementById('total-event-checkins');
+    const eventCheckinsSubtitle = document.getElementById('event-checkins-subtitle');
+    const kpiCardRegistrations = document.getElementById('kpi-card-registrations');
+    const kpiCardSeats = document.getElementById('kpi-card-seats');
     const ringStatsList = document.getElementById('ring-stats-list');
     const exportEventCsvBtn = document.getElementById('export-event-csv-btn');
+    const eventTypeTabButtons = document.querySelectorAll('.event-type-tab-btn');
+    const eventTypeCountRegistrations = document.getElementById('event-type-count-registrations');
+    const eventTypeCountSeats = document.getElementById('event-type-count-seats');
+    const eventTypeCountAll = document.getElementById('event-type-count-all');
+    const eventActiveSummary = document.getElementById('event-active-summary');
     let allCheckins = [];
+    let selectedEventUnits = new Set();
+    let eventUnitsCatalog = [];
+    let currentEventRecordType = 'registrations';
+    let currentFilteredEventSubscribers = [];
+    let currentSelectedEventProduct = null;
 
     // Sales Log elements
     const salesTableBody = document.getElementById('sales-table-body');
@@ -4668,19 +4689,208 @@ Requisitos:
     };
 
     // --- Modal Logic ---
+    const escapeModalHtml = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const fetchLinkedEventCandidates = async (sale) => {
+        if (!sale) return [];
+        const byId = new Map();
+        const addCandidate = (docData) => {
+            if (!docData || !docData.id || docData.id === sale.id) return;
+            if (sale.productId && docData.productId && docData.productId !== sale.productId) return;
+            byId.set(docData.id, docData);
+        };
+
+        allCheckins.forEach(addCandidate);
+        allSales.forEach(addCandidate);
+
+        const queries = [];
+        const colRef = collection(db, 'inscricoesFaixaPreta');
+        if (sale.mercadoPagoPreferenceId) {
+            queries.push(getDocs(query(colRef, where('mercadoPagoPreferenceId', '==', sale.mercadoPagoPreferenceId))));
+        }
+        if (sale.mercadoPagoPaymentId) {
+            queries.push(getDocs(query(colRef, where('mercadoPagoPaymentId', '==', sale.mercadoPagoPaymentId))));
+        }
+        if (sale.pagarmeOrderId) {
+            queries.push(getDocs(query(colRef, where('pagarmeOrderId', '==', sale.pagarmeOrderId))));
+        }
+        if (sale.userId) {
+            queries.push(getDocs(query(colRef, where('userId', '==', sale.userId))));
+        }
+        const trimmedEmail = sale.userEmail ? String(sale.userEmail).trim() : '';
+        if (trimmedEmail) {
+            queries.push(getDocs(query(colRef, where('userEmail', '==', trimmedEmail))));
+            if (trimmedEmail.toLowerCase() !== trimmedEmail) {
+                queries.push(getDocs(query(colRef, where('userEmail', '==', trimmedEmail.toLowerCase()))));
+            }
+        }
+        const rawCpf = sale.userCpf || sale.userCPF;
+        if (rawCpf && String(rawCpf).trim()) {
+            queries.push(getDocs(query(colRef, where('userCpf', '==', String(rawCpf).trim()))));
+        }
+
+        if (queries.length > 0) {
+            const results = await Promise.allSettled(queries);
+            results.forEach((res) => {
+                if (res.status === 'fulfilled' && res.value) {
+                    res.value.docs.forEach((d) => addCandidate({ id: d.id, ...d.data() }));
+                }
+            });
+        }
+        return Array.from(byId.values());
+    };
+
+    const renderLinkedSeatsModalSectionHtml = (sale, productData, linkedResult, isLoading = false) => {
+        const isThisExtraSeat = isEventExtraSeatRecord(sale, productData);
+        const ownSeatLabel = getEventSeatLabel(sale, productData);
+        const ownSessionLabel = getEventSessionLabel(sale);
+        const linkedSeats = (linkedResult && Array.isArray(linkedResult.linkedSeats)) ? linkedResult.linkedSeats : [];
+        const linkedRegistrations = (linkedResult && Array.isArray(linkedResult.linkedRegistrations)) ? linkedResult.linkedRegistrations : [];
+
+        let summaryBadgeHtml = '';
+        if (isLoading) {
+            summaryBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-gray-200/80 dark:bg-gray-700 text-gray-600 dark:text-gray-300">Verificando vínculos...</span>`;
+        } else if (ownSeatLabel && linkedSeats.length > 0) {
+            summaryBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Cadeira ${escapeModalHtml(ownSeatLabel)} + ${linkedSeats.length} outro(s)</span>`;
+        } else if (ownSeatLabel) {
+            summaryBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Cadeira ${escapeModalHtml(ownSeatLabel)}</span>`;
+        } else if (linkedSeats.length > 0) {
+            summaryBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">${linkedSeats.length} assento(s) vinculado(s)</span>`;
+        } else {
+            summaryBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gray-500/10 text-gray-500 dark:text-gray-400 border border-gray-500/20">Sem assento vinculado</span>`;
+        }
+
+        const ownTypeBadge = isThisExtraSeat
+            ? `<span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Assento Extra</span>`
+            : `<span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30">Inscrição (Graduação)</span>`;
+
+        const multiBadge = sale.isMultiSessionFree
+            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Multi-Sessão</span>`
+            : '';
+
+        const renderOriginBadge = (linkType) => linkType === 'same_order'
+            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">Na mesma compra</span>`
+            : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/25">Outra compra (mesmo responsável)</span>`;
+
+        let linkedSeatsHtml = '';
+        if (linkedSeats.length > 0) {
+            linkedSeatsHtml = `
+                <div class="space-y-1.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Assento(s) vinculado(s) encontrado(s)</p>
+                    <div class="space-y-1.5">
+                        ${linkedSeats.map((item) => `
+                            <button type="button" data-open-linked-sale-id="${escapeModalHtml(item.id)}"
+                                class="w-full text-left p-2.5 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200 dark:border-gray-700 hover:border-amber-500/50 transition-all flex flex-wrap items-center justify-between gap-2 group cursor-pointer">
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                                            <i class="fas fa-chair mr-1"></i>${item._seatLabel ? `Cadeira ${escapeModalHtml(item._seatLabel)}` : 'Assento Extra'}
+                                        </span>
+                                        <span class="text-xs font-bold text-gray-900 dark:text-white truncate">${escapeModalHtml(item.userName || 'N/A')}</span>
+                                        ${item._sessionLabel ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">${escapeModalHtml(item._sessionLabel)}</span>` : ''}
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        ${renderOriginBadge(item._linkType)}
+                                        ${renderStatusTag(item.paymentStatus)}
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-bold text-amber-600 dark:text-amber-400 group-hover:underline shrink-0">Ver <i class="fas fa-arrow-up-right-from-square text-[9px] ml-0.5"></i></span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        } else if (!isLoading && !ownSeatLabel) {
+            const rawSeatsMsg = (Array.isArray(sale.selectedSeats) && sale.selectedSeats.length > 0)
+                ? `Cadeira(s) registrada(s) no pedido: <strong>${escapeModalHtml(sale.selectedSeats.join(', '))}</strong> (sem documento separado localizado).`
+                : 'Nenhum assento/cadeira extra vinculado a esta inscrição ou a este responsável neste evento.';
+            linkedSeatsHtml = `<p class="text-xs text-gray-500 dark:text-gray-400 italic">${rawSeatsMsg}</p>`;
+        }
+
+        const linkedRegsHtml = linkedRegistrations.length > 0 ? `
+            <div class="space-y-1.5 pt-2 border-t border-amber-500/15">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Inscrição(ões) de Graduação Vinculada(s)</p>
+                <div class="space-y-1.5">
+                    ${linkedRegistrations.map((item) => {
+                        const gradText = `${item.userGraduacao || 'N/A'}${item.userPrograma ? ` (${item.userPrograma})` : ''}`;
+                        return `
+                            <button type="button" data-open-linked-sale-id="${escapeModalHtml(item.id)}"
+                                class="w-full text-left p-2.5 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200 dark:border-gray-700 hover:border-blue-500/50 transition-all flex flex-wrap items-center justify-between gap-2 group cursor-pointer">
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Graduação</span>
+                                        <span class="text-xs font-bold text-gray-900 dark:text-white truncate">${escapeModalHtml(item.userName || 'N/A')}</span>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400">• ${escapeModalHtml(gradText)}</span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        ${item._sessionLabel ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">${escapeModalHtml(item._sessionLabel)}</span>` : ''}
+                                        ${renderOriginBadge(item._linkType)}
+                                        ${renderStatusTag(item.paymentStatus)}
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400 group-hover:underline shrink-0">Ver <i class="fas fa-arrow-up-right-from-square text-[9px] ml-0.5"></i></span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        ` : '';
+
+        return `
+            <div class="bg-amber-500/5 dark:bg-amber-500/10 p-4 rounded-xl border border-amber-500/25 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-amber-600 dark:text-amber-400 font-bold text-sm flex items-center gap-2">
+                        <span>🪑</span> Assentos &amp; Vínculos no Evento
+                    </h4>
+                    ${summaryBadgeHtml}
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    ${ownTypeBadge}
+                    ${multiBadge}
+                    ${sale.locationName ? `<span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold"><i class="fas fa-map-marker-alt mr-1 text-amber-500"></i>${escapeModalHtml(sale.locationName)}</span>` : ''}
+                    ${ownSessionLabel ? `<span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-300 font-semibold">${escapeModalHtml(ownSessionLabel)}</span>` : ''}
+                    ${ownSeatLabel ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 font-black"><i class="fas fa-chair mr-1"></i>Cadeira ${escapeModalHtml(ownSeatLabel)}</span>` : ''}
+                </div>
+                ${linkedSeatsHtml}
+                ${linkedRegsHtml}
+            </div>
+        `;
+    };
+
     const openModalWithSaleDetails = async (saleId) => {
-        const sale = allSales.find(s => s.id === saleId);
+        let sale = allSales.find(s => s.id === saleId) || allCheckins.find(s => s.id === saleId);
+        if (!sale) {
+            try {
+                const saleSnap = await getDoc(doc(db, 'inscricoesFaixaPreta', saleId));
+                if (saleSnap.exists()) {
+                    sale = { id: saleSnap.id, ...saleSnap.data() };
+                }
+            } catch (err) {
+                console.error('Erro ao buscar venda por ID:', err);
+            }
+        }
         if (!sale) return;
 
         currentOpenSaleId = saleId;
 
-        // Get product to determine if it's a ticket
+        // Get product to determine if it's a ticket and capture event metadata
         let isTicket = false;
+        let productData = (sale.productId && allProducts.find(p => p.id === sale.productId)) || null;
         try {
-            const productRef = doc(db, 'products', sale.productId);
-            const productSnap = await getDoc(productRef);
-            if (productSnap.exists()) {
-                isTicket = productSnap.data().isTicket || false;
+            if (!productData && sale.productId) {
+                const productRef = doc(db, 'products', sale.productId);
+                const productSnap = await getDoc(productRef);
+                if (productSnap.exists()) {
+                    productData = { id: productSnap.id, ...productSnap.data() };
+                }
+            }
+            if (productData) {
+                isTicket = productData.isTicket || false;
             }
         } catch (error) {
             console.error('Error fetching product:', error);
@@ -4796,6 +5006,19 @@ Requisitos:
 
         }
 
+        const shouldShowSeatLinksCard = Boolean(
+            (productData && (productData.hasSeatMap || productData.isEvent || productData.isTicket)) ||
+            sale.seatId ||
+            (Array.isArray(sale.selectedSeats) && sale.selectedSeats.length > 0) ||
+            sale.isExtraTicket === true
+        );
+        const initialLinkedPreview = shouldShowSeatLinksCard
+            ? classifyLinkedEventRecords(sale, [...allCheckins, ...allSales], productData)
+            : { linkedSeats: [], linkedRegistrations: [] };
+        const linkedSeatsSectionHtml = shouldShowSeatLinksCard
+            ? `<div id="modal-linked-seats-section">${renderLinkedSeatsModalSectionHtml(sale, productData, initialLinkedPreview, true)}</div>`
+            : `<div id="modal-linked-seats-section" class="hidden"></div>`;
+
         modalContent.innerHTML = `
             <div class="space-y-6">
                 <!-- ID e Info Básica -->
@@ -4851,6 +5074,8 @@ Requisitos:
                         </div>
                     </div>
                 </div>
+
+                ${linkedSeatsSectionHtml}
 
                 <!-- Info Pagamento -->
                 <div class="bg-gray-50/50 dark:bg-gray-800/30 p-4 rounded-xl border border-gray-100 dark:border-gray-700/50">
@@ -4938,7 +5163,7 @@ Requisitos:
 
         // Transfer Seat button logic (Espetáculo / Ingressos com cadeira)
         if (transferSeatBtnModal) {
-            const hasSeat = !!(sale.seatId || (Array.isArray(sale.selectedSeats) && sale.selectedSeats.length > 0));
+            const hasSeat = Boolean(getEventSeatLabel(sale, productData));
             if (hasSeat && (isAdmin || isStore)) {
                 transferSeatBtnModal.classList.remove('hidden');
                 transferSeatBtnModal.onclick = () => openTransferSeatDialog(sale);
@@ -4946,6 +5171,23 @@ Requisitos:
                 transferSeatBtnModal.classList.add('hidden');
                 transferSeatBtnModal.onclick = null;
             }
+        }
+
+        if (shouldShowSeatLinksCard) {
+            fetchLinkedEventCandidates(sale).then((candidates) => {
+                if (currentOpenSaleId !== saleId) return;
+                const sectionEl = document.getElementById('modal-linked-seats-section');
+                if (!sectionEl) return;
+                const fullLinked = classifyLinkedEventRecords(sale, candidates, productData);
+                sectionEl.innerHTML = renderLinkedSeatsModalSectionHtml(sale, productData, fullLinked, false);
+            }).catch((err) => {
+                console.warn('Erro ao buscar vínculos do evento:', err);
+                if (currentOpenSaleId !== saleId) return;
+                const sectionEl = document.getElementById('modal-linked-seats-section');
+                if (sectionEl) {
+                    sectionEl.innerHTML = renderLinkedSeatsModalSectionHtml(sale, productData, initialLinkedPreview, false);
+                }
+            });
         }
     };
 
@@ -5054,6 +5296,14 @@ Requisitos:
     };
 
     if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+    if (modalContent) {
+        modalContent.addEventListener('click', (e) => {
+            const linkedBtn = e.target.closest('[data-open-linked-sale-id]');
+            if (linkedBtn && linkedBtn.dataset.openLinkedSaleId) {
+                openModalWithSaleDetails(linkedBtn.dataset.openLinkedSaleId);
+            }
+        });
+    }
     if (modal) modal.addEventListener('click', (e) => {
         if (e.target === modal) {
             closeModal();
@@ -5664,91 +5914,78 @@ Requisitos:
     };
 
     // --- Events Tab Logic (Upgraded) ---
-    const fetchEventSubscribers = async () => {
-        const selectedProductId = eventProductFilter.value;
-        if (!selectedProductId) {
-            eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8 text-gray-500 italic">Selecione um evento para visualizar os inscritos.</td></tr>';
-            updateEventKPIs([]);
-            if (eventRingFilter) eventRingFilter.innerHTML = '<option value="">Todos</option>';
-            if (eventUnitFilter) eventUnitFilter.innerHTML = '<option value="">Todas</option>';
-            return;
+    const isExtraTicketEventProduct = (product) => Boolean(
+        product && product.hasSeatMap && (
+            product.hasExtraTicketPrice ||
+            (product.extraTicketPrice || 0) > 0 ||
+            (product.hasLocations && Array.isArray(product.locations) && product.locations.some(l => l && (l.extraTicketPrice || 0) > 0))
+        )
+    );
+
+    const isEventExtraSeatRecord = (sub, product) => {
+        if (!sub) return false;
+        if (sub.isExtraTicket === true || sub.isMultiSessionFree === true) return true;
+        if (sub.isMainParticipant === true || sub.isExtraTicket === false) return false;
+
+        const variantName = String((sub.priceData && sub.priceData.variantName) || sub.variationName || sub.chosenVariant || '').toLowerCase();
+        const prodName = String(sub.productName || '').toLowerCase();
+        if (
+            variantName.includes('cadeira extra') ||
+            variantName.includes('ingresso acompanhante') ||
+            variantName.includes('ingresso adicional') ||
+            variantName.includes('cadeira multi-sess') ||
+            prodName.includes('cadeiras extras')
+        ) {
+            return true;
         }
 
-        eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8">Carregando inscritos...</td></tr>';
-        try {
-            const q = query(
-                collection(db, 'inscricoesFaixaPreta'),
-                where('productId', '==', selectedProductId),
-                where('paymentStatus', '==', 'paid'),
-                orderBy('created', 'desc')
+        if (isExtraTicketEventProduct(product)) {
+            const hasDirectSeat = Boolean(sub.seatId && String(sub.seatId).trim());
+            const hasStudentGradInfo = Boolean(
+                (sub.userGraduacao && String(sub.userGraduacao).trim()) ||
+                (sub.userPrograma && String(sub.userPrograma).trim()) ||
+                (sub.userAge && String(sub.userAge).trim()) ||
+                (sub.userSize && String(sub.userSize).trim()) ||
+                (sub.userProfessor && String(sub.userProfessor).trim())
             );
-            const querySnapshot = await getDocs(q);
-            allCheckins = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            
-            // Popula filtros dinâmicos de Ringue e Unidade com base nos inscritos deste evento
-            const rings = new Set();
-            const units = new Set();
-            allCheckins.forEach(sub => {
-                if (sub.eventRing) rings.add(sub.eventRing);
-                if (sub.userUnit) units.add(sub.userUnit);
-            });
-
-            if (eventRingFilter) {
-                const sortedRings = Array.from(rings).sort((a, b) => a - b);
-                eventRingFilter.innerHTML = '<option value="">Todos</option>' + 
-                    sortedRings.map(r => `<option value="${r}">Ringue ${r}</option>`).join('');
-            }
-
-            if (eventUnitFilter) {
-                const sortedUnits = Array.from(units).sort();
-                eventUnitFilter.innerHTML = '<option value="">Todas</option>' + 
-                    sortedUnits.map(u => `<option value="${u}">${u}</option>`).join('');
-            }
-
-            applyEventFilters();
-        } catch (error) {
-            console.error('Error fetching event subscribers:', error);
-            eventsTableBody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-red-500">Erro ao carregar inscritos: ${error.message}</td></tr>`;
+            if (hasDirectSeat && !hasStudentGradInfo) return true;
         }
+        return false;
     };
 
-    const updateEventKPIs = (subscribers) => {
-        if (totalEventSubscribersElem) totalEventSubscribersElem.textContent = subscribers.length;
-        
-        const checkins = subscribers.filter(s => s.checkinStatus === 'realizado');
-        if (totalEventCheckinsElem) totalEventCheckinsElem.textContent = checkins.length;
-
-        if (ringStatsList) {
-            const rings = {};
-            subscribers.forEach(s => {
-                const ring = s.eventRing || 'S/R';
-                rings[ring] = (rings[ring] || 0) + 1;
-            });
-
-            ringStatsList.innerHTML = Object.entries(rings)
-                .sort((a, b) => a[0] - b[0])
-                .map(([ring, count]) => `
-                    <div class="px-4 py-2 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 min-w-[80px] text-center">
-                        <p class="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold">Ringue ${ring}</p>
-                        <p class="text-lg font-bold text-blue-600 dark:text-blue-400">${count}</p>
-                    </div>
-                `).join('') || '<p class="text-xs text-gray-500 italic">Nenhum dado por ringue</p>';
+    const normalizeEventUnitKey = (rawUnit) => {
+        const trimmed = String(rawUnit || '').trim();
+        const lower = trimmed.toLowerCase();
+        if (!trimmed || lower === 'n/a' || lower === 'null' || lower === 'undefined') {
+            return '__NO_UNIT__';
         }
+        return trimmed
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[-_]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
     };
 
-    const populateEventFilter = () => {
-        const eventProducts = allProducts.filter(p => p.isEvent || p.isTicket);
-        eventProductFilter.innerHTML = '<option value="">Selecione um Evento...</option>';
-        eventProducts.forEach(product => {
-            const option = document.createElement('option');
-            option.value = product.id;
-            option.textContent = product.name;
-            eventProductFilter.appendChild(option);
-        });
+    const formatEventUnitLabel = (rawUnit) => {
+        const trimmed = String(rawUnit || '').trim();
+        if (normalizeEventUnitKey(trimmed) === '__NO_UNIT__') return 'Sem unidade';
+        if (/[A-ZÀ-Ý]/.test(trimmed) && !trimmed.includes('-')) return trimmed;
+        return trimmed
+            .replace(/[-_]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .split(' ')
+            .map(w => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ''))
+            .join(' ');
     };
 
-    const getEventSeatLabel = (sub) => {
+    const getEventSeatLabel = (sub, product = currentSelectedEventProduct) => {
         if (!sub) return '';
+        if (isExtraTicketEventProduct(product) && !isEventExtraSeatRecord(sub, product)) {
+            return (sub.seatId && String(sub.seatId).trim()) ? String(sub.seatId).trim() : '';
+        }
         if (sub.seatId && String(sub.seatId).trim()) return String(sub.seatId).trim();
         if (Array.isArray(sub.selectedSeats) && sub.selectedSeats.length > 0) {
             return sub.selectedSeats.filter(Boolean).join(', ');
@@ -5764,11 +6001,389 @@ Requisitos:
         return sub.sessionLabel || sub.sessionName || '';
     };
 
+    const classifyLinkedEventRecords = (sale, candidates = [], product = null) => {
+        if (!sale) return { linkedSeats: [], linkedRegistrations: [] };
+        const normStr = (v) => String(v || '').trim().toLowerCase();
+        const normDigits = (v) => String(v || '').replace(/\D/g, '');
+        const saleEmail = normStr(sale.userEmail);
+        const saleCpf = normDigits(sale.userCpf || sale.userCPF);
+
+        const dedupMap = new Map();
+        (Array.isArray(candidates) ? candidates : []).forEach((cand) => {
+            if (!cand || !cand.id || cand.id === sale.id) return;
+            if (sale.productId && cand.productId && cand.productId !== sale.productId) return;
+            dedupMap.set(cand.id, cand);
+        });
+
+        const linkedSeats = [];
+        const linkedRegistrations = [];
+
+        dedupMap.forEach((cand) => {
+            const sameOrder = Boolean(
+                (sale.mercadoPagoPreferenceId && cand.mercadoPagoPreferenceId && String(sale.mercadoPagoPreferenceId) === String(cand.mercadoPagoPreferenceId)) ||
+                (sale.mercadoPagoPaymentId && cand.mercadoPagoPaymentId && String(sale.mercadoPagoPaymentId) === String(cand.mercadoPagoPaymentId)) ||
+                (sale.pagarmeOrderId && cand.pagarmeOrderId && String(sale.pagarmeOrderId) === String(cand.pagarmeOrderId)) ||
+                (sale.stripeSessionId && cand.stripeSessionId && String(sale.stripeSessionId) === String(cand.stripeSessionId))
+            );
+
+            const candStatus = normStr(cand.paymentStatus);
+            const isVoidedStatus = ['cancelled', 'canceled', 'rejected', 'refunded', 'failed'].includes(candStatus);
+            const candEmail = normStr(cand.userEmail);
+            const candCpf = normDigits(cand.userCpf || cand.userCPF);
+            const sameBuyer = !isVoidedStatus && Boolean(
+                (sale.userId && cand.userId && String(sale.userId) === String(cand.userId)) ||
+                (saleEmail && candEmail && saleEmail === candEmail) ||
+                (saleCpf.length >= 11 && candCpf === saleCpf)
+            );
+
+            if (!sameOrder && !sameBuyer) return;
+
+            const isSeat = isEventExtraSeatRecord(cand, product);
+            const seatLabel = getEventSeatLabel(cand, product);
+            const enriched = {
+                ...cand,
+                _linkType: sameOrder ? 'same_order' : 'same_buyer',
+                _seatLabel: seatLabel,
+                _sessionLabel: getEventSessionLabel(cand)
+            };
+
+            if (isSeat || seatLabel) {
+                linkedSeats.push(enriched);
+            } else {
+                linkedRegistrations.push(enriched);
+            }
+        });
+
+        const sortLinked = (a, b) => {
+            if (a._linkType !== b._linkType) return a._linkType === 'same_order' ? -1 : 1;
+            const aPaid = normStr(a.paymentStatus) === 'paid' ? 0 : 1;
+            const bPaid = normStr(b.paymentStatus) === 'paid' ? 0 : 1;
+            if (aPaid !== bPaid) return aPaid - bPaid;
+            return String(a._seatLabel || a.userName || '').localeCompare(String(b._seatLabel || b.userName || ''), 'pt-BR');
+        };
+
+        linkedSeats.sort(sortLinked);
+        linkedRegistrations.sort(sortLinked);
+        return { linkedSeats, linkedRegistrations };
+    };
+
+    const renderEventUnitSummaryAndChips = () => {
+        if (eventUnitFilterLabel) {
+            if (selectedEventUnits.size === 0) {
+                eventUnitFilterLabel.textContent = 'Todas';
+            } else if (eventUnitsCatalog.length > 1 && selectedEventUnits.size === eventUnitsCatalog.length) {
+                eventUnitFilterLabel.textContent = `Todas (${eventUnitsCatalog.length})`;
+            } else if (selectedEventUnits.size === 1) {
+                const onlyKey = Array.from(selectedEventUnits)[0];
+                const match = eventUnitsCatalog.find(u => u.key === onlyKey);
+                eventUnitFilterLabel.textContent = match ? match.label : onlyKey;
+            } else {
+                eventUnitFilterLabel.textContent = `${selectedEventUnits.size} unidades`;
+            }
+        }
+
+        if (!eventSelectedUnitsChips) return;
+        const showChips = selectedEventUnits.size > 0 && !(eventUnitsCatalog.length > 1 && selectedEventUnits.size === eventUnitsCatalog.length);
+        if (!showChips) {
+            eventSelectedUnitsChips.innerHTML = '';
+            eventSelectedUnitsChips.classList.add('hidden');
+            return;
+        }
+
+        eventSelectedUnitsChips.classList.remove('hidden');
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'text-[10px] font-bold uppercase tracking-widest text-gray-400 mr-1';
+        labelSpan.textContent = 'Unidades filtradas:';
+
+        const frag = document.createDocumentFragment();
+        frag.appendChild(labelSpan);
+
+        Array.from(selectedEventUnits).forEach((unitKey) => {
+            const unitMeta = eventUnitsCatalog.find(u => u.key === unitKey);
+            const chip = document.createElement('span');
+            chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20';
+
+            const txt = document.createElement('span');
+            txt.textContent = unitMeta ? unitMeta.label : unitKey;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center text-[11px] leading-none transition-colors';
+            removeBtn.setAttribute('aria-label', `Remover unidade ${txt.textContent}`);
+            removeBtn.innerHTML = '&times;';
+            removeBtn.addEventListener('click', () => {
+                selectedEventUnits.delete(unitKey);
+                renderEventUnitOptions();
+                renderEventUnitSummaryAndChips();
+                applyEventFilters();
+            });
+
+            chip.appendChild(txt);
+            chip.appendChild(removeBtn);
+            frag.appendChild(chip);
+        });
+
+        if (selectedEventUnits.size > 1) {
+            const clearAllChipBtn = document.createElement('button');
+            clearAllChipBtn.type = 'button';
+            clearAllChipBtn.className = 'text-[11px] font-bold text-gray-500 dark:text-gray-400 hover:text-red-500 ml-1 underline';
+            clearAllChipBtn.textContent = 'Limpar filtros';
+            clearAllChipBtn.addEventListener('click', () => {
+                selectedEventUnits.clear();
+                renderEventUnitOptions();
+                renderEventUnitSummaryAndChips();
+                applyEventFilters();
+            });
+            frag.appendChild(clearAllChipBtn);
+        }
+
+        eventSelectedUnitsChips.innerHTML = '';
+        eventSelectedUnitsChips.appendChild(frag);
+    };
+
+    const renderEventUnitOptions = () => {
+        if (!eventUnitOptionsList) return;
+        if (eventUnitsCatalog.length === 0) {
+            eventUnitOptionsList.innerHTML = '<p class="text-xs text-gray-400 italic p-2 text-center">Nenhuma unidade encontrada</p>';
+            return;
+        }
+
+        const searchQ = normalizeEventUnitKey(eventUnitSearchInput ? eventUnitSearchInput.value : '');
+        const hasSearch = searchQ !== '__NO_UNIT__';
+        const filteredUnits = hasSearch
+            ? eventUnitsCatalog.filter(u => normalizeEventUnitKey(u.label).includes(searchQ))
+            : eventUnitsCatalog;
+
+        if (filteredUnits.length === 0) {
+            eventUnitOptionsList.innerHTML = '<p class="text-xs text-gray-400 italic p-2 text-center">Nenhuma unidade corresponde à busca</p>';
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        filteredUnits.forEach((unit) => {
+            const labelEl = document.createElement('label');
+            labelEl.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/70 cursor-pointer transition-colors text-xs';
+
+            const leftDiv = document.createElement('div');
+            leftDiv.className = 'flex items-center gap-2 min-w-0';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = unit.key;
+            cb.checked = selectedEventUnits.has(unit.key);
+            cb.className = 'rounded border-gray-300 dark:border-gray-600 text-primary focus:ring-primary/30 shrink-0';
+            cb.addEventListener('change', () => {
+                if (cb.checked) {
+                    selectedEventUnits.add(unit.key);
+                } else {
+                    selectedEventUnits.delete(unit.key);
+                }
+                renderEventUnitSummaryAndChips();
+                applyEventFilters();
+            });
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'font-medium text-gray-800 dark:text-gray-200 truncate';
+            nameSpan.textContent = unit.label;
+
+            leftDiv.appendChild(cb);
+            leftDiv.appendChild(nameSpan);
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'text-[10px] font-bold text-gray-400 shrink-0 tabular-nums';
+            countSpan.textContent = unit.seatCount > 0
+                ? `${unit.regCount} inscr · ${unit.seatCount} ass`
+                : `${unit.totalCount}`;
+
+            labelEl.appendChild(leftDiv);
+            labelEl.appendChild(countSpan);
+            frag.appendChild(labelEl);
+        });
+
+        eventUnitOptionsList.innerHTML = '';
+        eventUnitOptionsList.appendChild(frag);
+    };
+
+    const updateEventRecordTypeUI = () => {
+        eventTypeTabButtons.forEach((btn) => {
+            const type = btn.dataset.eventType;
+            const isActive = type === currentEventRecordType;
+            if (isActive) {
+                const activeBg = type === 'seats'
+                    ? 'bg-amber-500 text-black shadow-sm'
+                    : (type === 'all' ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm' : 'bg-blue-600 text-white shadow-sm');
+                btn.className = `event-type-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeBg}`;
+            } else {
+                btn.className = 'event-type-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700';
+            }
+        });
+
+        if (kpiCardRegistrations) {
+            const activeReg = currentEventRecordType === 'registrations';
+            kpiCardRegistrations.classList.toggle('border-2', activeReg);
+            kpiCardRegistrations.classList.toggle('border-blue-500/50', activeReg);
+            kpiCardRegistrations.classList.toggle('border', !activeReg);
+            kpiCardRegistrations.classList.toggle('border-gray-200', !activeReg);
+            kpiCardRegistrations.classList.toggle('dark:border-gray-800', !activeReg);
+        }
+        if (kpiCardSeats) {
+            const activeSeat = currentEventRecordType === 'seats';
+            kpiCardSeats.classList.toggle('border-2', activeSeat);
+            kpiCardSeats.classList.toggle('border-amber-500/50', activeSeat);
+            kpiCardSeats.classList.toggle('border', !activeSeat);
+            kpiCardSeats.classList.toggle('border-gray-200', !activeSeat);
+            kpiCardSeats.classList.toggle('dark:border-gray-800', !activeSeat);
+        }
+    };
+
+    const setEventRecordType = (type) => {
+        if (!['registrations', 'seats', 'all'].includes(type)) return;
+        currentEventRecordType = type;
+        updateEventRecordTypeUI();
+        applyEventFilters();
+    };
+
+    const fetchEventSubscribers = async () => {
+        const selectedProductId = eventProductFilter.value;
+        currentSelectedEventProduct = allProducts.find(p => p.id === selectedProductId) || null;
+        selectedEventUnits.clear();
+        eventUnitsCatalog = [];
+        if (eventUnitSearchInput) eventUnitSearchInput.value = '';
+
+        if (!selectedProductId) {
+            allCheckins = [];
+            currentFilteredEventSubscribers = [];
+            eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8 text-gray-500 italic">Selecione um evento para visualizar os inscritos.</td></tr>';
+            updateEventKPIs([], [], []);
+            if (eventRingFilter) eventRingFilter.innerHTML = '<option value="">Todos</option>';
+            renderEventUnitOptions();
+            renderEventUnitSummaryAndChips();
+            if (eventTypeCountRegistrations) eventTypeCountRegistrations.textContent = '0';
+            if (eventTypeCountSeats) eventTypeCountSeats.textContent = '0';
+            if (eventTypeCountAll) eventTypeCountAll.textContent = '0';
+            if (eventActiveSummary) eventActiveSummary.textContent = '';
+            return;
+        }
+
+        eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8">Carregando inscritos...</td></tr>';
+        try {
+            const q = query(
+                collection(db, 'inscricoesFaixaPreta'),
+                where('productId', '==', selectedProductId),
+                where('paymentStatus', '==', 'paid'),
+                orderBy('created', 'desc')
+            );
+            const querySnapshot = await getDocs(q);
+            allCheckins = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+            const rings = new Set();
+            const unitsMap = new Map();
+            let allRegsCount = 0;
+            let allSeatsCount = 0;
+
+            allCheckins.forEach(sub => {
+                const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
+                if (isExtraSeat) {
+                    allSeatsCount += 1;
+                } else {
+                    allRegsCount += 1;
+                    if (sub.eventRing) rings.add(sub.eventRing);
+                }
+
+                const unitKey = normalizeEventUnitKey(sub.userUnit);
+                const formattedLabel = formatEventUnitLabel(sub.userUnit);
+                if (!unitsMap.has(unitKey)) {
+                    unitsMap.set(unitKey, {
+                        key: unitKey,
+                        label: formattedLabel,
+                        hasNiceRawLabel: Boolean(sub.userUnit && /[A-ZÀ-Ý]/.test(String(sub.userUnit)) && !String(sub.userUnit).includes('-')),
+                        regCount: 0,
+                        seatCount: 0,
+                        totalCount: 0
+                    });
+                }
+                const entry = unitsMap.get(unitKey);
+                if (!entry.hasNiceRawLabel && sub.userUnit && /[A-ZÀ-Ý]/.test(String(sub.userUnit)) && !String(sub.userUnit).includes('-')) {
+                    entry.label = String(sub.userUnit).trim();
+                    entry.hasNiceRawLabel = true;
+                }
+                if (isExtraSeat) entry.seatCount += 1;
+                else entry.regCount += 1;
+                entry.totalCount += 1;
+            });
+
+            if (eventRingFilter) {
+                const sortedRings = Array.from(rings).sort((a, b) => a - b);
+                eventRingFilter.innerHTML = '<option value="">Todos</option>' +
+                    sortedRings.map(r => `<option value="${r}">Ringue ${r}</option>`).join('');
+            }
+
+            eventUnitsCatalog = Array.from(unitsMap.values()).sort((a, b) => {
+                if (a.key === '__NO_UNIT__') return 1;
+                if (b.key === '__NO_UNIT__') return -1;
+                return a.label.localeCompare(b.label, 'pt-BR');
+            });
+
+            currentEventRecordType = (allRegsCount > 0 || allSeatsCount === 0) ? 'registrations' : 'seats';
+            updateEventRecordTypeUI();
+            renderEventUnitOptions();
+            renderEventUnitSummaryAndChips();
+            applyEventFilters();
+        } catch (error) {
+            console.error('Error fetching event subscribers:', error);
+            eventsTableBody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-red-500">Erro ao carregar inscritos: ${error.message}</td></tr>`;
+        }
+    };
+
+    const updateEventKPIs = (registrations = [], seats = [], visibleList = []) => {
+        if (totalEventSubscribersElem) totalEventSubscribersElem.textContent = registrations.length;
+        if (totalEventSeatsElem) totalEventSeatsElem.textContent = seats.length;
+
+        const checkins = visibleList.filter(s => s.checkinStatus === 'realizado');
+        if (totalEventCheckinsElem) totalEventCheckinsElem.textContent = checkins.length;
+        if (eventCheckinsSubtitle) {
+            eventCheckinsSubtitle.textContent = currentEventRecordType === 'seats'
+                ? 'em Assentos'
+                : (currentEventRecordType === 'all' ? 'no Total' : 'em Inscrições');
+        }
+
+        if (ringStatsList) {
+            const rings = {};
+            registrations.forEach(s => {
+                const ring = s.eventRing || 'S/R';
+                rings[ring] = (rings[ring] || 0) + 1;
+            });
+
+            ringStatsList.innerHTML = Object.entries(rings)
+                .sort((a, b) => a[0] - b[0])
+                .map(([ring, count]) => `
+                    <div class="px-4 py-2 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 min-w-[80px] text-center">
+                        <p class="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold">Ringue ${ring}</p>
+                        <p class="text-lg font-bold text-blue-600 dark:text-blue-400">${count}</p>
+                    </div>
+                `).join('') || '<p class="text-xs text-gray-500 italic">Nenhum inscrito de graduação neste filtro</p>';
+        }
+    };
+
+    const populateEventFilter = () => {
+        const eventProducts = allProducts.filter(p => p.isEvent || p.isTicket || p.hasSeatMap);
+        eventProductFilter.innerHTML = '<option value="">Selecione um Evento...</option>';
+        eventProducts.forEach(product => {
+            const option = document.createElement('option');
+            option.value = product.id;
+            option.textContent = product.name;
+            eventProductFilter.appendChild(option);
+        });
+    };
+
     const displayEventSubscribers = (subscribers) => {
         if (!eventsTableBody) return;
-        
+
         if (subscribers.length === 0) {
-            eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8 text-gray-500 italic">Nenhum inscrito encontrado com estes filtros.</td></tr>';
+            const emptyMsg = currentEventRecordType === 'seats'
+                ? 'Nenhum assento/cadeira extra encontrado com estes filtros.'
+                : 'Nenhuma inscrição encontrada com estes filtros.';
+            eventsTableBody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-gray-500 italic">${emptyMsg}</td></tr>`;
             return;
         }
 
@@ -5778,19 +6393,38 @@ Requisitos:
             row.className = 'border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40 cursor-pointer transition-all duration-200';
             row.dataset.saleId = sub.id;
 
+            const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
             const checkinStatusClass = sub.checkinStatus === 'realizado' ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-gray-500/10 text-gray-500';
             const checkinStatusText = sub.checkinStatus === 'realizado' ? 'Check-in OK' : 'Pendente';
-            const graduation = sub.userGraduacao || sub.variationName || sub.chosenVariant || 'N/A';
-            const program = sub.userPrograma ? ` (${sub.userPrograma})` : '';
-            const variant = `${graduation}${program}`;
-            const seatLabel = getEventSeatLabel(sub);
+
+            let variant;
+            if (isExtraSeat) {
+                const rawVar = sub.userGraduacao || sub.variationName || sub.chosenVariant || (sub.priceData && sub.priceData.variantName) || sub.ticketTypeName || 'Acompanhante / Assento';
+                variant = sub.userPrograma ? `${rawVar} (${sub.userPrograma})` : rawVar;
+            } else {
+                const graduation = sub.userGraduacao || sub.variationName || sub.chosenVariant || 'N/A';
+                const program = sub.userPrograma ? ` (${sub.userPrograma})` : '';
+                variant = `${graduation}${program}`;
+            }
+
+            const typeBadge = isExtraSeat
+                ? '<span class="px-1.5 py-0.5 text-[9px] font-black uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 rounded">Assento Extra</span>'
+                : '<span class="px-1.5 py-0.5 text-[9px] font-black uppercase bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded">Graduação</span>';
+            const multiBadge = sub.isMultiSessionFree
+                ? '<span class="px-1.5 py-0.5 text-[9px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 rounded">Multi-Sessão</span>'
+                : '';
+
+            const seatLabel = getEventSeatLabel(sub, currentSelectedEventProduct);
             const sessionLabel = getEventSessionLabel(sub);
             const seatBadges = (seatLabel || sessionLabel)
                 ? `<div class="mt-1 flex flex-wrap items-center gap-1">
+                    ${typeBadge}
+                    ${multiBadge}
                     ${sessionLabel ? `<span class="px-1.5 py-0.5 text-[9px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 rounded">${sessionLabel}</span>` : ''}
                     ${seatLabel ? `<span class="px-1.5 py-0.5 text-[9px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded"><i class="fas fa-chair mr-0.5"></i> Cadeira ${seatLabel}</span>` : ''}
                 </div>`
-                : '';
+                : `<div class="mt-1 flex flex-wrap items-center gap-1">${typeBadge}${multiBadge}</div>`;
+
             const ring = sub.eventRing || '-';
             const dateTime = sub.eventDay && sub.eventTime ? `${sub.eventDay} às ${sub.eventTime}` : (sub.eventTime || '-');
 
@@ -5800,13 +6434,16 @@ Requisitos:
             } else {
                 nameDisplay += `<div class="text-[10px] text-gray-500 dark:text-gray-400">${sub.userEmail || ''}</div>`;
             }
+            if (sub.userUnit) {
+                nameDisplay += `<div class="mt-1"><span class="inline-block px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-[9px] font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider"><i class="fas fa-map-pin mr-1 text-primary/70"></i>${formatEventUnitLabel(sub.userUnit)}</span></div>`;
+            }
 
             row.innerHTML = `
                 <td class="p-4 font-mono text-[10px] font-bold text-primary">#${sub.attendeeNumber || '---'}</td>
                 <td class="p-4">
                     ${nameDisplay}
                 </td>
-                <td class="p-4 text-[11px] font-medium text-gray-600 dark:text-gray-400">${variant}${seatBadges}</td>
+                <td class="p-4 text-[11px] font-medium text-gray-600 dark:text-gray-400"><div>${variant}</div>${seatBadges}</td>
                 <td class="p-4 text-center"><span class="px-2 py-1 bg-primary/10 rounded text-primary font-bold text-[11px]">${ring}</span></td>
                 <td class="p-4 text-[11px] text-gray-500 dark:text-gray-400">${dateTime}</td>
                 <td class="p-4">
@@ -5820,68 +6457,159 @@ Requisitos:
 
         eventsTableBody.innerHTML = '';
         eventsTableBody.appendChild(fragment);
-        updateEventKPIs(subscribers);
     };
 
     const applyEventFilters = () => {
-        const searchTerm = eventSearchInput.value.toLowerCase();
+        const searchTerm = (eventSearchInput ? eventSearchInput.value : '').toLowerCase().trim();
         const ringFilter = eventRingFilter?.value || '';
-        const unitFilter = eventUnitFilter?.value || '';
 
-        let filtered = allCheckins.filter(sub => {
-            const nameMatch = !searchTerm || 
+        const filteredAll = allCheckins.filter(sub => {
+            const seatStr = getEventSeatLabel(sub, currentSelectedEventProduct).toLowerCase();
+            const searchMatch = !searchTerm ||
                 (sub.userName && sub.userName.toLowerCase().includes(searchTerm)) ||
-                (sub.payerName && sub.payerName.toLowerCase().includes(searchTerm));
-            const emailMatch = !searchTerm || (sub.userEmail && sub.userEmail.toLowerCase().includes(searchTerm));
+                (sub.payerName && sub.payerName.toLowerCase().includes(searchTerm)) ||
+                (sub.userEmail && sub.userEmail.toLowerCase().includes(searchTerm)) ||
+                (seatStr && seatStr.includes(searchTerm));
             const ringMatch = !ringFilter || (sub.eventRing == ringFilter);
-            const unitMatch = !unitFilter || (sub.userUnit == unitFilter);
-            
-            return (nameMatch || emailMatch) && ringMatch && unitMatch;
+            const unitMatch = selectedEventUnits.size === 0 || selectedEventUnits.has(normalizeEventUnitKey(sub.userUnit));
+            return searchMatch && ringMatch && unitMatch;
         });
-        displayEventSubscribers(filtered);
+
+        const filteredRegistrations = [];
+        const filteredSeats = [];
+        filteredAll.forEach(sub => {
+            if (isEventExtraSeatRecord(sub, currentSelectedEventProduct)) {
+                filteredSeats.push(sub);
+            } else {
+                filteredRegistrations.push(sub);
+            }
+        });
+
+        const visibleList = currentEventRecordType === 'seats'
+            ? filteredSeats
+            : (currentEventRecordType === 'all' ? filteredAll : filteredRegistrations);
+
+        currentFilteredEventSubscribers = visibleList;
+
+        if (eventTypeCountRegistrations) eventTypeCountRegistrations.textContent = filteredRegistrations.length;
+        if (eventTypeCountSeats) eventTypeCountSeats.textContent = filteredSeats.length;
+        if (eventTypeCountAll) eventTypeCountAll.textContent = filteredAll.length;
+        if (eventActiveSummary) {
+            eventActiveSummary.textContent = `Exibindo ${visibleList.length} ${currentEventRecordType === 'seats' ? 'assentos extras' : (currentEventRecordType === 'all' ? 'registros' : 'inscrições (graduação)')} (${filteredRegistrations.length} inscr. · ${filteredSeats.length} assentos no filtro)`;
+        }
+
+        updateEventKPIs(filteredRegistrations, filteredSeats, visibleList);
+        displayEventSubscribers(visibleList);
     };
 
     const exportEventToCSV = () => {
-        if (allCheckins.length === 0) {
-            alert('Não há dados para exportar.');
+        const exportRowsSource = currentFilteredEventSubscribers;
+        if (!exportRowsSource || exportRowsSource.length === 0) {
+            alert('Não há dados para exportar com os filtros atuais.');
             return;
         }
         const selectedProduct = allProducts.find(p => p.id === eventProductFilter.value);
         const eventName = selectedProduct ? selectedProduct.name.replace(/\s+/g, '_') : 'evento';
-        const headers = ['Numero', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Check-in', 'Data Compra'];
-        const rows = allCheckins.map(sub => [
-            sub.attendeeNumber || '',
-            sub.userName || '',
-            sub.payerName || '',
-            sub.userEmail || '',
-            sub.userPhone || '',
-            sub.userCpf || sub.userCPF || '',
-            sub.variationName || sub.chosenVariant || '',
-            getEventSessionLabel(sub),
-            getEventSeatLabel(sub),
-            sub.eventRing || '',
-            sub.eventDay || '',
-            sub.eventTime || '',
-            sub.checkinStatus === 'realizado' ? 'SIM' : 'NAO',
-            sub.created ? new Date(sub.created.toDate()).toLocaleString('pt-BR') : ''
-        ]);
-        let csvContent = "data:text/csv;charset=utf-8," 
-            + headers.join(",") + "\n"
-            + rows.map(e => e.map(field => `"${field}"`).join(",")).join("\n");
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `inscritos_${eventName}_${new Date().toISOString().split('T')[0]}.csv`);
+        const modePrefix = currentEventRecordType === 'seats'
+            ? 'assentos'
+            : (currentEventRecordType === 'all' ? 'todos' : 'inscricoes');
+        const headers = ['Numero', 'Tipo', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Unidade', 'Programa', 'Graduacao/Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Check-in', 'Data Compra'];
+        const rows = exportRowsSource.map(sub => {
+            const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
+            return [
+                sub.attendeeNumber || '',
+                isExtraSeat ? 'Assento Extra' : 'Inscrição (Graduação)',
+                sub.userName || '',
+                sub.payerName || '',
+                sub.userEmail || '',
+                sub.userPhone || '',
+                sub.userCpf || sub.userCPF || '',
+                sub.userUnit ? formatEventUnitLabel(sub.userUnit) : '',
+                sub.userPrograma || '',
+                sub.userGraduacao || sub.variationName || sub.chosenVariant || (isExtraSeat ? ((sub.priceData && sub.priceData.variantName) || sub.ticketTypeName || 'Acompanhante / Assento') : ''),
+                getEventSessionLabel(sub),
+                getEventSeatLabel(sub, currentSelectedEventProduct),
+                sub.eventRing || '',
+                sub.eventDay || '',
+                sub.eventTime || '',
+                sub.checkinStatus === 'realizado' ? 'SIM' : 'NAO',
+                sub.created && sub.created.toDate ? new Date(sub.created.toDate()).toLocaleString('pt-BR') : ''
+            ];
+        });
+        const csvLines = [
+            headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
+            ...rows.map(r => r.map(field => `"${String(field ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `${modePrefix}_${eventName}_${new Date().toISOString().split('T')[0]}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 
     if (eventProductFilter) eventProductFilter.addEventListener('change', fetchEventSubscribers);
     const debouncedEventFilter = debounce(applyEventFilters, 300);
     if (eventSearchInput) eventSearchInput.addEventListener('input', debouncedEventFilter);
     if (eventRingFilter) eventRingFilter.addEventListener('change', applyEventFilters);
-    if (eventUnitFilter) eventUnitFilter.addEventListener('change', applyEventFilters);
+    if (eventUnitSearchInput) eventUnitSearchInput.addEventListener('input', renderEventUnitOptions);
+    if (eventUnitSelectAllBtn) {
+        eventUnitSelectAllBtn.addEventListener('click', () => {
+            const searchQ = normalizeEventUnitKey(eventUnitSearchInput ? eventUnitSearchInput.value : '');
+            const hasSearch = searchQ !== '__NO_UNIT__';
+            const targets = hasSearch
+                ? eventUnitsCatalog.filter(u => normalizeEventUnitKey(u.label).includes(searchQ))
+                : eventUnitsCatalog;
+            targets.forEach(u => selectedEventUnits.add(u.key));
+            renderEventUnitOptions();
+            renderEventUnitSummaryAndChips();
+            applyEventFilters();
+        });
+    }
+    if (eventUnitClearAllBtn) {
+        eventUnitClearAllBtn.addEventListener('click', () => {
+            selectedEventUnits.clear();
+            renderEventUnitOptions();
+            renderEventUnitSummaryAndChips();
+            applyEventFilters();
+        });
+    }
+    if (!Object.hasOwn(HTMLElement.prototype, 'popover') && eventUnitFilterBtn && eventUnitFilterPopover) {
+        eventUnitFilterPopover.classList.add('hidden');
+        eventUnitFilterBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            eventUnitFilterPopover.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!eventUnitFilterPopover.contains(e.target) && !eventUnitFilterBtn.contains(e.target)) {
+                eventUnitFilterPopover.classList.add('hidden');
+            }
+        });
+    }
+    eventTypeTabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setEventRecordType(btn.dataset.eventType));
+    });
+    if (kpiCardRegistrations) {
+        kpiCardRegistrations.addEventListener('click', () => setEventRecordType('registrations'));
+        kpiCardRegistrations.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setEventRecordType('registrations');
+            }
+        });
+    }
+    if (kpiCardSeats) {
+        kpiCardSeats.addEventListener('click', () => setEventRecordType('seats'));
+        kpiCardSeats.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setEventRecordType('seats');
+            }
+        });
+    }
     if (exportEventCsvBtn) exportEventCsvBtn.addEventListener('click', exportEventToCSV);
     if (eventsTableBody) eventsTableBody.addEventListener('click', (e) => {
         const row = e.target.closest('tr');
