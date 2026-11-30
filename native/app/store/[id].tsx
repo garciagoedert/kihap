@@ -38,6 +38,46 @@ const GRADUACOES: { [key: string]: string[] } = {
   ]
 };
 
+const computeAgeFromUserData = (userData: any): string => {
+  const raw = userData?.birthDate || userData?.dataNascimento || userData?.birthday;
+  if (!raw) return '';
+
+  let birthDate: Date | null = null;
+  if (typeof raw?.toDate === 'function') {
+    const d = raw.toDate();
+    if (d instanceof Date && !Number.isNaN(d.getTime())) birthDate = d;
+  } else {
+    const s = String(raw).trim();
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+    const brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (isoMatch) {
+      const y = Number(isoMatch[1]);
+      const m = Number(isoMatch[2]);
+      const day = Number(isoMatch[3]);
+      const d = new Date(y, m - 1, day);
+      if (d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) birthDate = d;
+    } else if (brMatch) {
+      const day = Number(brMatch[1]);
+      const m = Number(brMatch[2]);
+      const y = Number(brMatch[3]);
+      const d = new Date(y, m - 1, day);
+      if (d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) birthDate = d;
+    } else {
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) birthDate = d;
+    }
+  }
+
+  if (!birthDate) return '';
+  const now = new Date();
+  let age = now.getFullYear() - birthDate.getFullYear();
+  const mDiff = now.getMonth() - birthDate.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < birthDate.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 110 ? String(age) : '';
+};
+
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
   const [product, setProduct] = useState<any>(null);
@@ -292,6 +332,7 @@ export default function ProductDetailScreen() {
           if (prev.length === 0) {
             return [{ 
               userName: '', 
+              userAge: '',
               userPrograma: '', 
               userGraduacao: '', 
               userProfessor: '',
@@ -543,6 +584,7 @@ export default function ProductDetailScreen() {
           newList.push({
             ...(prevStudent || {
               userName: '',
+              userAge: '',
               userPrograma: '',
               userGraduacao: '',
               userProfessor: '',
@@ -615,6 +657,7 @@ export default function ProductDetailScreen() {
             newList.push({
               ...(prevMatch || {
                 userName: '',
+                userAge: '',
                 userPrograma: '',
                 userGraduacao: '',
                 userProfessor: '',
@@ -646,6 +689,7 @@ export default function ProductDetailScreen() {
           for (let i = newList.length; i < quantity; i++) {
             newList.push({ 
               userName: '', 
+              userAge: '',
               userPrograma: '', 
               userGraduacao: '', 
               userProfessor: '', 
@@ -661,6 +705,29 @@ export default function ProductDetailScreen() {
       });
     }
   }, [allSelectedSeats, product, quantity, purchaseMode, selectedSession, selectedLocation]);
+
+  const prefilledAgeOnceRef = useRef(false);
+  useEffect(() => {
+    if (prefilledAgeOnceRef.current) return;
+    if (!product?.askAge || purchaseMode === 'extra_only') return;
+    const computedAge = computeAgeFromUserData(userData);
+    if (!computedAge) return;
+
+    const loggedName = String(userData?.name || userData?.nome || '').trim().toLowerCase();
+    setParticipants(prev => {
+      if (!prev || prev.length === 0) return prev;
+      const first = prev[0];
+      const firstAge = String(first?.userAge || '').trim();
+      const firstName = String(first?.userName || '').trim().toLowerCase();
+      const nameMatches = !firstName || !loggedName || firstName === loggedName || loggedName.includes(firstName) || firstName.includes(loggedName);
+      if (firstAge || !nameMatches) return prev;
+
+      prefilledAgeOnceRef.current = true;
+      const updated = [...prev];
+      updated[0] = { ...first, userAge: computedAge };
+      return updated;
+    });
+  }, [product?.id, product?.askAge, purchaseMode, userData, participants.length]);
 
   const updateParticipant = (index: number, updates: { [key: string]: any }) => {
     setParticipants(prev => {
@@ -794,6 +861,7 @@ export default function ProductDetailScreen() {
         ...p,
         userName: p.userName?.trim() ? p.userName : (source.userName || ''),
         ...(!isExtra ? {
+          userAge: p.userAge || source.userAge || '',
           userPrograma: p.userPrograma || source.userPrograma || '',
           userGraduacao: p.userGraduacao || source.userGraduacao || '',
           userProfessor: p.userProfessor || source.userProfessor || '',
@@ -864,6 +932,7 @@ export default function ProductDetailScreen() {
       }
       return (
         !p.userName?.trim() ||
+        (product.askAge && !String(p.userAge || '').trim()) ||
         !p.userPrograma ||
         ((p.userPrograma === 'tradicional' || p.userPrograma === 'littles') && !p.userGraduacao) ||
         (product.askProfessor && !p.userProfessor) || 
@@ -2108,6 +2177,21 @@ export default function ProductDetailScreen() {
                           );
                         })}
                       </View>
+                    </View>
+                  )}
+
+                  {!hideStudentExtraFields && product.askAge && (
+                    <View>
+                      <Text className="text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">Idade do Aluno</Text>
+                      <TextInput
+                        value={participant.userAge || ''}
+                        onChangeText={(v) => updateParticipant(index, { userAge: v.replace(/\D/g, '') })}
+                        keyboardType="number-pad"
+                        maxLength={3}
+                        placeholder="Ex: 10"
+                        placeholderTextColor="#999"
+                        className="bg-white dark:bg-[#1a1a1a] p-4 rounded-2xl border border-gray-100 dark:border-white/10 text-gray-900 dark:text-white"
+                      />
                     </View>
                   )}
 

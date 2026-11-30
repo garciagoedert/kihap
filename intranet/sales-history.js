@@ -26,6 +26,401 @@ function getSaleSessionLabel(sale) {
     return sale.sessionLabel || sale.sessionName || '';
 }
 
+const NAME_CONNECTORS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+let studentAgeIndexCache = null;
+let studentAgeIndexPromise = null;
+
+function normalizeText(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function cleanDigits(str) {
+    return String(str || '').replace(/\D/g, '');
+}
+
+function parseBirthDate(raw) {
+    if (!raw) return null;
+    const maxYear = new Date().getFullYear();
+
+    if (typeof raw?.toDate === 'function') {
+        const d = raw.toDate();
+        if (!(d instanceof Date) || Number.isNaN(d.getTime())) return null;
+        return d.getFullYear() >= 1920 && d.getFullYear() <= maxYear ? d : null;
+    }
+
+    if (raw instanceof Date) {
+        if (Number.isNaN(raw.getTime())) return null;
+        return raw.getFullYear() >= 1920 && raw.getFullYear() <= maxYear ? raw : null;
+    }
+
+    const s = String(raw).trim();
+    if (!s) return null;
+
+    // YYYY-MM-DD ou ISO começando com YYYY-MM-DD: constrói no calendário local para evitar desvio de fuso
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+    if (isoMatch) {
+        const year = Number(isoMatch[1]);
+        const month = Number(isoMatch[2]);
+        const day = Number(isoMatch[3]);
+        if (year < 1920 || year > maxYear || month < 1 || month > 12 || day < 1 || day > 31) return null;
+        const d = new Date(year, month - 1, day);
+        if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+        return d;
+    }
+
+    // DD/MM/YYYY
+    const brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (brMatch) {
+        const day = Number(brMatch[1]);
+        const month = Number(brMatch[2]);
+        const year = Number(brMatch[3]);
+        if (year < 1920 || year > maxYear || month < 1 || month > 12 || day < 1 || day > 31) return null;
+        const d = new Date(year, month - 1, day);
+        if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+        return d;
+    }
+
+    const parsed = new Date(s);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.getFullYear() >= 1920 && parsed.getFullYear() <= maxYear ? parsed : null;
+}
+
+function calculateAgeFromBirthDate(birthDate, refDate = new Date()) {
+    if (!(birthDate instanceof Date) || Number.isNaN(birthDate.getTime())) return null;
+    let age = refDate.getFullYear() - birthDate.getFullYear();
+    const m = refDate.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && refDate.getDate() < birthDate.getDate())) {
+        age -= 1;
+    }
+    return age >= 0 && age <= 110 ? age : null;
+}
+
+function formatBirthDatePtBr(birthDate) {
+    if (!(birthDate instanceof Date) || Number.isNaN(birthDate.getTime())) return '';
+    const dd = String(birthDate.getDate()).padStart(2, '0');
+    const mm = String(birthDate.getMonth() + 1).padStart(2, '0');
+    return `${dd}/${mm}/${birthDate.getFullYear()}`;
+}
+
+function extractRecordEmails(rec) {
+    const emails = new Set();
+    const addEmail = (val) => {
+        const norm = String(val || '').trim().toLowerCase();
+        if (norm && norm.includes('@')) emails.add(norm);
+    };
+    addEmail(rec?.email);
+    addEmail(rec?.userEmail);
+    if (Array.isArray(rec?.contacts)) {
+        rec.contacts.forEach((c) => {
+            if (c && (c.contactType === 'E-mail' || c.idContactType === 4 || String(c.description || '').includes('@'))) {
+                addEmail(c.description);
+            }
+        });
+    }
+    return Array.from(emails);
+}
+
+function getFirstAndLastTokens(normName) {
+    const tokens = normalizeText(normName)
+        .split(' ')
+        .filter(t => t && !NAME_CONNECTORS.has(t));
+    if (tokens.length === 0) return { first: '', last: '', tokens: [] };
+    return {
+        first: tokens[0],
+        last: tokens[tokens.length - 1],
+        tokens
+    };
+}
+
+function namesAreCompatible(saleNormName, candidateNormName) {
+    const a = normalizeText(saleNormName);
+    const b = normalizeText(candidateNormName);
+    if (!a || !b) return false;
+    if (a === b || a.includes(b) || b.includes(a)) return true;
+    const firstA = getFirstAndLastTokens(a).first;
+    const firstB = getFirstAndLastTokens(b).first;
+    return Boolean(firstA && firstB && firstA === firstB);
+}
+
+function unitMatches(saleUnitNorm, recUnitNorm) {
+    if (!saleUnitNorm || !recUnitNorm) return false;
+    const cleanA = saleUnitNorm.replace(/-/g, ' ');
+    const cleanB = recUnitNorm.replace(/-/g, ' ');
+    return cleanA === cleanB || cleanA.includes(cleanB) || cleanB.includes(cleanA);
+}
+
+function extractRawBirthDate(rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    return rec.birthDate || rec.dataNascimento || rec.birthday || rec.birth_date || rec.dtNascimento || rec.alunoDataNascimento || null;
+}
+
+function buildStudentAgeLookupIndex(userRecords = [], evoRecords = []) {
+    const usersById = new Map();
+    const evoById = new Map();
+    const evoByName = new Map();
+    const usersByName = new Map();
+    const evoByEmail = new Map();
+    const evoByCpf = new Map();
+    const usersByEmail = new Map();
+    const usersByCpf = new Map();
+    const evoList = [];
+
+    const pushToMap = (map, key, val) => {
+        if (!key) return;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(val);
+    };
+
+    const normalizeEvoRecord = (raw, fallbackId = '') => {
+        const idMember = String(raw?.idMember || raw?.id || fallbackId || '').trim();
+        const fullName = raw?.name || `${raw?.firstName || ''} ${raw?.lastName || ''}`;
+        const normName = normalizeText(fullName);
+        const tokensInfo = getFirstAndLastTokens(normName);
+        return {
+            sourceType: 'evo',
+            id: idMember,
+            normName,
+            firstToken: tokensInfo.first,
+            lastToken: tokensInfo.last,
+            unitNorm: normalizeText(raw?.unitId || raw?.branchName || ''),
+            emails: extractRecordEmails(raw),
+            cpf: cleanDigits(raw?.document || raw?.cpf),
+            birthDate: parseBirthDate(extractRawBirthDate(raw))
+        };
+    };
+
+    const normalizeUserRecord = (raw, docId = '') => {
+        const id = String(raw?.uid || raw?.id || docId || '').trim();
+        const fullName = raw?.name || raw?.nome || `${raw?.firstName || ''} ${raw?.lastName || ''}`;
+        const normName = normalizeText(fullName);
+        const tokensInfo = getFirstAndLastTokens(normName);
+        return {
+            sourceType: 'user',
+            id,
+            normName,
+            firstToken: tokensInfo.first,
+            lastToken: tokensInfo.last,
+            unitNorm: normalizeText(raw?.unidade || raw?.unit || raw?.unitName || ''),
+            emails: extractRecordEmails(raw),
+            cpf: cleanDigits(raw?.cpf || raw?.document),
+            evoMemberId: raw?.evoMemberId ? String(raw.evoMemberId).trim() : '',
+            birthDate: parseBirthDate(extractRawBirthDate(raw))
+        };
+    };
+
+    for (const rawEvo of evoRecords) {
+        const entry = normalizeEvoRecord(rawEvo, rawEvo?.id);
+        if (entry.id && !evoById.has(entry.id)) {
+            evoById.set(entry.id, entry);
+        }
+        evoList.push(entry);
+        pushToMap(evoByName, entry.normName, entry);
+        entry.emails.forEach(em => pushToMap(evoByEmail, em, entry));
+        if (entry.cpf.length >= 11) pushToMap(evoByCpf, entry.cpf, entry);
+    }
+
+    for (const rawUser of userRecords) {
+        const entry = normalizeUserRecord(rawUser, rawUser?.id);
+        if (entry.id) usersById.set(entry.id, entry);
+        pushToMap(usersByName, entry.normName, entry);
+        entry.emails.forEach(em => pushToMap(usersByEmail, em, entry));
+        if (entry.cpf.length >= 11) pushToMap(usersByCpf, entry.cpf, entry);
+    }
+
+    return {
+        usersById,
+        evoById,
+        evoByName,
+        usersByName,
+        evoByEmail,
+        evoByCpf,
+        usersByEmail,
+        usersByCpf,
+        evoList
+    };
+}
+
+async function getStudentAgeLookupIndex() {
+    if (studentAgeIndexCache) return studentAgeIndexCache;
+    if (studentAgeIndexPromise) return studentAgeIndexPromise;
+
+    studentAgeIndexPromise = (async () => {
+        const [usersRes, evoRes, evoCacheRes] = await Promise.allSettled([
+            getDocs(collection(db, 'users')),
+            getDocs(collection(db, 'evo_students')),
+            getDocs(collection(db, 'evo_students_cache'))
+        ]);
+
+        const userRecords = [];
+        if (usersRes.status === 'fulfilled') {
+            usersRes.value.forEach(d => userRecords.push({ id: d.id, ...d.data() }));
+        } else {
+            console.warn('[Sales Export] Falha ao carregar coleção users:', usersRes.reason);
+        }
+
+        const evoRecords = [];
+        const seenEvoIds = new Set();
+        if (evoRes.status === 'fulfilled') {
+            evoRes.value.forEach(d => {
+                const rec = { id: d.id, ...d.data() };
+                const mId = String(rec.idMember || d.id).trim();
+                if (mId) seenEvoIds.add(mId);
+                evoRecords.push(rec);
+            });
+        } else {
+            console.warn('[Sales Export] Falha ao carregar coleção evo_students:', evoRes.reason);
+        }
+
+        if (evoCacheRes.status === 'fulfilled') {
+            evoCacheRes.value.forEach(d => {
+                const students = d.data()?.students;
+                if (Array.isArray(students)) {
+                    students.forEach(st => {
+                        const mId = String(st?.idMember || st?.id || '').trim();
+                        if (mId && seenEvoIds.has(mId)) return;
+                        if (mId) seenEvoIds.add(mId);
+                        evoRecords.push({ unitId: st?.unitId || d.id, ...st });
+                    });
+                }
+            });
+        } else {
+            console.warn('[Sales Export] Falha ao carregar coleção evo_students_cache:', evoCacheRes.reason);
+        }
+
+        studentAgeIndexCache = buildStudentAgeLookupIndex(userRecords, evoRecords);
+        return studentAgeIndexCache;
+    })().catch((err) => {
+        studentAgeIndexPromise = null;
+        throw err;
+    });
+
+    return studentAgeIndexPromise;
+}
+
+function resolveCandidateBirthDate(cand, index) {
+    if (!cand) return null;
+    if (cand.birthDate) return cand.birthDate;
+    if (cand.sourceType === 'user' && cand.evoMemberId && index?.evoById) {
+        return index.evoById.get(cand.evoMemberId)?.birthDate || null;
+    }
+    return null;
+}
+
+function pickBestCandidate(candidates, saleEmails, saleCpf, saleUnitNorm, index) {
+    const scored = [];
+    for (const cand of candidates) {
+        const bd = resolveCandidateBirthDate(cand, index);
+        if (!bd) continue;
+        let score = cand.sourceType === 'evo' ? 1 : 0;
+        if (saleEmails.some(em => cand.emails?.includes(em))) score += 4;
+        if (saleCpf && cand.cpf === saleCpf) score += 4;
+        if (unitMatches(saleUnitNorm, cand.unitNorm)) score += 2;
+        scored.push({ birthDate: bd, score, dateKey: formatBirthDatePtBr(bd) });
+    }
+    if (scored.length === 0) return null;
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].birthDate;
+}
+
+function resolveSaleAgeInfo(sale, index, refDate = new Date()) {
+    const rawSaleAge = sale?.userAge;
+    const hasSaleAge = rawSaleAge !== null && rawSaleAge !== undefined && String(rawSaleAge).trim() !== '' && String(rawSaleAge).trim().toUpperCase() !== 'N/A';
+    const existingAge = hasSaleAge ? rawSaleAge : null;
+
+    if (!index) {
+        return {
+            age: existingAge,
+            birthDateFormatted: null,
+            source: existingAge !== null ? 'sale' : null
+        };
+    }
+
+    const saleNormName = normalizeText(sale?.userName);
+    const saleTokens = getFirstAndLastTokens(saleNormName);
+    const saleUnitNorm = normalizeText(sale?.userUnit);
+    const saleEmails = extractRecordEmails(sale);
+    const saleCpf = cleanDigits(sale?.userCpf);
+
+    let resolvedBirthDate = null;
+
+    // 1. Correspondência exata do nome em evo_students
+    if (saleNormName && index.evoByName.has(saleNormName)) {
+        resolvedBirthDate = pickBestCandidate(index.evoByName.get(saleNormName), saleEmails, saleCpf, saleUnitNorm, index);
+    }
+
+    // 2. Correspondência exata do nome em users (próprio campo ou evoMemberId)
+    if (!resolvedBirthDate && saleNormName && index.usersByName.has(saleNormName)) {
+        resolvedBirthDate = pickBestCandidate(index.usersByName.get(saleNormName), saleEmails, saleCpf, saleUnitNorm, index);
+    }
+
+    // 3. Por userId direto do aluno (apenas quando não é ingresso extra e o nome é compatível com a conta)
+    if (!resolvedBirthDate && !sale?.isExtraTicket && sale?.userId && index.usersById.has(sale.userId)) {
+        const u = index.usersById.get(sale.userId);
+        const linkedEvo = u.evoMemberId ? index.evoById.get(u.evoMemberId) : null;
+        const candBirthDate = u.birthDate || linkedEvo?.birthDate || null;
+        const candNormName = u.normName || linkedEvo?.normName || '';
+        if (candBirthDate && (!saleNormName || !candNormName || namesAreCompatible(saleNormName, candNormName))) {
+            resolvedBirthDate = candBirthDate;
+        }
+    }
+
+    // 4. Nome parcial/abreviado dentro do mesmo e-mail ou CPF (protegido pelo primeiro nome contra troca entre irmãos)
+    if (!resolvedBirthDate && (saleEmails.length > 0 || saleCpf.length >= 11)) {
+        const sharedCandidates = [];
+        saleEmails.forEach(em => {
+            if (index.evoByEmail.has(em)) sharedCandidates.push(...index.evoByEmail.get(em));
+            if (index.usersByEmail.has(em)) sharedCandidates.push(...index.usersByEmail.get(em));
+        });
+        if (saleCpf.length >= 11) {
+            if (index.evoByCpf.has(saleCpf)) sharedCandidates.push(...index.evoByCpf.get(saleCpf));
+            if (index.usersByCpf.has(saleCpf)) sharedCandidates.push(...index.usersByCpf.get(saleCpf));
+        }
+
+        const compatibleShared = sharedCandidates.filter(cand => {
+            if (!saleNormName) return false;
+            return !cand.normName || !saleTokens.first || cand.firstToken === saleTokens.first;
+        });
+        resolvedBirthDate = pickBestCandidate(compatibleShared, saleEmails, saleCpf, saleUnitNorm, index);
+    }
+
+    // 5. Primeiro + último token no EVO (somente se não houver ambiguidade entre datas)
+    if (!resolvedBirthDate && saleTokens.tokens.length >= 2) {
+        const matches = index.evoList.filter(e =>
+            e.birthDate && e.firstToken === saleTokens.first && e.lastToken === saleTokens.last
+        );
+        if (matches.length > 0) {
+            const unitSpecific = saleUnitNorm ? matches.filter(m => unitMatches(saleUnitNorm, m.unitNorm)) : [];
+            const pool = unitSpecific.length > 0 ? unitSpecific : matches;
+            const uniqueDates = new Set(pool.map(m => formatBirthDatePtBr(m.birthDate)));
+            if (uniqueDates.size === 1) {
+                resolvedBirthDate = pool[0].birthDate;
+            }
+        }
+    }
+
+    const calculatedAge = resolvedBirthDate ? calculateAgeFromBirthDate(resolvedBirthDate, refDate) : null;
+    const birthDateFormatted = resolvedBirthDate ? formatBirthDatePtBr(resolvedBirthDate) : null;
+
+    if (existingAge !== null) {
+        return {
+            age: existingAge,
+            birthDateFormatted,
+            source: 'sale'
+        };
+    }
+
+    return {
+        age: calculatedAge,
+        birthDateFormatted,
+        source: calculatedAge !== null ? 'lookup' : null
+    };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     onAuthReady(user => {
         loadComponents(initializeHistory);
@@ -227,7 +622,7 @@ const closeExportModal = () => {
     if (exportModal) exportModal.classList.add('hidden');
 };
 
-const handleExport = (e) => {
+const handleExport = async (e) => {
     e.preventDefault();
     const searchInput = document.getElementById('search-input');
     const exportFilterStartDate = document.getElementById('export-start-date');
@@ -236,6 +631,7 @@ const handleExport = (e) => {
     const exportFilterProduct = document.getElementById('export-filter-product');
     const exportFilterStatus = document.getElementById('export-filter-status');
     const exportFilterFulfillment = document.getElementById('export-filter-fulfillment');
+    const confirmExportBtn = document.getElementById('confirm-export-btn');
     
     const selectedStartDate = exportFilterStartDate.value;
     const selectedEndDate = exportFilterEndDate.value;
@@ -293,60 +689,89 @@ const handleExport = (e) => {
         return;
     }
 
-    const methodMap = {
-        'credit_card': 'Cartão de Crédito',
-        'debit_card': 'Cartão de Débito',
-        'ticket': 'Boleto',
-        'bank_transfer': 'Pix/Transferência',
-        'account_money': 'Saldo Mercado Pago',
-        'pix': 'PIX',
-        'card': 'Cartão',
-        'cash': 'Dinheiro',
-        'manual_update': 'Manual (Admin)'
-    };
+    const needsAgeLookup = selectedColumns.includes('userAge') || selectedColumns.includes('userBirthDate');
+    const origBtnHtml = confirmExportBtn ? confirmExportBtn.innerHTML : '';
 
-    const worksheetData = filtered.map(sale => {
-        const allPossibleColumns = {
-            id: { header: 'ID da Venda', value: sale.id || 'N/A' },
-            date: { header: 'Data da Compra', value: sale.created ? new Date(sale.created.toDate()).toLocaleString('pt-BR') : 'N/A' },
-            productName: { header: 'Produto', value: sale.productName || 'N/A' },
-            userSize: { header: 'Tamanho', value: sale.userSize || 'N/A' },
-            sessionLabel: { header: 'Sessão', value: getSaleSessionLabel(sale) || 'N/A' },
-            seatId: { header: 'Assento / Cadeira', value: getSaleSeatLabel(sale) || 'N/A' },
-            userName: { header: 'Nome do Cliente', value: sale.userName || 'N/A' },
-            payerName: { header: 'Responsável/Pagador', value: sale.payerName || 'N/A' },
-            userEmail: { header: 'Email', value: sale.userEmail || 'N/A' },
-            userPhone: { header: 'Telefone', value: sale.userPhone || 'N/A' },
-            userCpf: { header: 'CPF', value: sale.userCpf || 'N/A' },
-            userAge: { header: 'Idade', value: sale.userAge || 'N/A' },
-            userUnit: { header: 'Unidade', value: sale.userUnit || 'N/A' },
-            userPrograma: { header: 'Programa', value: sale.userPrograma || 'N/A' },
-            userGraduacao: { header: 'Graduação', value: sale.userGraduacao || 'N/A' },
-            userProfessor: { header: 'Professor', value: sale.userProfessor || 'N/A' },
-            amountTotal: { header: 'Valor Unitário', value: (sale.amountTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) },
-            paymentStatus: { header: 'Status do Pagamento', value: sale.paymentStatus === 'paid' ? 'Pago' : 'Pendente' },
-            paymentMethod: { header: 'Método de Pagamento', value: methodMap[sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method)] || sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method) || 'N/A' },
-            cardLast4: { header: 'Cartão (Final)', value: (sale.paymentDetails && sale.paymentDetails.cardLast4) ? `**** **** **** ${sale.paymentDetails.cardLast4}` : 'N/A' },
-            cardBrand: { header: 'Bandeira', value: (sale.paymentDetails && (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId)) ? (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId).toUpperCase() : 'N/A' },
-            installments: { header: 'Parcelas', value: (sale.paymentDetails && sale.paymentDetails.installments) ? `${sale.paymentDetails.installments}x` : 'N/A' },
-            fulfillmentStatus: { header: 'Status de Entrega', value: getFulfillmentStatusLabel(sale.fulfillmentStatus) }
+    if (confirmExportBtn && needsAgeLookup) {
+        confirmExportBtn.disabled = true;
+        confirmExportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Buscando idades dos alunos...</span>';
+    }
+
+    try {
+        let ageIndex = null;
+        if (needsAgeLookup) {
+            try {
+                ageIndex = await getStudentAgeLookupIndex();
+            } catch (lookupErr) {
+                console.warn('[Sales Export] Não foi possível consultar idades no cadastro:', lookupErr);
+            }
+        }
+
+        const methodMap = {
+            'credit_card': 'Cartão de Crédito',
+            'debit_card': 'Cartão de Débito',
+            'ticket': 'Boleto',
+            'bank_transfer': 'Pix/Transferência',
+            'account_money': 'Saldo Mercado Pago',
+            'pix': 'PIX',
+            'card': 'Cartão',
+            'cash': 'Dinheiro',
+            'manual_update': 'Manual (Admin)'
         };
 
-        const rowData = {};
-        selectedColumns.forEach(colKey => {
-            if (allPossibleColumns[colKey]) {
-                rowData[allPossibleColumns[colKey].header] = allPossibleColumns[colKey].value;
-            }
+        const worksheetData = filtered.map(sale => {
+            const ageInfo = needsAgeLookup ? resolveSaleAgeInfo(sale, ageIndex) : null;
+            const resolvedAge = ageInfo && ageInfo.age !== null && ageInfo.age !== undefined ? ageInfo.age : 'N/A';
+            const resolvedBirthDate = ageInfo && ageInfo.birthDateFormatted ? ageInfo.birthDateFormatted : 'N/A';
+
+            const allPossibleColumns = {
+                id: { header: 'ID da Venda', value: sale.id || 'N/A' },
+                date: { header: 'Data da Compra', value: sale.created ? new Date(sale.created.toDate()).toLocaleString('pt-BR') : 'N/A' },
+                productName: { header: 'Produto', value: sale.productName || 'N/A' },
+                userSize: { header: 'Tamanho', value: sale.userSize || 'N/A' },
+                sessionLabel: { header: 'Sessão', value: getSaleSessionLabel(sale) || 'N/A' },
+                seatId: { header: 'Assento / Cadeira', value: getSaleSeatLabel(sale) || 'N/A' },
+                userName: { header: 'Nome do Cliente', value: sale.userName || 'N/A' },
+                payerName: { header: 'Responsável/Pagador', value: sale.payerName || 'N/A' },
+                userEmail: { header: 'Email', value: sale.userEmail || 'N/A' },
+                userPhone: { header: 'Telefone', value: sale.userPhone || 'N/A' },
+                userCpf: { header: 'CPF', value: sale.userCpf || 'N/A' },
+                userAge: { header: 'Idade', value: resolvedAge },
+                userBirthDate: { header: 'Data de Nascimento', value: resolvedBirthDate },
+                userUnit: { header: 'Unidade', value: sale.userUnit || 'N/A' },
+                userPrograma: { header: 'Programa', value: sale.userPrograma || 'N/A' },
+                userGraduacao: { header: 'Graduação', value: sale.userGraduacao || 'N/A' },
+                userProfessor: { header: 'Professor', value: sale.userProfessor || 'N/A' },
+                amountTotal: { header: 'Valor Unitário', value: (sale.amountTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) },
+                paymentStatus: { header: 'Status do Pagamento', value: sale.paymentStatus === 'paid' ? 'Pago' : 'Pendente' },
+                paymentMethod: { header: 'Método de Pagamento', value: methodMap[sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method)] || sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method) || 'N/A' },
+                cardLast4: { header: 'Cartão (Final)', value: (sale.paymentDetails && sale.paymentDetails.cardLast4) ? `**** **** **** ${sale.paymentDetails.cardLast4}` : 'N/A' },
+                cardBrand: { header: 'Bandeira', value: (sale.paymentDetails && (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId)) ? (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId).toUpperCase() : 'N/A' },
+                installments: { header: 'Parcelas', value: (sale.paymentDetails && sale.paymentDetails.installments) ? `${sale.paymentDetails.installments}x` : 'N/A' },
+                fulfillmentStatus: { header: 'Status de Entrega', value: getFulfillmentStatusLabel(sale.fulfillmentStatus) }
+            };
+
+            const rowData = {};
+            selectedColumns.forEach(colKey => {
+                if (allPossibleColumns[colKey]) {
+                    rowData[allPossibleColumns[colKey].header] = allPossibleColumns[colKey].value;
+                }
+            });
+            return rowData;
         });
-        return rowData;
-    });
 
-    const worksheet = XLSX.utils.json_to_sheet(worksheetData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Vendas');
-    XLSX.writeFile(workbook, 'RelatorioDeVendas.xlsx');
+        const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Vendas');
+        XLSX.writeFile(workbook, 'RelatorioDeVendas.xlsx');
 
-    closeExportModal();
+        closeExportModal();
+    } finally {
+        if (confirmExportBtn) {
+            confirmExportBtn.disabled = false;
+            if (origBtnHtml) confirmExportBtn.innerHTML = origBtnHtml;
+        }
+    }
 };
 
 const closeDetailsModal = () => {
@@ -372,6 +797,21 @@ const openSaleDetailsModal = async (saleIds) => {
     }
 
     const sale = { id: saleDoc.id, ...saleDoc.data() };
+
+    let resolvedAgeInfo = null;
+    if (!sale.userAge) {
+        try {
+            const ageIndex = await getStudentAgeLookupIndex();
+            resolvedAgeInfo = resolveSaleAgeInfo(sale, ageIndex);
+        } catch (err) {
+            console.warn('[Sales Details] Falha ao buscar idade no cadastro:', err);
+        }
+    }
+    const ageDisplayHtml = sale.userAge
+        ? `<p><span class="text-gray-500 dark:text-gray-400">Idade:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userAge}</span></p>`
+        : (resolvedAgeInfo && resolvedAgeInfo.age !== null
+            ? `<p><span class="text-gray-500 dark:text-gray-400">Idade:</span> <span class="text-gray-900 dark:text-white font-medium">${resolvedAgeInfo.age} anos (cadastro)</span>${resolvedAgeInfo.birthDateFormatted ? ` <span class="text-xs text-gray-400">— Nasc.: ${resolvedAgeInfo.birthDateFormatted}</span>` : ''}</p>`
+            : '');
     
     let allGroupSales = [sale];
     if (sale.checkoutSessionId) {
@@ -410,7 +850,7 @@ const openSaleDetailsModal = async (saleIds) => {
                         <p><span class="text-gray-500 dark:text-gray-400">Email:</span> <span class="text-gray-900 dark:text-white break-all">${sale.userEmail || 'N/A'}</span></p>
                         <p><span class="text-gray-500 dark:text-gray-400">Telefone:</span> <span class="text-gray-900 dark:text-white">${sale.userPhone || 'N/A'}</span></p>
                         <p><span class="text-gray-500 dark:text-gray-400">CPF:</span> <span class="text-gray-900 dark:text-white">${sale.userCpf || 'N/A'}</span></p>
-                        ${sale.userAge ? `<p><span class="text-gray-500 dark:text-gray-400">Idade:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userAge}</span></p>` : ''}
+                        ${ageDisplayHtml}
                         <p><span class="text-gray-500 dark:text-gray-400">Unidade:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userUnit || 'N/A'}</span></p>
                         <p><span class="text-gray-500 dark:text-gray-400">Programa:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userPrograma || 'N/A'}</span></p>
                         <p><span class="text-gray-500 dark:text-gray-400">Graduação:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userGraduacao || 'N/A'}</span></p>

@@ -184,7 +184,7 @@
             </div>
         </div>
     </main>
-    <script type="module" src="sales-history.js"></script>
+    <script type="module" src="sales-history.js?v=2.0"></script>
 
     <!-- Export Modal -->
     <div id="export-modal" class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
@@ -304,6 +304,10 @@
                             Idade
                         </label>
                         <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-blue-600 dark:hover:text-white transition-colors">
+                            <input type="checkbox" data-column="userBirthDate" checked class="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-blue-600 focus:ring-blue-500">
+                            Data de Nascimento
+                        </label>
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-blue-600 dark:hover:text-white transition-colors">
                             <input type="checkbox" data-column="userUnit" checked class="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-blue-600 focus:ring-blue-500">
                             Unidade
                         </label>
@@ -354,7 +358,7 @@
                     <button type="button" id="cancel-export-btn" class="flex-1 px-4 py-3 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl font-bold">
                         Cancelar
                     </button>
-                    <button type="submit" class="flex-[2] bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
+                    <button type="submit" id="confirm-export-btn" class="flex-[2] bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
                         <i class="fas fa-file-excel text-lg"></i>
                         <span>Gerar Arquivo Excel</span>
                     </button>
