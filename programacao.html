@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Programação Final de Ano 2026 &amp; Janeiro 2027 — Kihap</title>
-    <meta name="description" content="Programação oficial de Final de Ano 2026 e Janeiro 2027 nas unidades Kihap. Em breve mais informações sobre recesso, treinos especiais e retomada das turmas.">
-    <meta name="theme-color" content="#0B0A08">
+    <meta name="description" content="Programação oficial de Final de Ano 2026 e Janeiro 2027 nas unidades Kihap. Em breve mais informações sobre horários e retorno das turmas.">
+    <meta name="theme-color" content="#F8F7F4">
 
     <link rel="canonical" href="https://kihap.com.br/programacao">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
@@ -15,7 +15,7 @@
     <meta property="og:locale" content="pt_BR">
     <meta property="og:site_name" content="Kihap">
     <meta property="og:title" content="Programação Final de Ano 2026 &amp; Janeiro 2027 — Kihap">
-    <meta property="og:description" content="Em breve mais informações sobre a programação de final de ano 2026 e janeiro de 2027 em todas as unidades Kihap.">
+    <meta property="og:description" content="Em breve divulgaremos os horários especiais de encerramento de 2026 e janeiro de 2027 de cada unidade Kihap.">
     <meta property="og:url" content="https://kihap.com.br/programacao">
     <meta property="og:image" content="https://kihap.com.br/assets/favicon.jpg">
 
@@ -37,29 +37,29 @@
         }
 
         :root {
-            color-scheme: dark;
+            color-scheme: light;
             scrollbar-gutter: stable;
 
-            --bg-canvas: #0B0A08;
-            --bg-surface: #14120F;
-            --bg-panel: color-mix(in oklab, var(--bg-canvas) 88%, var(--ink-primary) 12%);
-            --bg-card-hover: color-mix(in oklab, var(--bg-surface) 92%, var(--brand-amber) 8%);
+            --bg-canvas: #F8F7F4;
+            --bg-surface: #FFFFFF;
+            --bg-tint: color-mix(in oklab, var(--bg-canvas) 88%, var(--brand-amber) 12%);
             --bg-footer: #000000;
             --bg-footer-bar: #18181B;
 
             --brand-gold: #FACC15;
             --brand-amber: #FF9800;
-            --brand-amber-bright: #FFB300;
-            --brand-amber-hover: color-mix(in oklab, var(--brand-amber-bright) 86%, var(--ink-primary) 14%);
-            --brand-amber-tint: color-mix(in oklab, var(--bg-canvas) 88%, var(--brand-amber) 12%);
+            --brand-amber-bright: #FFA726;
+            --brand-amber-hover: color-mix(in oklab, var(--brand-amber) 86%, var(--ink-primary) 14%);
+            --brand-accent-display: #C26200;
+            --brand-accent-text: #B45309;
 
-            --ink-primary: #F8F7F4;
-            --ink-secondary: #D4D0C8;
+            --ink-primary: #111111;
+            --ink-secondary: #4A453E;
+            --ink-on-dark: #F8F7F4;
             --ink-footer: #9CA3AF;
-            --ink-on-amber: #111111;
 
-            --border-strong: #757066;
-            --border-solid: #68635A;
+            --border-ui: #8C857A;
+            --border-footer: #757066;
 
             --font-display: 'Neue Machina', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -100,11 +100,10 @@
         }
 
         :focus-visible {
-            outline: 3px solid var(--brand-gold);
+            outline: 3px solid var(--brand-amber);
             outline-offset: 3px;
         }
 
-        /* Skip link */
         .skip-link {
             position: absolute;
             inset-block-start: -100%;
@@ -112,9 +111,10 @@
             z-index: 100;
             padding-block: 0.75rem;
             padding-inline: 1.25rem;
-            background-color: var(--brand-amber-bright);
-            color: var(--ink-on-amber);
+            background-color: var(--brand-amber);
+            color: var(--ink-primary);
             border: 2px solid var(--ink-primary);
+            border-radius: 0.5rem;
             font-family: var(--font-display);
             font-weight: 900;
             font-size: 0.875rem;
@@ -128,171 +128,8 @@
         }
 
         .container {
-            inline-size: min(100% - 2rem, 78rem);
+            inline-size: min(100% - 2.5rem, 72rem);
             margin-inline: auto;
-        }
-
-        /* Header inspirado na Home com linhas sólidas */
-        .site-header {
-            background-color: var(--bg-canvas);
-            border-block-start: 4px solid var(--brand-amber);
-            border-block-end: 2px solid var(--border-strong);
-        }
-
-        .header-inner {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding-block: 1.125rem;
-        }
-
-        .brand-lockup {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.875rem;
-        }
-
-        .brand-link {
-            display: inline-flex;
-            align-items: center;
-            text-decoration: none;
-            padding-block: 0.25rem;
-        }
-
-        .site-logo {
-            inline-size: auto;
-            block-size: 1.625rem;
-            flex-shrink: 0;
-        }
-
-        .brand-divider {
-            inline-size: 2px;
-            block-size: 1.5rem;
-            background-color: var(--brand-gold);
-            flex-shrink: 0;
-        }
-
-        .brand-tag {
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            line-height: 1.2;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--brand-gold);
-        }
-
-        .top-nav {
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            align-items: center;
-            gap: 0.375rem;
-            padding: 0.3125rem;
-            background-color: var(--bg-surface);
-            border: 2px solid var(--border-strong);
-            border-radius: 0.25rem;
-        }
-
-        .nav-link {
-            display: inline-flex;
-            align-items: center;
-            padding-block: 0.4375rem;
-            padding-inline: 0.875rem;
-            border: 1px solid transparent;
-            border-radius: 0.1875rem;
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            line-height: 1.2;
-            letter-spacing: 0.06em;
-            text-decoration: none;
-            color: var(--ink-primary);
-            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .nav-link:hover {
-            color: var(--brand-gold);
-            border-color: var(--border-solid);
-        }
-
-        .nav-link--accent {
-            background-color: var(--brand-amber-tint);
-            border-color: var(--brand-amber);
-            color: var(--brand-gold);
-        }
-
-        .nav-link--accent:hover {
-            background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
-            border-color: var(--brand-amber-bright);
-            color: var(--ink-on-amber);
-        }
-
-        /* Main */
-        main {
-            flex: 1 0 auto;
-        }
-
-        /* Hero Section inspirado na Home + linhas sólidas */
-        .hero-section {
-            position: relative;
-            background-color: var(--bg-canvas);
-            background-image:
-                linear-gradient(to top, rgba(11, 10, 8, 0.96) 0%, rgba(11, 10, 8, 0.72) 52%, rgba(11, 10, 8, 0.42) 100%),
-                linear-gradient(to right, rgba(11, 10, 8, 0.92) 0%, rgba(11, 10, 8, 0.56) 58%, rgba(11, 10, 8, 0.28) 100%),
-                url('/imgs/novofundoheroback.png');
-            background-size: cover;
-            background-position: center 22%;
-            background-repeat: no-repeat;
-            border-block-end: 2px solid var(--border-strong);
-            padding-block: clamp(2.5rem, 1.5rem + 4vw, 5.25rem);
-        }
-
-        .hero-shell {
-            container-type: inline-size;
-        }
-
-        .hero-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
-            align-items: end;
-        }
-
-        .hero-main {
-            display: flex;
-            flex-direction: column;
-            gap: 1.375rem;
-            padding-inline-start: clamp(1rem, 0.65rem + 1.2vw, 1.75rem);
-            border-inline-start: 4px solid var(--brand-amber);
-        }
-
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.625rem;
-            align-self: flex-start;
-            padding-block: 0.4375rem;
-            padding-inline: 0.875rem;
-            background-color: var(--brand-amber-tint);
-            border: 2px solid var(--brand-amber);
-            border-radius: 0.25rem;
-            color: var(--brand-gold);
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            line-height: 1.25;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-        }
-
-        .status-icon {
-            inline-size: 1rem;
-            block-size: 1rem;
-            flex-shrink: 0;
         }
 
         h1,
@@ -306,22 +143,101 @@
             text-wrap: balance;
         }
 
-        .hero-title {
-            font-size: clamp(2.25rem, 1.35rem + 3.6vw, 4.75rem);
-            line-height: 1.02;
-            letter-spacing: -0.02em;
-            text-transform: uppercase;
-            color: var(--ink-primary);
-        }
-
-        .accent-text {
-            color: var(--brand-gold);
-        }
-
         p {
             margin: 0;
             overflow-wrap: break-word;
             text-wrap: pretty;
+        }
+
+        main {
+            flex: 1 0 auto;
+        }
+
+        /* Hero inspirado na abertura da Home */
+        .hero-banner {
+            position: relative;
+            min-block-size: clamp(32rem, 74dvb, 44rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-color: var(--ink-primary);
+            background-image:
+                linear-gradient(to top, rgba(17, 17, 17, 0.94) 0%, rgba(17, 17, 17, 0.56) 54%, rgba(17, 17, 17, 0.24) 100%),
+                linear-gradient(to right, rgba(17, 17, 17, 0.86) 0%, rgba(17, 17, 17, 0.36) 58%, transparent 100%),
+                url('/imgs/novofundoheroback.png');
+            background-size: cover;
+            background-position: 62% 18%;
+            background-repeat: no-repeat;
+            color: var(--ink-on-dark);
+            padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(3rem, 2rem + 4vw, 5rem);
+        }
+
+        @media (min-width: 56rem) {
+            .hero-banner {
+                background-position: center 22%;
+            }
+        }
+
+        .brand-link {
+            display: inline-flex;
+            align-items: center;
+            padding-block: 0.25rem;
+            text-decoration: none;
+        }
+
+        .hero-logo {
+            inline-size: auto;
+            block-size: 1.75rem;
+            flex-shrink: 0;
+        }
+
+        .hero-shell {
+            container-type: inline-size;
+            padding-block-start: clamp(3rem, 2rem + 4vw, 5.5rem);
+        }
+
+        .hero-content {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.25rem;
+            max-inline-size: 46rem;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding-block: 0.375rem;
+            padding-inline: 0.875rem;
+            background-color: rgba(17, 17, 17, 0.72);
+            border: 1.5px solid var(--brand-gold);
+            border-radius: 9999px;
+            color: var(--brand-gold);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.8125rem;
+            line-height: 1.2;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .pill-icon {
+            inline-size: 0.9375rem;
+            block-size: 0.9375rem;
+            flex-shrink: 0;
+        }
+
+        .hero-title {
+            font-size: clamp(1.875rem, 1.05rem + 3.7vw, 4.5rem);
+            line-height: 1.02;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            color: var(--ink-on-dark);
+        }
+
+        .hero-highlight {
+            color: var(--brand-gold);
         }
 
         .hero-lead {
@@ -329,32 +245,27 @@
             font-weight: 400;
             font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
             line-height: 1.55;
-            color: var(--ink-secondary);
-            max-inline-size: 54ch;
+            color: rgba(248, 247, 244, 0.9);
+            max-inline-size: 50ch;
         }
 
-        .hero-lead strong {
-            color: var(--ink-primary);
+        .hero-actions {
+            inline-size: 100%;
+            padding-block-start: 0.375rem;
         }
 
-        .btn-row {
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            gap: 0.875rem;
-            padding-block-start: 0.25rem;
-        }
-
+        /* Botões padrão Home */
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.625rem;
-            min-block-size: 3.125rem;
-            padding-block: 0.8125rem;
-            padding-inline: 1.5rem;
-            border: 2px solid var(--border-strong);
-            border-radius: 0.375rem;
+            inline-size: 100%;
+            min-block-size: 3.25rem;
+            padding-block: 0.875rem;
+            padding-inline: 1.75rem;
+            border: 1.5px solid transparent;
+            border-radius: 1rem;
             font-family: var(--font-display);
             font-weight: 900;
             font-size: 0.875rem;
@@ -362,7 +273,7 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
             text-decoration: none;
-            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
         }
 
         .btn:hover {
@@ -370,272 +281,107 @@
         }
 
         .btn-icon {
-            inline-size: 1.125rem;
-            block-size: 1.125rem;
+            inline-size: 1.0625rem;
+            block-size: 1.0625rem;
             flex-shrink: 0;
         }
 
         .btn--primary {
             background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
-            border-color: var(--brand-amber-bright);
-            color: var(--ink-on-amber);
+            border-color: var(--brand-amber);
+            color: var(--ink-primary);
+            box-shadow: 0 4px 16px rgba(255, 152, 0, 0.28);
         }
 
         .btn--primary:hover {
             background: var(--brand-amber-hover);
-            border-color: var(--brand-gold);
-            color: var(--ink-on-amber);
+            border-color: var(--brand-amber-hover);
+            box-shadow: 0 8px 24px rgba(255, 152, 0, 0.36);
         }
 
-        .btn--secondary {
-            background-color: rgba(11, 10, 8, 0.86);
-            border-color: var(--border-strong);
+        .btn--outline {
+            background-color: var(--bg-surface);
+            border-color: var(--border-ui);
             color: var(--ink-primary);
         }
 
-        .btn--secondary:hover {
-            border-color: var(--brand-gold);
-            color: var(--brand-gold);
+        .btn--outline:hover {
+            border-color: var(--brand-amber);
+            background-color: var(--bg-tint);
         }
 
-        /* Barra de marcos inspirada nos stats da Home */
-        .hero-stats {
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            align-items: stretch;
-            gap: 1.25rem 2rem;
-            padding-block-start: 1.25rem;
-            margin-block-start: 0.25rem;
-            border-block-start: 1px solid var(--border-solid);
-        }
-
-        .hero-stat {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-            padding-inline-end: 1.75rem;
-            border-inline-end: 1px solid var(--border-solid);
-        }
-
-        .hero-stat:last-child {
-            padding-inline-end: 0;
-            border-inline-end: 0;
-        }
-
-        .hero-stat__value {
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: clamp(1.375rem, 1.2rem + 0.65vw, 1.875rem);
-            line-height: 1.1;
-            color: var(--brand-gold);
-            text-transform: uppercase;
-        }
-
-        .hero-stat__label {
-            font-family: var(--font-body);
-            font-size: 0.75rem;
-            line-height: 1.3;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--ink-secondary);
-        }
-
-        /* Painel lateral de status */
-        .hero-aside {
-            background-color: rgba(20, 18, 15, 0.94);
-            border: 2px solid var(--border-strong);
-            border-radius: 0.375rem;
-            overflow: clip;
-        }
-
-        .hero-aside__header {
-            display: flex;
-            align-items: center;
-            gap: 0.625rem;
-            padding-block: 0.9375rem;
-            padding-inline: 1.25rem;
-            background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
-            color: var(--ink-on-amber);
-            border-block-end: 2px solid var(--border-strong);
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            line-height: 1.25;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-
-        .status-list {
-            margin: 0;
-            padding: 0;
-            display: grid;
-        }
-
-        .status-item {
-            padding-block: 0.9375rem;
-            padding-inline: 1.25rem;
-            border-block-end: 1px solid var(--border-solid);
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-        }
-
-        .status-item:last-child {
-            border-block-end: 0;
-        }
-
-        .status-item dt {
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.75rem;
-            line-height: 1.25;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--brand-gold);
-        }
-
-        .status-item dd {
-            margin: 0;
-            font-size: 0.9375rem;
-            line-height: 1.45;
-            color: var(--ink-primary);
-            overflow-wrap: break-word;
-        }
-
-        @container (min-inline-size: 56rem) {
-            .hero-grid {
-                grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 0.95fr);
-                gap: 2.5rem;
+        @container (min-inline-size: 32rem) {
+            .hero-actions .btn {
+                inline-size: auto;
             }
         }
 
-        /* Faixa divisória arquitetônica */
-        .rule-strip {
-            background-color: var(--bg-surface);
-            border-block-end: 2px solid var(--border-strong);
-            padding-block: 0.9375rem;
+        /* Seção Unidades — Modo Claro Kihap (#F8F7F4) */
+        .units-section {
+            background-color: var(--bg-canvas);
+            padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem);
         }
 
-        .rule-strip__list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem 1.75rem;
-        }
-
-        .rule-strip__item {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.625rem;
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            line-height: 1.25;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--ink-primary);
-        }
-
-        .rule-square {
-            inline-size: 0.5625rem;
-            block-size: 0.5625rem;
-            background-color: var(--brand-gold);
-            flex-shrink: 0;
-        }
-
-        /* Seções de conteúdo */
-        .content-section {
-            padding-block: clamp(2.75rem, 1.75rem + 2.5vw, 4.5rem);
-        }
-
-        .content-section--bordered {
-            border-block-start: 2px solid var(--border-solid);
+        .units-shell {
+            container-type: inline-size;
         }
 
         .section-head {
+            text-align: center;
+            max-inline-size: 42rem;
+            margin-inline: auto;
+            margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.25rem);
             display: flex;
             flex-direction: column;
-            gap: 0.875rem;
-            padding-block-end: 1.5rem;
-            margin-block-end: 2rem;
-            border-block-end: 2px solid var(--border-strong);
-        }
-
-        .section-head__top {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.875rem;
-        }
-
-        .index-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding-block: 0.375rem;
-            padding-inline: 0.6875rem;
-            background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
-            color: var(--ink-on-amber);
-            border-radius: 0.25rem;
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.875rem;
-            line-height: 1.1;
-            letter-spacing: 0.08em;
+            gap: 0.75rem;
         }
 
         .section-title {
-            font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.35rem);
-            line-height: 1.18;
+            font-size: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+            line-height: 1.15;
             text-transform: uppercase;
             color: var(--ink-primary);
+        }
+
+        .accent-display {
+            color: var(--brand-accent-display);
         }
 
         .section-subtitle {
             font-size: 1rem;
-            line-height: 1.55;
+            line-height: 1.6;
             color: var(--ink-secondary);
-            max-inline-size: 60ch;
-        }
-
-        /* Seção 01 — Programação por Unidade (com fotos da Home + chips + subgrid) */
-        .units-shell {
-            container-type: inline-size;
+            max-inline-size: 54ch;
+            margin-inline: auto;
         }
 
         .units-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 1.5rem;
+            gap: 1.75rem;
         }
 
-        .unit-region-card {
+        .unit-card {
             display: grid;
             grid-template-rows: auto 1fr auto;
             background-color: var(--bg-surface);
-            border: 2px solid var(--border-strong);
-            border-block-start: 4px solid var(--brand-amber);
-            border-radius: 0.375rem;
+            border: 1.5px solid var(--border-ui);
+            border-radius: 1.25rem;
             overflow: clip;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            box-shadow: 0 2px 8px rgba(17, 17, 17, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
 
-        .unit-region-card:hover {
-            border-color: var(--brand-gold);
-            background-color: var(--bg-card-hover);
+        .unit-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--brand-amber);
+            box-shadow: 0 14px 28px -6px rgba(255, 152, 0, 0.16), 0 6px 12px -3px rgba(17, 17, 17, 0.06);
         }
 
-        .unit-banner {
+        .unit-media {
             position: relative;
             aspect-ratio: 16 / 9;
-            background-color: var(--bg-canvas);
-            border-block-end: 2px solid var(--border-strong);
+            background-color: var(--ink-primary);
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
@@ -644,7 +390,7 @@
             overflow: clip;
         }
 
-        .unit-banner__img {
+        .unit-media__img {
             position: absolute;
             inset: 0;
             inline-size: 100%;
@@ -653,132 +399,70 @@
             object-position: center;
         }
 
-        .unit-banner__scrim {
+        .unit-media__scrim {
             position: absolute;
             inset: 0;
             background: linear-gradient(
                 to top,
-                rgba(11, 10, 8, 0.94) 0%,
-                rgba(11, 10, 8, 0.56) 55%,
-                rgba(11, 10, 8, 0.22) 100%
+                rgba(17, 17, 17, 0.92) 0%,
+                rgba(17, 17, 17, 0.45) 55%,
+                rgba(17, 17, 17, 0.12) 100%
             );
         }
 
-        .unit-banner__content {
+        .unit-media__caption {
             position: relative;
             z-index: 1;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.5rem;
+            gap: 0.375rem;
         }
 
-        .unit-state-badge {
-            padding-block: 0.25rem;
-            padding-inline: 0.5625rem;
-            background-color: var(--brand-amber-tint);
-            border: 1px solid var(--brand-amber);
-            border-radius: 0.1875rem;
-            color: var(--brand-gold);
+        .unit-state {
             font-family: var(--font-display);
             font-weight: 900;
             font-size: 0.75rem;
-            line-height: 1.15;
+            line-height: 1.2;
             letter-spacing: 0.1em;
             text-transform: uppercase;
+            color: var(--brand-gold);
         }
 
-        .card-title {
-            font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
-            line-height: 1.2;
+        .unit-city {
+            font-size: clamp(1.375rem, 1.25rem + 0.45vw, 1.625rem);
+            line-height: 1.15;
             text-transform: uppercase;
-            color: var(--ink-primary);
+            color: var(--ink-on-dark);
         }
 
         .unit-body {
             padding-block: 1.375rem;
             padding-inline: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
         }
 
-        .unit-chips-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            gap: 0.5rem;
-            align-items: flex-start;
-        }
-
-        .unit-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4375rem;
-            padding-block: 0.4375rem;
-            padding-inline: 0.75rem;
-            background-color: var(--bg-canvas);
-            border: 1px solid var(--border-solid);
-            border-radius: 0.25rem;
-            font-size: 0.875rem;
-            font-weight: 600;
-            line-height: 1.3;
-            color: var(--ink-primary);
-        }
-
-        .unit-chip__dot {
-            inline-size: 0.4375rem;
-            block-size: 0.4375rem;
-            background-color: var(--brand-gold);
-            flex-shrink: 0;
-        }
-
-        .unit-note {
-            font-size: 0.875rem;
-            line-height: 1.5;
+        .unit-copy {
+            font-size: 0.9375rem;
+            line-height: 1.6;
             color: var(--ink-secondary);
+            max-inline-size: 46ch;
         }
 
-        .unit-note strong {
-            color: var(--ink-primary);
-        }
-
-        .unit-region-card__foot {
+        .unit-foot {
             padding-block: 0.9375rem;
             padding-inline: 1.5rem;
-            background-color: var(--bg-canvas);
-            border-block-start: 2px solid var(--border-strong);
+            background-color: var(--bg-tint);
+            border-block-start: 1px solid var(--border-ui);
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem 1rem;
-        }
-
-        .unit-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4375rem;
-            color: var(--brand-gold);
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.75rem;
-            line-height: 1.2;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        .unit-count {
+            gap: 0.5rem;
             font-family: var(--font-display);
             font-weight: 900;
             font-size: 0.75rem;
             line-height: 1.25;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--ink-secondary);
+            color: var(--brand-accent-text);
         }
 
         @container (min-inline-size: 56rem) {
@@ -786,7 +470,7 @@
                 grid-template-columns: repeat(3, minmax(0, 1fr));
             }
 
-            .unit-region-card {
+            .unit-card {
                 grid-row: span 3;
                 grid-template-rows: auto 1fr auto;
                 grid-template-rows: subgrid;
@@ -794,55 +478,40 @@
             }
         }
 
-        /* Seção 02 — Canais Oficiais */
+        /* Seção Aviso — Fundo Branco Limpo (#FFFFFF) */
+        .cta-section {
+            background-color: var(--bg-surface);
+            border-block-start: 1px solid var(--border-ui);
+            padding-block: clamp(3.25rem, 2.25rem + 3.5vw, 5.25rem);
+        }
+
         .cta-shell {
             container-type: inline-size;
         }
 
-        .cta-box {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1.75rem;
-            padding-block: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
-            padding-inline: clamp(1.25rem, 1rem + 2vw, 2.75rem);
-            background-color: var(--bg-surface);
-            border: 2px solid var(--border-strong);
-            border-inline-start: 6px solid var(--brand-amber);
-            border-radius: 0.375rem;
-        }
-
-        .cta-copy {
+        .cta-inner {
+            text-align: center;
+            max-inline-size: 42rem;
+            margin-inline: auto;
             display: flex;
             flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .cta-eyebrow {
-            font-family: var(--font-display);
-            font-weight: 900;
-            font-size: 0.75rem;
-            line-height: 1.25;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--brand-gold);
+            align-items: center;
+            gap: 1.25rem;
         }
 
         .cta-actions {
+            inline-size: 100%;
             display: flex;
             flex-wrap: wrap;
             flex-wrap: balance;
-            align-items: center;
-            gap: 0.75rem;
+            justify-content: center;
+            gap: 0.875rem;
+            padding-block-start: 0.5rem;
         }
 
-        @container (min-inline-size: 54rem) {
-            .cta-box {
-                grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-                align-items: center;
-            }
-
-            .cta-actions {
-                justify-content: flex-end;
+        @container (min-inline-size: 32rem) {
+            .cta-actions .btn {
+                inline-size: auto;
             }
         }
 
@@ -850,7 +519,6 @@
         .site-footer {
             background-color: var(--bg-footer);
             color: var(--ink-footer);
-            border-block-start: 2px solid var(--border-strong);
         }
 
         .footer-shell {
@@ -878,7 +546,7 @@
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: var(--ink-primary);
+            color: var(--ink-on-dark);
         }
 
         .footer-mission {
@@ -895,7 +563,7 @@
             line-height: 1.3;
             font-weight: 900;
             text-transform: uppercase;
-            color: var(--ink-primary);
+            color: var(--ink-on-dark);
             margin-block-end: 0.5rem;
         }
 
@@ -903,12 +571,13 @@
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.5rem;
+            gap: 0.375rem;
         }
 
         .footer-nav-link {
             font-size: 0.9375rem;
             line-height: 1.4;
+            padding-block: 0.25rem;
             color: var(--ink-footer);
             text-decoration: none;
             transition: color 0.15s ease;
@@ -916,6 +585,11 @@
 
         .footer-nav-link:hover {
             color: var(--brand-gold);
+        }
+
+        .footer-col--bordered {
+            border-block-start: 1px solid var(--border-footer);
+            padding-block-start: 1.5rem;
         }
 
         .footer-social-list {
@@ -933,7 +607,7 @@
             min-block-size: 2.375rem;
             padding: 0.5rem;
             border-radius: 9999px;
-            border: 1px solid var(--border-strong);
+            border: 1px solid var(--border-footer);
             color: var(--ink-footer);
             text-decoration: none;
             transition: border-color 0.2s ease, color 0.2s ease;
@@ -978,14 +652,16 @@
             }
 
             .footer-col--bordered {
-                border-inline-start: 1px solid var(--border-solid);
+                border-block-start: 0;
+                padding-block-start: 0;
+                border-inline-start: 1px solid var(--border-footer);
                 padding-inline-start: 2rem;
             }
         }
 
         .footer-bottom {
             background-color: var(--bg-footer-bar);
-            border-block-start: 1px solid var(--border-solid);
+            border-block-start: 1px solid var(--border-footer);
             padding-block: 1rem;
             padding-inline: 1rem;
             text-align: center;
@@ -1022,59 +698,45 @@
             :root {
                 --bg-canvas: Canvas;
                 --bg-surface: Canvas;
-                --bg-panel: Canvas;
-                --bg-card-hover: Canvas;
+                --bg-tint: Canvas;
                 --bg-footer: Canvas;
                 --bg-footer-bar: Canvas;
-                --brand-gold: LinkText;
+                --brand-gold: Highlight;
                 --brand-amber: Highlight;
                 --brand-amber-bright: Highlight;
                 --brand-amber-hover: Highlight;
-                --brand-amber-tint: Canvas;
+                --brand-accent-display: Highlight;
+                --brand-accent-text: CanvasText;
                 --ink-primary: CanvasText;
                 --ink-secondary: CanvasText;
+                --ink-on-dark: CanvasText;
                 --ink-footer: CanvasText;
-                --ink-on-amber: HighlightText;
-                --border-strong: CanvasText;
-                --border-solid: CanvasText;
+                --border-ui: CanvasText;
+                --border-footer: CanvasText;
             }
 
-            .hero-section {
+            .hero-banner {
                 background-image: none;
+                border-block-end: 2px solid CanvasText;
             }
 
-            .site-header,
-            .top-nav,
-            .hero-section,
-            .hero-aside,
-            .rule-strip,
-            .unit-region-card,
-            .unit-banner,
-            .unit-chip,
-            .cta-box,
+            .unit-card,
+            .unit-foot,
+            .cta-section,
+            .hero-pill,
+            .btn,
             .site-footer,
             .footer-bottom,
-            .footer-social-btn,
-            .status-pill,
-            .btn {
+            .footer-social-btn {
                 border-color: CanvasText;
             }
 
-            .btn--primary,
-            .hero-aside__header,
-            .index-badge {
+            .btn--primary {
                 forced-color-adjust: none;
                 background: Highlight;
                 background-color: Highlight;
                 color: HighlightText;
                 border-color: Highlight;
-            }
-
-            .rule-square,
-            .brand-divider,
-            .unit-chip__dot {
-                forced-color-adjust: none;
-                background-color: Highlight;
             }
 
             :focus-visible {
@@ -1088,260 +750,150 @@
 <body>
     <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <header class="site-header">
-        <div class="container header-inner">
-            <div class="brand-lockup">
-                <a href="/" class="brand-link" aria-label="Kihap — Página inicial">
-                    <img src="/imgs/logo.png" alt="Kihap" width="120" height="28" class="site-logo">
-                </a>
-                <span class="brand-divider" aria-hidden="true"></span>
-                <span class="brand-tag">Programação</span>
-            </div>
-
-            <nav class="top-nav" aria-label="Navegação principal">
-                <a href="/" class="nav-link">Início</a>
-                <a href="/artes-marciais.html" class="nav-link">Artes Marciais</a>
-                <a href="/store" class="nav-link">Store</a>
-                <a href="/app" class="nav-link nav-link--accent">App Kihap</a>
-            </nav>
-        </div>
-    </header>
-
     <main id="conteudo">
-        <!-- Hero inspirado na Home Kihap + Linhas Sólidas -->
-        <section class="hero-section" aria-labelledby="titulo-principal">
+        <!-- Hero limpo inspirado na Home (com logo no topo e sem menu de links) -->
+        <section class="hero-banner" aria-labelledby="titulo-principal">
+            <header class="container hero-top">
+                <a href="/" class="brand-link" aria-label="Kihap — Página inicial">
+                    <img src="/imgs/logo.png" alt="Kihap" width="120" height="28" class="hero-logo">
+                </a>
+            </header>
+
             <div class="container hero-shell">
-                <div class="hero-grid">
-                    <div class="hero-main">
-                        <div class="status-pill">
-                            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"></circle>
-                                <path d="M12 7v5l3 2" stroke-linecap="square"></path>
-                            </svg>
-                            <span>Em breve · Atualização em andamento</span>
-                        </div>
-
-                        <h1 id="titulo-principal" class="hero-title">
-                            Programação<br>
-                            Final de Ano &amp;<br>
-                            <span class="accent-text">Janeiro 2027</span>
-                        </h1>
-
-                        <p class="hero-lead">
-                            Estamos finalizando o calendário de encerramento de <strong>2026</strong>, recesso, treinos especiais e retomada das turmas em <strong>janeiro de 2027</strong>. <strong>Em breve mais informações</strong> específicas para cada unidade Kihap.
-                        </p>
-
-                        <div class="btn-row">
-                            <a href="/app" class="btn btn--primary">
-                                <span>Acompanhar pelo App Kihap</span>
-                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                                    <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="square" stroke-linejoin="miter"></path>
-                                </svg>
-                            </a>
-
-                            <a href="https://wa.me/5548988694593" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
-                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                    <path d="M4 5h16v12H8l-4 4V5z" stroke-linejoin="miter"></path>
-                                </svg>
-                                <span>Falar no WhatsApp</span>
-                            </a>
-                        </div>
-
-                        <div class="hero-stats" aria-label="Resumo do calendário">
-                            <div class="hero-stat">
-                                <span class="hero-stat__value">Dez 2026</span>
-                                <span class="hero-stat__label">Final de Ano</span>
-                            </div>
-                            <div class="hero-stat">
-                                <span class="hero-stat__value">Jan 2027</span>
-                                <span class="hero-stat__label">Férias &amp; Retomada</span>
-                            </div>
-                            <div class="hero-stat">
-                                <span class="hero-stat__value">3 Estados</span>
-                                <span class="hero-stat__label">DF · SC · MS</span>
-                            </div>
-                        </div>
+                <div class="hero-content">
+                    <div class="hero-pill">
+                        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                        </svg>
+                        <span>Em breve</span>
                     </div>
 
-                    <aside class="hero-aside" aria-label="Status da publicação">
-                        <div class="hero-aside__header">
-                            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <rect x="3" y="4" width="18" height="17"></rect>
-                                <path d="M3 9h18M8 2v4M16 2v4" stroke-linecap="square"></path>
-                            </svg>
-                            <span>Status da Publicação</span>
-                        </div>
+                    <h1 id="titulo-principal" class="hero-title">
+                        Programação<br>
+                        Final de Ano &amp;<br>
+                        <span class="hero-highlight">Janeiro 2027</span>
+                    </h1>
 
-                        <dl class="status-list">
-                            <div class="status-item">
-                                <dt>Período</dt>
-                                <dd>Dezembro 2026 &amp; Janeiro 2027</dd>
-                            </div>
-                            <div class="status-item">
-                                <dt>Unidades</dt>
-                                <dd>Brasília (DF), Florianópolis (SC) e Dourados (MS)</dd>
-                            </div>
-                            <div class="status-item">
-                                <dt>Situação atual</dt>
-                                <dd>Em breve mais informações</dd>
-                            </div>
-                            <div class="status-item">
-                                <dt>Canal oficial</dt>
-                                <dd>Esta página e avisos no App Kihap</dd>
-                            </div>
-                        </dl>
-                    </aside>
+                    <p class="hero-lead">
+                        Em breve divulgaremos aqui os horários especiais de encerramento de 2026 e janeiro de 2027 de cada unidade.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="/app" class="btn btn--primary">
+                            <span>Acompanhar pelo App Kihap</span>
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- Faixa divisória arquitetônica -->
-        <div class="rule-strip" aria-hidden="true">
-            <div class="container">
-                <ul class="rule-strip__list">
-                    <li class="rule-strip__item"><span class="rule-square"></span>Final de Ano 2026</li>
-                    <li class="rule-strip__item"><span class="rule-square"></span>Recesso &amp; Treinos Especiais</li>
-                    <li class="rule-strip__item"><span class="rule-square"></span>Janeiro 2027</li>
-                    <li class="rule-strip__item"><span class="rule-square"></span>Todas as Unidades Kihap</li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- Seção 01: Programação por unidade -->
-        <section class="content-section" aria-labelledby="sec-unidades">
+        <!-- Unidades em modo claro (inspirado em Nossas Unidades na Home) -->
+        <section class="units-section" aria-labelledby="sec-unidades">
             <div class="container units-shell">
                 <header class="section-head">
-                    <div class="section-head__top">
-                        <span class="index-badge" aria-hidden="true">01</span>
-                        <h2 id="sec-unidades" class="section-title">Programação por <span class="accent-text">Unidade</span></h2>
-                    </div>
+                    <h2 id="sec-unidades" class="section-title">
+                        Programação por <span class="accent-display">Unidade</span>
+                    </h2>
                     <p class="section-subtitle">
-                        Cada unidade abaixo receberá suas datas específicas de recesso, treinos especiais e retorno assim que o calendário oficial for publicado.
+                        As datas específicas de cada unidade serão publicadas aqui em breve.
                     </p>
                 </header>
 
                 <div class="units-grid">
-                    <!-- Brasília DF -->
-                    <article class="unit-region-card reveal-on-scroll" data-state="DF">
-                        <header class="unit-banner">
-                            <img src="/imgs/unidades/asasul.jpg" alt="Unidade Kihap Brasília" class="unit-banner__img">
-                            <div class="unit-banner__scrim" aria-hidden="true"></div>
-                            <div class="unit-banner__content">
-                                <span class="unit-state-badge">Distrito Federal</span>
-                                <h3 class="card-title">Brasília</h3>
+                    <article class="unit-card reveal-on-scroll" data-state="DF">
+                        <header class="unit-media">
+                            <img src="/imgs/unidades/asasul.jpg" alt="Unidade Kihap Brasília" class="unit-media__img">
+                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                            <div class="unit-media__caption">
+                                <span class="unit-state">Distrito Federal</span>
+                                <h3 class="unit-city">Brasília</h3>
                             </div>
                         </header>
-
                         <div class="unit-body">
-                            <ul class="unit-chips-list" aria-label="Unidades em Brasília">
-                                <li class="unit-chip" data-unit="asa-sul"><span class="unit-chip__dot" aria-hidden="true"></span>Asa Sul</li>
-                                <li class="unit-chip" data-unit="sudoeste"><span class="unit-chip__dot" aria-hidden="true"></span>Sudoeste</li>
-                                <li class="unit-chip" data-unit="lago-sul"><span class="unit-chip__dot" aria-hidden="true"></span>Lago Sul</li>
-                                <li class="unit-chip" data-unit="jardim-botanico"><span class="unit-chip__dot" aria-hidden="true"></span>Jardim Botânico</li>
-                                <li class="unit-chip" data-unit="noroeste"><span class="unit-chip__dot" aria-hidden="true"></span>Noroeste</li>
-                            </ul>
-                            <p class="unit-note">
-                                <strong>Pontos de Ensino:</strong> Escola Eleva, Kingdom Kids e Kingdom School.
+                            <p class="unit-copy">
+                                Asa Sul, Sudoeste, Lago Sul, Jardim Botânico, Noroeste e Pontos de Ensino (Escola Eleva, Kingdom Kids e Kingdom School).
                             </p>
                         </div>
-
-                        <footer class="unit-region-card__foot">
-                            <span class="unit-status">
-                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"></circle>
-                                    <path d="M12 7v5l3 2" stroke-linecap="square"></path>
-                                </svg>
-                                <span>Programação em breve</span>
-                            </span>
-                            <span class="unit-count">5 unidades + pontos de ensino</span>
+                        <footer class="unit-foot">
+                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                            </svg>
+                            <span>Em breve</span>
                         </footer>
                     </article>
 
-                    <!-- Florianópolis SC -->
-                    <article class="unit-region-card reveal-on-scroll" data-state="SC">
-                        <header class="unit-banner">
-                            <img src="/imgs/unidades/centro.jpg" alt="Unidade Kihap Florianópolis" class="unit-banner__img">
-                            <div class="unit-banner__scrim" aria-hidden="true"></div>
-                            <div class="unit-banner__content">
-                                <span class="unit-state-badge">Santa Catarina</span>
-                                <h3 class="card-title">Florianópolis</h3>
+                    <article class="unit-card reveal-on-scroll" data-state="SC">
+                        <header class="unit-media">
+                            <img src="/imgs/unidades/centro.jpg" alt="Unidade Kihap Florianópolis" class="unit-media__img">
+                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                            <div class="unit-media__caption">
+                                <span class="unit-state">Santa Catarina</span>
+                                <h3 class="unit-city">Florianópolis</h3>
                             </div>
                         </header>
-
                         <div class="unit-body">
-                            <ul class="unit-chips-list" aria-label="Unidades em Florianópolis">
-                                <li class="unit-chip" data-unit="centro"><span class="unit-chip__dot" aria-hidden="true"></span>Centro</li>
-                                <li class="unit-chip" data-unit="coqueiros"><span class="unit-chip__dot" aria-hidden="true"></span>Coqueiros</li>
-                                <li class="unit-chip" data-unit="santa-monica"><span class="unit-chip__dot" aria-hidden="true"></span>Santa Mônica</li>
-                            </ul>
-                            <p class="unit-note">
-                                Datas de encerramento de 2026 e grade especial de janeiro de 2027 serão divulgadas aqui.
+                            <p class="unit-copy">
+                                Centro, Coqueiros e Santa Mônica.
                             </p>
                         </div>
-
-                        <footer class="unit-region-card__foot">
-                            <span class="unit-status">
-                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"></circle>
-                                    <path d="M12 7v5l3 2" stroke-linecap="square"></path>
-                                </svg>
-                                <span>Programação em breve</span>
-                            </span>
-                            <span class="unit-count">3 unidades</span>
+                        <footer class="unit-foot">
+                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                            </svg>
+                            <span>Em breve</span>
                         </footer>
                     </article>
 
-                    <!-- Dourados MS -->
-                    <article class="unit-region-card reveal-on-scroll" data-state="MS">
-                        <header class="unit-banner">
-                            <img src="/imgs/unidades/dourados.jpg" alt="Unidade Kihap Dourados" class="unit-banner__img">
-                            <div class="unit-banner__scrim" aria-hidden="true"></div>
-                            <div class="unit-banner__content">
-                                <span class="unit-state-badge">Mato Grosso do Sul</span>
-                                <h3 class="card-title">Dourados</h3>
+                    <article class="unit-card reveal-on-scroll" data-state="MS">
+                        <header class="unit-media">
+                            <img src="/imgs/unidades/dourados.jpg" alt="Unidade Kihap Dourados" class="unit-media__img">
+                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                            <div class="unit-media__caption">
+                                <span class="unit-state">Mato Grosso do Sul</span>
+                                <h3 class="unit-city">Dourados</h3>
                             </div>
                         </header>
-
                         <div class="unit-body">
-                            <ul class="unit-chips-list" aria-label="Unidade em Dourados">
-                                <li class="unit-chip" data-unit="jardim-america"><span class="unit-chip__dot" aria-hidden="true"></span>Jardim América</li>
-                            </ul>
-                            <p class="unit-note">
-                                Calendário completo de final de ano e janeiro de 2027 em confirmação com a coordenação local.
+                            <p class="unit-copy">
+                                Jardim América.
                             </p>
                         </div>
-
-                        <footer class="unit-region-card__foot">
-                            <span class="unit-status">
-                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"></circle>
-                                    <path d="M12 7v5l3 2" stroke-linecap="square"></path>
-                                </svg>
-                                <span>Programação em breve</span>
-                            </span>
-                            <span class="unit-count">1 unidade</span>
+                        <footer class="unit-foot">
+                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                            </svg>
+                            <span>Em breve</span>
                         </footer>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Seção 02: Receba o aviso primeiro -->
-        <section class="content-section content-section--bordered" aria-labelledby="sec-canais">
+        <!-- Bloco enxuto de canais oficiais -->
+        <section class="cta-section" aria-labelledby="sec-canais">
             <div class="container cta-shell">
-                <div class="cta-box reveal-on-scroll">
-                    <div class="cta-copy">
-                        <span class="cta-eyebrow">02 · Canais Oficiais</span>
-                        <h2 id="sec-canais" class="section-title">Quer receber o aviso assim que sair?</h2>
-                        <p class="section-subtitle">
-                            Assim que cada unidade confirmar sua programação de Final de Ano 2026 e Janeiro 2027, enviaremos o comunicado oficial pelo App Kihap e nos nossos canais diretos.
-                        </p>
-                    </div>
-
+                <div class="cta-inner reveal-on-scroll">
+                    <h2 id="sec-canais" class="section-title">Receba o aviso assim que sair</h2>
+                    <p class="section-subtitle">
+                        Assim que a programação for liberada, avisaremos pelo App Kihap e no nosso Instagram.
+                    </p>
                     <div class="cta-actions">
-                        <a href="/app" class="btn btn--primary">Abrir / Baixar App Kihap</a>
-                        <a href="https://wa.me/5548988694593" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">WhatsApp Oficial</a>
-                        <a href="https://www.instagram.com/kihap.martialarts/" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">Instagram @kihap.martialarts</a>
+                        <a href="/app" class="btn btn--primary">
+                            <span>Baixar App Kihap</span>
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </a>
+                        <a href="https://www.instagram.com/kihap.martialarts/" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
+                            <span>@kihap.martialarts</span>
+                        </a>
                     </div>
                 </div>
             </div>
