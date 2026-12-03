@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <script>
+    (function () {
+      const theme = localStorage.getItem('kihap_hyo_org_theme') || localStorage.getItem('theme') || 'light';
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organograma App Kihap — Base para o App Hyo (Taekwondo)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f4f6f9;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --code-foreground: #1e293b;
+      --primary: #eab308;
+      --primary-foreground: #111827;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #3b82f6;
+      --chart-2: #eab308;
+      --chart-3: #8b5cf6;
+      --chart-4: #10b981;
+    }
+
+    html.dark {
+      --background: #0a0a0c;
+      --content: #121216;
+      --card: #19191f;
+      --card-border: #2a2a33;
+      --border: #2a2a33;
+      --foreground: #f8fafc;
+      --muted-foreground: #9ca3af;
+      --placeholder: #6b7280;
+      --code-foreground: #e5e7eb;
+      --primary: #eab308;
+      --primary-foreground: #111827;
+      --secondary: #22222a;
+      --secondary-foreground: #e5e7eb;
+      --accent: #60a5fa;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #facc15;
+      --chart-3: #a78bfa;
+      --chart-4: #34d399;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    .hyo-tint-primary {
+      background-color: color-mix(in srgb, var(--primary) 15%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+    }
+    .hyo-tint-success {
+      background-color: color-mix(in srgb, var(--success) 13%, transparent);
+      border-color: color-mix(in srgb, var(--success) 38%, transparent);
+    }
+    .hyo-tint-warning {
+      background-color: color-mix(in srgb, var(--warning) 15%, transparent);
+      border-color: color-mix(in srgb, var(--warning) 42%, transparent);
+    }
+    .hyo-tint-error {
+      background-color: color-mix(in srgb, var(--error) 12%, transparent);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .hyo-tint-accent {
+      background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+    }
+    .hyo-connector-v {
+      width: 2px;
+      background-color: var(--border);
+    }
+    .hyo-connector-h {
+      height: 2px;
+      background-color: var(--border);
+    }
+    .hyo-card-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      aside { position: static !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6 min-w-0">
+
+    <!-- Header & Root Node -->
+    <header class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border hyo-tint-primary text-[var(--warning)]">
+              Organograma + Planejador Hyo
+            </span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+              Expo 54 · Expo Router 6 · React Native 0.81 · Firebase
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
+            Arquitetura &amp; Mapa de Telas — App Kihap → Base Hyo (Taekwondo)
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
+            Explore todos os módulos reais do App Kihap, clique em qualquer card para ver rotas, coleções Firestore e Cloud Functions, e marque o que entra na <strong>v1 do App da Hyo</strong>.
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-theme-toggle" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Tema: Claro / Escuro
+          </button>
+          <button id="btn-print" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Imprimir / PDF
+          </button>
+          <button id="btn-reset-plan" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Restaurar Sugestão Hyo
+          </button>
+          <button id="btn-copy-md" type="button"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer flex items-center gap-1.5">
+            <span>Copiar Escopo Hyo (Markdown)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--border)]">
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Total de Módulos</div>
+          <div id="kpi-total" class="text-xl font-extrabold text-[var(--foreground)] mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="border rounded-xl p-3 hyo-tint-success">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Aproveitar Direto</div>
+          <div id="kpi-reuse" class="text-xl font-extrabold text-[var(--success)] mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="border rounded-xl p-3 hyo-tint-warning">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Adaptar p/ Hyo</div>
+          <div id="kpi-adapt" class="text-xl font-extrabold text-[var(--warning)] mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="border rounded-xl p-3 hyo-tint-error">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Fora da v1 / Futuro</div>
+          <div id="kpi-drop" class="text-xl font-extrabold text-[var(--error)] mt-0.5 tabular-nums">0</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls Bar -->
+    <section class="no-print bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Pillar Filter Strip -->
+        <div id="pillar-tabs" class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
+          <button type="button" data-pillar="all" class="pillar-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+            Todos (4 Pilares)
+          </button>
+          <button type="button" data-pillar="auth" class="pillar-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            1. Núcleo &amp; Auth
+          </button>
+          <button type="button" data-pillar="tabs" class="pillar-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            2. Modo Aluno (5 Abas)
+          </button>
+          <button type="button" data-pillar="secondary" class="pillar-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            3. Módulos Complementares
+          </button>
+          <button type="button" data-pillar="intranet" class="pillar-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+            4. Modo Gestão (Intranet)
+          </button>
+        </div>
+
+        <!-- Search & Decision Filter -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+          <select id="decision-filter" aria-label="Filtrar por decisão Hyo"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] focus:outline-none">
+            <option value="all">Todas as decisões</option>
+            <option value="reuse">Só Aproveitar</option>
+            <option value="adapt">Só Adaptar p/ Hyo</option>
+            <option value="drop">Só Fora da v1</option>
+          </select>
+          <input id="search-input" type="search" placeholder="Buscar tela, coleção, função..."
+            class="w-full sm:w-56 px-3 py-2 rounded-xl text-xs bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] border border-[var(--border)] focus:outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Visual Organograma Tree + Detail Inspector -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- Left/Center: Organograma Visual -->
+      <main class="xl:col-span-8 space-y-4 min-w-0">
+        <!-- Root Tree Node -->
+        <div class="hidden xl:flex flex-col items-center">
+          <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-2xl px-6 py-3.5 text-center shadow-sm max-w-lg w-full">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--warning)]">Raiz do Aplicativo (app/_layout.tsx)</div>
+            <div class="text-base font-extrabold text-[var(--foreground)] mt-0.5">
+              SafeArea + AuthProvider + CartProvider + ThemeProvider
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">
+              Push Notifications (expo-notifications) · OTA (expo-updates) · Perfis Familiares · Alternância Aluno ↔ Intranet
+            </div>
+          </div>
+          <div class="hyo-connector-v h-5"></div>
+          <div class="w-4/5 hyo-connector-h"></div>
+        </div>
+
+        <!-- Organograma Columns / Pillars -->
+        <div id="org-pillars-container" class="space-y-6"></div>
+      </main>
+
+      <!-- Right: Detail Inspector & Hyo Translator -->
+      <aside class="xl:col-span-4 xl:sticky xl:top-4 min-w-0">
+        <div id="detail-panel" class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Inspetor de Módulo</div>
+          <div class="text-base font-bold text-[var(--foreground)]">Selecione um nó do organograma</div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Clique em qualquer cartão à esquerda para visualizar as rotas exatas do código, sub-telas, coleções Firestore, Cloud Functions envolvidas e a recomendação para o App da Hyo.
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Tabela De-Para Kihap -> Hyo -->
+    <section class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-[var(--foreground)]">
+            Tabela De-Para Inicial: App Kihap → App da Hyo (Associação de Taekwondo)
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Referência rápida para transformar conceitos de rede de academias próprias em uma associação oficial multi-academias.
+          </p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--muted-foreground)]">
+              <th class="py-2.5 pr-4 font-bold">No App Kihap</th>
+              <th class="py-2.5 px-4 font-bold">No App Hyo (Sugestão)</th>
+              <th class="py-2.5 pl-4 font-bold">Ação na v1</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Unidades fixas (<code>KIHAP_UNITS</code>)</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Academias Filiadas dinâmicas (coleção <code>academias</code>)</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Alunos (<code>users</code>)</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Atletas Filiados, Mestres Credenciados e Responsáveis (registro Hyo, faixa/Dan, academia vinculada)</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Aba Perfil (<code>perfil.tsx</code>)</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Carteirinha Digital Oficial Hyo com QR Code de anuidade/filiação ativa + histórico de Dan</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Loja + Mapa de Assentos (<code>store/[id].tsx</code>)</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Anuidades, Filiação, Campeonatos (Poomsae/Kyorugui/peso/idade/faixa), Exames de Dan e Arquibancada</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Feed + Calendário + Push</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Circulares oficiais, calendário anual da associação e avisos de chaveamento/pesagem</td>
+              <td class="py-3 pl-4 font-bold text-[var(--success)]">Aproveitar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Tatame Digital &amp; Cursos</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Padrões técnicos oficiais (Poomsaes), regras de arbitragem e cursos de formação</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Intranet (<code>intranet-*</code>)</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Portal do Mestre (inscrever/gerenciar seus atletas) + Painel da Diretoria Hyo (todas as academias)</td>
+              <td class="py-3 pl-4 font-bold text-[var(--warning)]">Adaptar</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold">Littles, Grade/Chamada Diária, Clube Coins, Streaks</td>
+              <td class="py-3 px-4 text-[var(--muted-foreground)]">Rotina interna de escola própria — cada academia filiada opera sua grade separadamente</td>
+              <td class="py-3 pl-4 font-bold text-[var(--error)]">Fora da v1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Mobile Detail Sheet Modal -->
+    <div id="mobile-detail-modal" class="no-print hidden fixed inset-0 z-50 xl:hidden flex items-end sm:items-center justify-center p-0 sm:p-4" style="background-color: color-mix(in srgb, var(--background) 80%, transparent);">
+      <div class="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-[var(--card)] border border-[var(--card-border)] rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--warning)]">Detalhes do Módulo</span>
+          <button id="btn-close-mobile-modal" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer">
+            Fechar
+          </button>
+        </div>
+        <div id="mobile-detail-content" class="space-y-4"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kihap_hyo_organograma_plan_v1';
+
+    const PILLARS = [
+      { id: 'auth', title: '1. Núcleo, Acesso & Infraestrutura', badge: 'Núcleo Global', colorVar: '--chart-1', desc: 'Autenticação, múltiplos perfis ligados, OTA e notificações.' },
+      { id: 'tabs', title: '2. Modo Aluno — Barra Inferior (5 Abas)', badge: 'Experiência Principal', colorVar: '--chart-2', desc: 'Navegação principal visível para alunos e responsáveis.' },
+      { id: 'secondary', title: '3. Módulos Complementares do Aluno', badge: 'Telas Stack', colorVar: '--chart-3', desc: 'Fluxos abertos a partir do Feed, Perfil, Busca e Atalhos.' },
+      { id: 'intranet', title: '4. Modo Gestão / Intranet Nativa', badge: 'Staff & Liderança', colorVar: '--chart-4', desc: 'Interface administrativa por perfis e unidades/academias.' }
+    ];
+
+    const MODULES = [
+      {
+        id: 'auth-login',
+        pillar: 'auth',
+        name: 'Login & Recuperação de Acesso',
+        subtitle: 'Autenticação por e-mail/senha ou código de verificação',
+        routes: ['app/(auth)/login.tsx', 'app/(auth)/forgot-password.tsx'],
+        flows: ['Redirecionamento automático via RootLayoutNav', 'Primeiro acesso e redefinição por código (e-mail/WhatsApp)'],
+        collections: ['users'],
+        functions: ['sendAccessVerificationCode', 'verifyAccessCode', 'completeAccessWithCode'],
+        defaultDecision: 'reuse',
+        hyoMapping: 'Aproveitar 100% da base para Atletas, Responsáveis, Mestres/Professores e Diretoria Hyo.'
+      },
+      {
+        id: 'auth-context',
+        pillar: 'auth',
+        name: 'AuthContext & Perfis Familiares',
+        subtitle: 'Troca rápida de contas vinculadas e alternância de modo',
+        routes: ['src/context/AuthContext.tsx', 'src/utils/intranetPermissions.ts'],
+        flows: ['linkedProfiles + switchProfile(uid)', 'Estado persistido appMode: student vs intranet', 'Detecção de permissões por papel ou allowedPages'],
+        collections: ['users'],
+        functions: ['getSwitchProfileToken'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Muito útil para pais com filhos atletas e para Mestres alternarem entre Visão Atleta e Visão Academia Filiada.'
+      },
+      {
+        id: 'core-shell',
+        pillar: 'auth',
+        name: 'Shell Global, Push & OTA',
+        subtitle: 'Push notifications, deep linking, analytics e updates over-the-air',
+        routes: ['app/_layout.tsx', 'src/services/notifications.ts', 'src/services/analytics.ts', 'src/context/CartContext.tsx'],
+        flows: ['Auto-update via expo-updates', 'Limpeza de badge + rastreio push_tap', 'Redirecionamento para data.url ou Notificações'],
+        collections: ['notifications', 'pushDispatches'],
+        functions: ['trackPushEngagement'],
+        defaultDecision: 'reuse',
+        hyoMapping: 'Infraestrutura pronta: avisos de chaveamento, pesagem, exames de faixa preta e vencimento de anuidade.'
+      },
+      {
+        id: 'tab-feed',
+        pillar: 'tabs',
+        name: 'Aba 1 · Feed & Stories',
+        subtitle: 'Tela inicial do aluno com avisos, banners e stories',
+        routes: ['app/(tabs)/index.tsx', 'src/components/BannerCarousel.tsx', 'src/components/StoriesBar.tsx', 'src/components/FeedCard.tsx', 'src/hooks/useStories.ts'],
+        flows: ['Carrossel de banners promocionais/oficiais', 'Stories verticais da rede', 'Publicações do feed', 'Atalhos para Chat, Calendário, Atividades, Pedidos e Loja'],
+        collections: ['banners', 'feed'],
+        functions: [],
+        defaultDecision: 'reuse',
+        hyoMapping: 'Excelente canal oficial da Hyo para comunicados, circulares, vídeos técnicos e destaque de campeonatos.'
+      },
+      {
+        id: 'tab-store',
+        pillar: 'tabs',
+        name: 'Aba 2 · Loja, Eventos & Assentos',
+        subtitle: 'Catálogo, inscrições em eventos, mapa de assentos e checkout',
+        routes: ['app/(tabs)/store.tsx', 'app/store/[id].tsx', 'app/cart.tsx', 'app/checkout.tsx', 'app/pedidos.tsx', 'src/components/SeatMapSelector.tsx', 'src/utils/pricing.ts'],
+        flows: [
+          'Vitrine com banners e categorias',
+          'Detalhe do produto/evento (variantes, kits, add-ons, idade/faixa/professor)',
+          'Múltiplos locais/cidades + múltiplas sessões',
+          'Mapa de assentos em tempo real com bloqueio de 15 min',
+          'Modo Inscrição vs Apenas Cadeira Extra + encerramento individualizado',
+          'Carrinho com cupons, checkout Pix/Cartão e Meus Pedidos'
+        ],
+        collections: ['banners', 'products', 'productSeatReservations', 'coupons', 'settings', 'inscricoesFaixaPreta', 'users'],
+        functions: ['lockSeats', 'releaseSeats', 'getSeatsStatus', 'createCartCheckoutSession', 'processCartFreePurchase', 'getPublicEvoUnits'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Coração financeiro da Hyo: adaptar para Anuidade de Filiação, Inscrição em Campeonatos (por categoria/peso/faixa), Seminários e Exames de Dan (Mestres/Faixas Pretas).'
+      },
+      {
+        id: 'tab-streaks',
+        pillar: 'tabs',
+        name: 'Aba 3 · Ofensivas, Copa & Feedback',
+        subtitle: 'Engajamento diário, duplas, campeonato entre unidades e alertas',
+        routes: ['app/(tabs)/notificacoes.tsx'],
+        flows: [
+          'Streak individual e duplas de treino (streak_duos)',
+          'Ranking Copa das Unidades',
+          'Feedback pós-aula e testes físicos',
+          'Torcida / Cheers e central de notificações'
+        ],
+        collections: ['streak_duos', 'copa_unidades_snapshots', 'workout_feedback', 'kihap_cheers', 'notifications', 'physicalTests', 'badges', 'classInstances', 'classTemplates'],
+        functions: ['getCopaUnidades', 'manageStreakDuo', 'sendKihapCheer', 'submitWorkoutFeedback'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Na v1 da Hyo pode simplificar para Central de Notificações + Ranking de Academias Filiadas nos Campeonatos (deixando streak diário para fase 2).'
+      },
+      {
+        id: 'tab-search',
+        pillar: 'tabs',
+        name: 'Aba 4 · Busca, Comunidade & Chat',
+        subtitle: 'Pesquisa global, conquistas sociais, perfis e mensagens',
+        routes: ['app/(tabs)/busca.tsx', 'app/user/[id].tsx', 'app/conexoes.tsx', 'app/(tabs)/chat.tsx', 'app/chat/[id].tsx', 'src/components/PublicProfileView.tsx'],
+        flows: [
+          'Busca por atletas/membros, eventos, produtos e conteúdo técnico',
+          'Feed de conquistas (achievements_feed)',
+          'Perfil público, seguidores/conexões e chat 1-a-1'
+        ],
+        collections: ['users', 'achievements_feed', 'follows', 'chats', 'events', 'products', 'tatame_conteudos', 'copa_unidades_snapshots'],
+        functions: ['getCopaUnidades'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar busca para consultar Atletas Filiados, Mestres Credenciados e Academias Filiadas (chat opcional na v1).'
+      },
+      {
+        id: 'tab-profile',
+        pillar: 'tabs',
+        name: 'Aba 5 · Perfil, Emblemas & Assinatura',
+        subtitle: 'Dados cadastrais, histórico de graduação, badges compartilháveis e plano',
+        routes: ['app/(tabs)/perfil.tsx', 'app/emblema/[id].tsx', 'app/assinatura.tsx', 'src/components/ShareableCardModal.tsx'],
+        flows: [
+          'Visualização e atualização cadastral',
+          'Galeria de emblemas com cartão compartilhável',
+          'Troca de perfis familiares e gestão de assinatura',
+          'Atalhos para Pedidos, Calendário, Missões e Clube Coins'
+        ],
+        collections: ['users', 'badges', 'follows'],
+        functions: ['updateMemberData'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar para ser a Carteirinha Digital Oficial Hyo (QR Code de filiação ativa, número de registro, academia vinculada, faixa/Dan e títulos).'
+      },
+      {
+        id: 'sec-calendar',
+        pillar: 'secondary',
+        name: 'Calendário & Eventos',
+        subtitle: 'Agenda oficial com programação, locais e inscrição vinculada',
+        routes: ['app/calendario.tsx', 'app/evento/[id].tsx'],
+        flows: ['Lista/calendário cronológico de eventos', 'Página de detalhes do evento com cronograma e vínculo à loja'],
+        collections: ['events', 'inscricoesFaixaPreta'],
+        functions: [],
+        defaultDecision: 'reuse',
+        hyoMapping: 'Essencial na v1: calendário oficial anual da Hyo (campeonatos, seletivas, cursos de arbitragem e exames de Dan).'
+      },
+      {
+        id: 'sec-tatame',
+        pillar: 'secondary',
+        name: 'Tatame Digital & Cursos em Vídeo',
+        subtitle: 'Apostilas técnicas, Poomsaes, regras e aulas gravadas',
+        routes: ['app/tatame.tsx', 'app/user/tatame/[id].tsx', 'app/(tabs)/cursos.tsx', 'app/player.tsx'],
+        flows: ['Navegação por conteúdos técnicos (tatame_conteudos)', 'Catálogo de cursos e player de vídeo dedicado'],
+        collections: ['tatame_conteudos', 'courses', 'cursos'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Ótimo para padronização técnica Hyo: Poomsaes oficiais, regulamento de arbitragem, vídeos de cursos de formação de instrutores.'
+      },
+      {
+        id: 'sec-littles',
+        pillar: 'secondary',
+        name: 'Programa Littles',
+        subtitle: 'Trilha gamificada infantil de habilidades e animais',
+        routes: ['app/littles.tsx'],
+        flows: ['Cartilha lúdica infantil por animal/etapa', 'Recompensa de missões infantis'],
+        collections: ['users'],
+        functions: ['claimMissionReward'],
+        defaultDecision: 'drop',
+        hyoMapping: 'Específico da metodologia interna Kihap. Recomenda-se não incluir na v1 da associação Hyo.'
+      },
+      {
+        id: 'sec-activities',
+        pillar: 'secondary',
+        name: 'Minhas Atividades & Presença',
+        subtitle: 'Acompanhamento de frequência e turmas do aluno',
+        routes: ['app/atividades.tsx'],
+        flows: ['Histórico de presença em aulas e turmas inscritas'],
+        collections: ['classInstances', 'classTemplates', 'users'],
+        functions: [],
+        defaultDecision: 'drop',
+        hyoMapping: 'Controle de aula diária pertence a cada academia; para a associação Hyo só faz sentido se virar controle de presença em seminários/cursos oficiais.'
+      },
+      {
+        id: 'sec-gamification',
+        pillar: 'secondary',
+        name: 'Missões, Quizzes & Clube Coins',
+        subtitle: 'Quizzes semanais, recompensas e carteira de moedas internas',
+        routes: ['app/missoes.tsx', 'app/clube-coins.tsx'],
+        flows: ['Quizzes semanais com pontuação', 'Resgate de recompensas na loja/clube de moedas'],
+        collections: ['weekly_quizzes', 'quiz_attempts', 'mission_claims', 'coin_rewards', 'coin_redemptions', 'kihapcoin_transactions'],
+        functions: ['claimMissionReward', 'redeemCoinReward'],
+        defaultDecision: 'drop',
+        hyoMapping: 'Deixar fora da v1 (foco inicial em filiação, carteirinha, eventos e padronização técnica) — opcional para fase 2 (quiz de regras).'
+      },
+      {
+        id: 'intra-shell',
+        pillar: 'intranet',
+        name: 'Controle de Acesso & Seletor de Unidades',
+        subtitle: 'Alternância Aluno ↔ Gestão com permissões granulares',
+        routes: ['src/components/IntranetModeBar.tsx', 'src/components/UnitFilterStrip.tsx', 'src/utils/intranetPermissions.ts'],
+        flows: ['Filtro por unidade/academia', 'Permissões por role ou allowedPages', 'Drawer lateral de troca rápida entre módulos'],
+        collections: ['users'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Base perfeita para dois níveis na Hyo: (1) Mestre/Dono de Academia Filiada vendo só seus atletas; (2) Diretoria Hyo vendo todas as academias.'
+      },
+      {
+        id: 'intra-alunos',
+        pillar: 'intranet',
+        name: 'Gestão de Alunos & Ficha Completa',
+        subtitle: 'Listagem de membros, edição, emblemas e permissões',
+        routes: ['app/(tabs)/intranet-alunos.tsx', 'app/intranet/aluno/[id].tsx'],
+        flows: ['Busca e filtro por unidade', 'Visualização detalhada do membro + histórico', 'Edição cadastral, atribuição de emblemas e permissões'],
+        collections: ['users', 'evo_students', 'badges', 'courses', 'physicalTests', 'tatame_conteudos'],
+        functions: ['listAllMembers', 'getMemberDetails', 'updateLocalStudent', 'updateStudentBadges', 'updateStudentPermissions'],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar para Gestão de Filiados/Atletas: aprovar filiação, validar faixas/Dan, emitir/bloquear carteirinha e gerenciar atletas por academia.'
+      },
+      {
+        id: 'intra-grade',
+        pillar: 'intranet',
+        name: 'Grade Horária & Chamada',
+        subtitle: 'Agenda de turmas por unidade e registro de presença',
+        routes: ['app/(tabs)/intranet-grade.tsx'],
+        flows: ['Visualização de grade diária', 'Marcação de chamada em aula'],
+        collections: ['classInstances', 'classTemplates'],
+        functions: [],
+        defaultDecision: 'drop',
+        hyoMapping: 'Gestão operacional diária de turmas é de cada academia, não da associação Hyo.'
+      },
+      {
+        id: 'intra-tatame',
+        pillar: 'intranet',
+        name: 'Planos de Aula & Tatame (Gestão)',
+        subtitle: 'Consulta rápida de planejamentos e conteúdos para professores',
+        routes: ['app/(tabs)/intranet-tatame.tsx'],
+        flows: ['Seleção de planos de aula e material técnico por programa'],
+        collections: ['plans', 'tatame_conteudos'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar para Portal do Mestre/Examinador Hyo: acessar currículos oficiais de exame, súmulas e planos de seminário.'
+      },
+      {
+        id: 'intra-crm',
+        pillar: 'intranet',
+        name: 'CRM & Prospecção de Leads',
+        subtitle: 'Funil comercial de interessados por unidade',
+        routes: ['app/(tabs)/intranet-crm.tsx'],
+        flows: ['Acompanhamento de leads e prospects em funil'],
+        collections: ['leads', 'prospects'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Opcional/adaptável para Funil de Filiação de Novas Academias interessadas em ingressar na Hyo.'
+      },
+      {
+        id: 'intra-store',
+        pillar: 'intranet',
+        name: 'Vendas, Inscrições & Pedidos (Gestão)',
+        subtitle: 'Acompanhamento de pagamentos, inscrições e entregas no celular',
+        routes: ['app/(tabs)/intranet-store.tsx'],
+        flows: ['Monitoramento de vendas e inscrições pagas/pendentes na coleção inscricoesFaixaPreta'],
+        collections: ['inscricoesFaixaPreta'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar para Gestão de Eventos, Anuidades e Check-in/Pesagem nos Campeonatos da Hyo.'
+      },
+      {
+        id: 'intra-analise',
+        pillar: 'intranet',
+        name: 'Análise & KPIs Executivos',
+        subtitle: 'Indicadores financeiros, frequência e status de sincronização',
+        routes: ['app/(tabs)/intranet-analise.tsx'],
+        flows: ['Visão consolidada de métricas por unidade'],
+        collections: ['classInstances', 'inscricoesFaixaPreta', 'evo_sync_status'],
+        functions: [],
+        defaultDecision: 'adapt',
+        hyoMapping: 'Adaptar para Painel da Diretoria Hyo: total de academias ativas, atletas adimplentes, receita de eventos/anuidades e distribuição por graduação.'
+      }
+    ];
+
+    const DECISION_META = {
+      reuse: { label: 'Aproveitar', tintClass: 'hyo-tint-success', textClass: 'text-[var(--success)]', dot: '🟢' },
+      adapt: { label: 'Adaptar p/ Hyo', tintClass: 'hyo-tint-warning', textClass: 'text-[var(--warning)]', dot: '🟡' },
+      drop: { label: 'Fora da v1', tintClass: 'hyo-tint-error', textClass: 'text-[var(--error)]', dot: '⚪' }
+    };
+
+    function loadDecisions() {
+      const defaults = {};
+      MODULES.forEach(m => { defaults[m.id] = m.defaultDecision; });
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        return { ...defaults, ...JSON.parse(raw) };
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    const state = {
+      pillar: 'all',
+      decisionFilter: 'all',
+      search: '',
+      selectedId: 'tab-store',
+      decisions: loadDecisions()
+    };
+
+    function saveDecisions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.decisions));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateKPIs() {
+      const values = Object.values(state.decisions);
+      document.getElementById('kpi-total').textContent = String(MODULES.length);
+      document.getElementById('kpi-reuse').textContent = String(values.filter(v => v === 'reuse').length);
+      document.getElementById('kpi-adapt').textContent = String(values.filter(v => v === 'adapt').length);
+      document.getElementById('kpi-drop').textContent = String(values.filter(v => v === 'drop').length);
+    }
+
+    function matchesFilters(mod) {
+      if (state.pillar !== 'all' && mod.pillar !== state.pillar) return false;
+      const dec = state.decisions[mod.id] || mod.defaultDecision;
+      if (state.decisionFilter !== 'all' && dec !== state.decisionFilter) return false;
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        const haystack = [
+          mod.name,
+          mod.subtitle,
+          mod.hyoMapping,
+          ...mod.routes,
+          ...mod.collections,
+          ...mod.functions,
+          ...mod.flows
+        ].join(' ').toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderOrganogram() {
+      const container = document.getElementById('org-pillars-container');
+      const visiblePillars = state.pillar === 'all' ? PILLARS : PILLARS.filter(p => p.id === state.pillar);
+      const html = visiblePillars.map(pillar => {
+        const pillarMods = MODULES.filter(m => m.pillar === pillar.id && matchesFilters(m));
+        if (pillarMods.length === 0) {
+          return `
+            <section class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 space-y-2 opacity-75">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground)]">${escapeHtml(pillar.title)}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">0 visíveis</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">Nenhum módulo corresponde ao filtro atual neste pilar.</p>
+            </section>
+          `;
+        }
+
+        const cardsHtml = pillarMods.map(mod => {
+          const dec = state.decisions[mod.id] || mod.defaultDecision;
+          const dMeta = DECISION_META[dec];
+          const isSelected = state.selectedId === mod.id;
+          return `
+            <article data-mod-id="${escapeHtml(mod.id)}"
+              class="org-card bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 cursor-pointer hover:border-[var(--primary)] transition min-w-0 ${isSelected ? 'hyo-card-selected' : ''}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-[var(--foreground)] leading-snug">${escapeHtml(mod.name)}</h3>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(mod.subtitle)}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold border shrink-0 ${dMeta.tintClass} ${dMeta.textClass}">
+                  ${dMeta.dot} ${dMeta.label}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-xs font-mono bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+                  ${escapeHtml(mod.routes[0])}
+                </span>
+                ${mod.routes.length > 1 ? `<span class="px-2 py-0.5 rounded-md text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)]">+${mod.routes.length - 1} rota(s)</span>` : ''}
+              </div>
+
+              <div class="text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+                <strong class="text-[var(--foreground)]">Hyo:</strong> ${escapeHtml(mod.hyoMapping)}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: var(${pillar.colorVar});"></span>
+                  <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground)]">${escapeHtml(pillar.title)}</h2>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(pillar.badge)}</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(pillar.desc)}</p>
+              </div>
+              <span class="text-xs font-bold text-[var(--muted-foreground)]">${pillarMods.length} módulo(s)</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('.org-card').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedId = el.dataset.modId;
+          renderOrganogram();
+          renderDetail(true);
+        });
+      });
+    }
+
+    function buildDetailHtml(mod) {
+      const dec = state.decisions[mod.id] || mod.defaultDecision;
+      const pillar = PILLARS.find(p => p.id === mod.pillar);
+      const decButtons = ['reuse', 'adapt', 'drop'].map(key => {
+        const meta = DECISION_META[key];
+        const active = dec === key;
+        return `
+          <button type="button" data-set-decision="${key}" data-mod-id="${escapeHtml(mod.id)}"
+            class="decision-btn flex-1 px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              active ? `${meta.tintClass} ${meta.textClass}` : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+            }">
+            ${meta.dot} ${meta.label}
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-4">
+          <div class="space-y-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--warning)]">${escapeHtml(pillar ? pillar.title : '')}</div>
+            <h3 class="text-lg font-extrabold text-[var(--foreground)]">${escapeHtml(mod.name)}</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(mod.subtitle)}</p>
+          </div>
+
+          <div class="space-y-2 p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">Decisão para o App Hyo</div>
+            <div class="flex flex-wrap gap-1.5">${decButtons}</div>
+            <p class="text-xs text-[var(--muted-foreground)] pt-1">${escapeHtml(mod.hyoMapping)}</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Fluxos e Telas Internas</div>
+            <ul class="space-y-1 text-xs text-[var(--foreground)] list-disc pl-4">
+              ${mod.flows.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Arquivos no Repositório (native/)</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${mod.routes.map(r => `<code class="px-2 py-1 rounded-lg text-xs font-mono bg-[var(--content)] border border-[var(--border)] text-[var(--code-foreground)] break-all">${escapeHtml(r)}</code>`).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Coleções Firestore</div>
+              <div class="flex flex-wrap gap-1">
+                ${mod.collections.length
+                  ? mod.collections.map(c => `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(c)}</span>`).join('')
+                  : '<span class="text-xs text-[var(--muted-foreground)]">Nenhuma direta</span>'}
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Cloud Functions</div>
+              <div class="flex flex-wrap gap-1">
+                ${mod.functions.length
+                  ? mod.functions.map(fn => `<span class="px-2 py-0.5 rounded-md text-xs font-mono border hyo-tint-accent text-[var(--accent)]">${escapeHtml(fn)}</span>`).join('')
+                  : '<span class="text-xs text-[var(--muted-foreground)]">Nenhuma direta</span>'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function wireDecisionButtons(rootEl) {
+      rootEl.querySelectorAll('.decision-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.modId;
+          state.decisions[id] = btn.dataset.setDecision;
+          saveDecisions();
+          updateKPIs();
+          renderOrganogram();
+          renderDetail(false);
+        });
+      });
+    }
+
+    function renderDetail(openModalOnMobile) {
+      const mod = MODULES.find(m => m.id === state.selectedId) || MODULES[0];
+      const desktopEl = document.getElementById('detail-panel');
+      const mobileEl = document.getElementById('mobile-detail-content');
+      const modal = document.getElementById('mobile-detail-modal');
+      const html = buildDetailHtml(mod);
+      desktopEl.innerHTML = html;
+      mobileEl.innerHTML = html;
+      wireDecisionButtons(desktopEl);
+      wireDecisionButtons(mobileEl);
+
+      if (openModalOnMobile && window.innerWidth < 1280) {
+        modal.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('kihap_hyo_org_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    });
+
+    document.getElementById('btn-print').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.querySelectorAll('.pillar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pillar = btn.dataset.pillar;
+        document.querySelectorAll('.pillar-btn').forEach(b => {
+          const active = b.dataset.pillar === state.pillar;
+          b.className = active
+            ? 'pillar-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+            : 'pillar-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer';
+        });
+        renderOrganogram();
+      });
+    });
+
+    document.getElementById('decision-filter').addEventListener('change', (e) => {
+      state.decisionFilter = e.target.value;
+      renderOrganogram();
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderOrganogram();
+    });
+
+    document.getElementById('btn-close-mobile-modal').addEventListener('click', () => {
+      document.getElementById('mobile-detail-modal').classList.add('hidden');
+    });
+
+    document.getElementById('mobile-detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'mobile-detail-modal') {
+        e.currentTarget.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btn-reset-plan').addEventListener('click', () => {
+      MODULES.forEach(m => { state.decisions[m.id] = m.defaultDecision; });
+      saveDecisions();
+      updateKPIs();
+      renderOrganogram();
+      renderDetail(false);
+    });
+
+    document.getElementById('btn-copy-md').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-copy-md');
+      const groups = { reuse: [], adapt: [], drop: [] };
+      MODULES.forEach(m => {
+        const d = state.decisions[m.id] || m.defaultDecision;
+        groups[d].push(m);
+      });
+      const lines = [
+        '# Escopo Inicial — App Hyo (Associação de Taekwondo)',
+        '',
+        `## Aproveitar Direto (${groups.reuse.length})`,
+        ...groups.reuse.map(m => `- **${m.name}** (\`${m.routes[0]}\`): ${m.hyoMapping}`),
+        '',
+        `## Adaptar para a Hyo (${groups.adapt.length})`,
+        ...groups.adapt.map(m => `- **${m.name}** (\`${m.routes[0]}\`): ${m.hyoMapping}`),
+        '',
+        `## Fora da v1 / Futuro (${groups.drop.length})`,
+        ...groups.drop.map(m => `- **${m.name}** (\`${m.routes[0]}\`): ${m.hyoMapping}`)
+      ];
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        btn.textContent = 'Escopo Copiado!';
+        setTimeout(() => { btn.textContent = 'Copiar Escopo Hyo (Markdown)'; }, 2200);
+      } catch (e) {
+        btn.textContent = 'Erro ao copiar';
+        setTimeout(() => { btn.textContent = 'Copiar Escopo Hyo (Markdown)'; }, 2200);
+      }
+    });
+
+    updateKPIs();
+    renderOrganogram();
+    renderDetail(false);
+  </script>
+</body>
+</html>

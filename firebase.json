@@ -11,7 +11,7 @@
       "native/**",
       "functions/**",
       "www_legacy/**",
-      "desenvolvimento/**"
+      "desenvolvimento/qrcode-*"
     ],
     "rewrites": [
       {
