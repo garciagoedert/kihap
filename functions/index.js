@@ -9,6 +9,15 @@ let stripeClient; // Lazily initialize
 const nodemailer = require('nodemailer');
 const qrcode = require('qrcode');
 const { createMercadoPagoPreference, createCartMercadoPagoPreference, getMercadoPagoPreference, getMercadoPagoPayment, searchMercadoPagoPayments, exchangeOAuthCode, getPreapprovalStatus, cancelPreapproval, createCoursePreapproval, createCourseOneTimePreference, searchMercadoPagoPaymentsByPreference } = require('./mercadopago.js');
+const {
+    PAYMENT_STATUS_MAP: CIELO_PAYMENT_STATUS_MAP,
+    isValidUuid: isValidCieloUuid,
+    sanitizeSoftDescriptor: sanitizeCieloSoftDescriptor,
+    resolveCieloCredentials,
+    createCieloCheckoutOrder,
+    extractCieloPaymentDetails,
+    queryCieloSalesByMerchantOrderId
+} = require('./cielo.js');
 const { createPagarmeOrder, getPagarmeOrder, syncPagarmeSalesStatus, createPagarmeSubscription, cancelPagarmeSubscription } = require('./pagarme.js');
 const { syncEvoToOlist, syncEvoToOlistScheduled, getStudentPurchases } = require('./olist.js');
 const { getActiveStudentsFromUnit, getProspectsFromUnit } = require('./evo.js');
@@ -923,7 +932,16 @@ async function updateSaleToPaid(saleId, saleData, providerPaymentId = null, paym
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...eventUpdateData
     };
-    if (providerPaymentId) updateData.mercadoPagoPaymentId = providerPaymentId;
+    if (providerPaymentId) {
+        if (saleData.paymentProvider === 'cielo' || (paymentDetails && paymentDetails.provider === 'cielo')) {
+            updateData.cieloPaymentId = providerPaymentId;
+            if (paymentDetails && paymentDetails.tid) {
+                updateData.cieloTid = paymentDetails.tid;
+            }
+        } else {
+            updateData.mercadoPagoPaymentId = providerPaymentId;
+        }
+    }
     if (paymentDetails) updateData.paymentDetails = paymentDetails;
     
     await docRef.update(updateData);
@@ -1423,6 +1441,8 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
 
         const saleDocIds = [];
         let mpAccountId = 'default';
+        let paymentProvider = 'mercadopago';
+        let cieloAccountId = 'default';
         let subscriptionProduct = null;
         let subscriptionItem = null;
         
@@ -1438,6 +1458,12 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
             // Pega o mpAccountId do primeiro produto que tiver um conta customizada
             if (mpAccountId === 'default' && productData.mpAccountId && productData.mpAccountId !== 'default') {
                 mpAccountId = productData.mpAccountId;
+            }
+            if (!productData.isSubscription && productData.paymentProvider === 'cielo') {
+                paymentProvider = 'cielo';
+                if (cieloAccountId === 'default' && productData.cieloAccountId && productData.cieloAccountId !== 'default') {
+                    cieloAccountId = productData.cieloAccountId;
+                }
             }
 
             if (productData.isSubscription) {
@@ -1513,6 +1539,66 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
 
         if(saleDocIds.length === 0) {
              return res.status(400).json({ error: 'Nenhum produto válido no carrinho.' });
+        }
+
+        if (!subscriptionProduct && paymentProvider === 'cielo') {
+            console.log(`[createCartCheckoutSession] Roteando carrinho para Checkout Cielo (conta: ${cieloAccountId}).`);
+            const cieloItems = [];
+            for (const cartItem of cartItems) {
+                const itemName = cartItem.productName || cartItem.name || 'Produto Kihap';
+                if (Array.isArray(cartItem.formDataList) && cartItem.formDataList.length > 0) {
+                    for (const itemFormData of cartItem.formDataList) {
+                        const unitAmount = (itemFormData.priceData && typeof itemFormData.priceData.amount === 'number')
+                            ? itemFormData.priceData.amount
+                            : Math.round((cartItem.totalAmount || 0) / cartItem.formDataList.length);
+                        cieloItems.push({
+                            name: itemName,
+                            description: itemFormData.userName ? `${itemName} - ${itemFormData.userName}` : itemName,
+                            unitPriceCents: unitAmount,
+                            quantity: 1,
+                            type: 'Digital'
+                        });
+                    }
+                }
+                if (Array.isArray(cartItem.recommendedItems)) {
+                    for (const recItem of cartItem.recommendedItems) {
+                        const qty = Math.max(1, parseInt(recItem.quantity, 10) || 1);
+                        cieloItems.push({
+                            name: recItem.productName || 'Item Adicional',
+                            description: recItem.productName || 'Item Adicional',
+                            unitPriceCents: Math.round((recItem.amount || 0) / qty),
+                            quantity: qty,
+                            type: 'Digital'
+                        });
+                    }
+                }
+            }
+
+            const cieloOrder = await createCieloCheckoutOrder(db, {
+                items: cieloItems,
+                finalTotalAmount,
+                saleDocIds,
+                cieloAccountId,
+                buyerData: globalUserData,
+                paymentMethod: selectedPaymentMethod
+            });
+
+            const batch = db.batch();
+            for (const docId of saleDocIds) {
+                batch.update(db.collection('inscricoesFaixaPreta').doc(docId), {
+                    paymentProvider: 'cielo',
+                    cieloOrderNumber: cieloOrder.orderNumber,
+                    cieloAccountId: cieloOrder.cieloAccountId,
+                    checkoutUrl: cieloOrder.checkoutUrl
+                });
+            }
+            await batch.commit();
+
+            return res.status(200).json({
+                checkoutUrl: cieloOrder.checkoutUrl,
+                provider: 'cielo',
+                orderNumber: cieloOrder.orderNumber
+            });
         }
 
         let mpPreference;
@@ -1859,6 +1945,60 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
             }
         }
 
+        if (!product.isSubscription && product.paymentProvider === 'cielo') {
+            const targetCieloAccountId = product.cieloAccountId || 'default';
+            console.log(`[createCheckoutSession] Criando ordem Checkout Cielo (conta: ${targetCieloAccountId})...`);
+
+            const cieloItems = formDataList.map((fd) => ({
+                name: product.name,
+                description: fd.userName ? `${product.name} - ${fd.userName}` : product.name,
+                unitPriceCents: fd.priceData.amount,
+                quantity: 1,
+                type: 'Digital'
+            }));
+
+            if (recommendedItems && recommendedItems.length > 0) {
+                for (const item of recommendedItems) {
+                    const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+                    cieloItems.push({
+                        name: item.productName || 'Item Recomendado',
+                        description: item.productName || 'Item Recomendado',
+                        unitPriceCents: Math.round((item.amount || 0) / qty),
+                        quantity: qty,
+                        type: 'Digital'
+                    });
+                }
+            }
+
+            const cieloOrder = await createCieloCheckoutOrder(db, {
+                items: cieloItems,
+                finalTotalAmount,
+                saleDocIds,
+                cieloAccountId: targetCieloAccountId,
+                buyerData: formDataList[0] || {},
+                paymentMethod: selectedPaymentMethod
+            });
+
+            const batch = db.batch();
+            for (const docId of saleDocIds) {
+                batch.update(db.collection('inscricoesFaixaPreta').doc(docId), {
+                    paymentProvider: 'cielo',
+                    cieloOrderNumber: cieloOrder.orderNumber,
+                    cieloAccountId: cieloOrder.cieloAccountId,
+                    checkoutUrl: cieloOrder.checkoutUrl
+                });
+            }
+            await batch.commit();
+
+            const responsePayload = {
+                checkoutUrl: cieloOrder.checkoutUrl,
+                provider: 'cielo',
+                orderNumber: cieloOrder.orderNumber
+            };
+            console.log('[createCheckoutSession] Enviando resposta Cielo para o cliente:', JSON.stringify(responsePayload, null, 2));
+            return res.status(200).json(responsePayload);
+        }
+
         console.log('[createCheckoutSession] Criando preferência no Mercado Pago...');
         const notificationUrl = getNotificationUrl('mercadopagoWebhook', product.mpAccountId);
         const mpPreference = await createMercadoPagoPreference(product, formDataList, finalTotalAmount, saleDocIds, notificationUrl, selectedPaymentMethod);
@@ -1897,13 +2037,102 @@ exports.verifyPayment = functions.https.onRequest(async (req, res) => {
         return;
     }
 
-    const { sessionId, pagarme_order_id, preference_id, collection_status } = req.body;
+    const { sessionId, pagarme_order_id, preference_id, collection_status, cielo_order_number } = req.body;
 
-    if (!sessionId && !pagarme_order_id && !preference_id) {
-        return res.status(400).send('Session ID, Pagar.me Order ID ou Preference ID é obrigatório.');
+    if (!sessionId && !pagarme_order_id && !preference_id && !cielo_order_number) {
+        return res.status(400).send('Session ID, Pagar.me Order ID, Preference ID ou Cielo Order Number é obrigatório.');
     }
 
     try {
+        if (cielo_order_number) {
+            const cleanOrderNumber = String(cielo_order_number).trim();
+            const cieloOrderSnap = await db.collection('cieloOrders').doc(cleanOrderNumber).get();
+            const cieloOrderData = cieloOrderSnap.exists ? (cieloOrderSnap.data() || {}) : null;
+
+            let saleDocIds = (cieloOrderData && Array.isArray(cieloOrderData.saleDocIds))
+                ? [...cieloOrderData.saleDocIds]
+                : [];
+
+            if (saleDocIds.length === 0) {
+                const salesSnap = await db.collection('inscricoesFaixaPreta')
+                    .where('cieloOrderNumber', '==', cleanOrderNumber)
+                    .get();
+                if (!salesSnap.empty) {
+                    saleDocIds = salesSnap.docs.map((doc) => doc.id);
+                }
+            }
+
+            if (saleDocIds.length === 0) {
+                return res.status(200).json({
+                    status: 'error_registration',
+                    message: 'Pedido Cielo não encontrado.'
+                });
+            }
+
+            const saleRefs = saleDocIds.map((id) => db.collection('inscricoesFaixaPreta').doc(id));
+            let saleSnaps = await Promise.all(saleRefs.map((ref) => ref.get()));
+            let existingSales = saleSnaps.filter((s) => s.exists);
+            let allPaid = existingSales.length > 0 && existingSales.every((s) => (s.data() || {}).paymentStatus === 'paid');
+
+            if (!allPaid) {
+                try {
+                    const accountIdToQuery = cieloOrderData?.cieloAccountId || 'default';
+                    const creds = await resolveCieloCredentials(db, accountIdToQuery);
+                    const queryData = await queryCieloSalesByMerchantOrderId(cleanOrderNumber, creds.merchantId, creds.merchantKey);
+                    const payments = Array.isArray(queryData?.Payments) ? queryData.Payments : [];
+                    const paidPayment = payments.find((p) => Number(p.Status) === 2);
+
+                    if (paidPayment) {
+                        const queryDetails = {
+                            provider: 'cielo',
+                            method: 'cielo',
+                            paymentMethodId: 'cielo',
+                            tid: paidPayment.Tid || null,
+                            nsu: paidPayment.ProofOfSale || null,
+                            cieloOrderNumber: cleanOrderNumber,
+                            statusCode: 2,
+                            statusLabel: 'paid',
+                            dateApproved: new Date().toISOString()
+                        };
+                        for (const snap of existingSales) {
+                            const sData = snap.data() || {};
+                            if (sData.paymentStatus === 'pending') {
+                                await updateSaleToPaid(snap.id, sData, paidPayment.PaymentId || cleanOrderNumber, queryDetails);
+                            }
+                        }
+                        if (cieloOrderSnap.exists) {
+                            await cieloOrderSnap.ref.set({
+                                status: 'paid',
+                                lastStatusCode: 2,
+                                lastStatusLabel: 'paid',
+                                tid: paidPayment.Tid || null,
+                                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                            }, { merge: true });
+                        }
+                        saleSnaps = await Promise.all(saleRefs.map((ref) => ref.get()));
+                        existingSales = saleSnaps.filter((s) => s.exists);
+                        allPaid = existingSales.length > 0 && existingSales.every((s) => (s.data() || {}).paymentStatus === 'paid');
+                    }
+                } catch (queryErr) {
+                    console.warn(`[verifyPayment] Consulta Cielo falhou para pedido ${cleanOrderNumber}:`, queryErr.message);
+                }
+            }
+
+            if (allPaid) {
+                return res.status(200).json({
+                    status: 'success',
+                    saleIds: saleDocIds,
+                    message: 'Pagamento Cielo confirmado com sucesso.'
+                });
+            }
+
+            return res.status(200).json({
+                status: 'pending',
+                saleIds: saleDocIds,
+                message: 'Seu pedido foi registrado na Cielo e aguarda confirmação do pagamento. Você receberá a confirmação por e-mail assim que aprovado.'
+            });
+        }
+
         let isPaid = false;
         let firestoreDocIds;
         let paymentProviderId;
@@ -2949,6 +3178,107 @@ exports.mercadopagoWebhook = functions.https.onRequest(async (req, res) => {
     }
 
     res.status(200).send();
+});
+
+// Webhook para receber Notificações e Mudanças de Status do Checkout Cielo
+exports.cieloWebhook = functions.https.onRequest(async (req, res) => {
+    const bodyObj = (req.body && typeof req.body === 'object') ? req.body : {};
+    const queryObj = (req.query && typeof req.query === 'object') ? req.query : {};
+    const payload = { ...queryObj, ...bodyObj };
+
+    const orderNumber = String(payload.order_number || payload.OrderNumber || '').trim();
+    const checkoutCieloOrderNumber = String(
+        payload.checkout_cielo_order_number || payload.CheckoutCieloOrderNumber || ''
+    ).trim();
+    const rawStatus = payload.payment_status ?? payload.PaymentStatus;
+    const paymentStatus = Number(rawStatus);
+
+    console.log(
+        `[Cielo Webhook] Recebido evento: order_number=${orderNumber}, checkout_cielo_order_number=${checkoutCieloOrderNumber}, payment_status=${rawStatus}`,
+        JSON.stringify(payload)
+    );
+
+    try {
+        await db.collection('webhook_logs').add({
+            provider: 'cielo',
+            topic: Number.isFinite(paymentStatus) ? `status_${paymentStatus}` : 'notification',
+            resourceId: orderNumber || checkoutCieloOrderNumber || 'unknown',
+            checkoutCieloOrderNumber: checkoutCieloOrderNumber || null,
+            payload,
+            receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+    } catch (logError) {
+        console.error('[Cielo Webhook] Falha ao salvar log no Firestore:', logError);
+    }
+
+    if (!orderNumber) {
+        console.warn('[Cielo Webhook] order_number ausente no payload.');
+        return res.status(200).send('OK');
+    }
+
+    try {
+        const cieloOrderRef = db.collection('cieloOrders').doc(orderNumber);
+        const cieloOrderSnap = await cieloOrderRef.get();
+        let saleDocIds = cieloOrderSnap.exists && Array.isArray(cieloOrderSnap.data().saleDocIds)
+            ? [...cieloOrderSnap.data().saleDocIds]
+            : [];
+
+        if (saleDocIds.length === 0) {
+            const fallbackSnap = await db.collection('inscricoesFaixaPreta')
+                .where('cieloOrderNumber', '==', orderNumber)
+                .get();
+            if (!fallbackSnap.empty) {
+                saleDocIds = fallbackSnap.docs.map((d) => d.id);
+            }
+        }
+
+        const statusLabel = CIELO_PAYMENT_STATUS_MAP[paymentStatus] || 'unknown';
+        const tid = String(payload.tid || payload.Tid || '').trim() || null;
+
+        const orderUpdate = {
+            lastStatusCode: Number.isFinite(paymentStatus) ? paymentStatus : null,
+            lastStatusLabel: statusLabel,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+        if (checkoutCieloOrderNumber) orderUpdate.checkoutCieloOrderNumber = checkoutCieloOrderNumber;
+        if (tid) orderUpdate.tid = tid;
+        if (paymentStatus === 2) {
+            orderUpdate.status = 'paid';
+        } else if ([3, 4, 5, 8].includes(paymentStatus)) {
+            orderUpdate.status = statusLabel;
+        }
+
+        await cieloOrderRef.set(orderUpdate, { merge: true });
+
+        if (paymentStatus === 2) {
+            if (saleDocIds.length === 0) {
+                console.warn(`[Cielo Webhook] Pagamento aprovado para ${orderNumber}, mas nenhuma venda vinculada foi encontrada.`);
+                return res.status(200).send('OK');
+            }
+
+            const paymentDetails = extractCieloPaymentDetails(payload);
+            const providerPaymentId = checkoutCieloOrderNumber || tid || orderNumber;
+
+            console.log(`[Cielo Webhook] Pagamento aprovado para pedido ${orderNumber}. Atualizando ${saleDocIds.length} venda(s).`);
+
+            for (const docId of saleDocIds) {
+                const docRef = db.collection('inscricoesFaixaPreta').doc(docId);
+                const saleSnap = await docRef.get();
+                if (!saleSnap.exists) {
+                    console.warn(`[Cielo Webhook] Documento de venda ${docId} não encontrado.`);
+                    continue;
+                }
+                const saleData = saleSnap.data();
+                await updateSaleToPaid(docId, saleData, providerPaymentId, paymentDetails);
+            }
+        } else {
+            console.log(`[Cielo Webhook] Pedido ${orderNumber} com status ${paymentStatus} (${statusLabel}). Aguardando.`);
+        }
+    } catch (error) {
+        console.error('[Cielo Webhook] Erro ao processar webhook:', error);
+    }
+
+    return res.status(200).send('OK');
 });
 
 // Função para sincronizar vendas pendentes do Mercado Pago (Manual ou Agendada)
@@ -4753,6 +5083,141 @@ exports.saveManualMercadoPagoAccount = functions
                 ? `Conta "${label}" atualizada com sucesso!`
                 : `Conta "${label}" validada e cadastrada com sucesso!`
         };
+    });
+
+async function assertCallerIsAdmin(context, deniedMessage) {
+    if (!context.auth) {
+        throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado.');
+    }
+
+    const isTokenAdmin = context.auth.token?.admin === true || context.auth.token?.isAdmin === true;
+    if (isTokenAdmin) return;
+
+    const callerSnap = await db.collection('users').doc(context.auth.uid).get();
+    const callerData = callerSnap.exists ? (callerSnap.data() || {}) : {};
+    const isDocAdmin = callerData.isAdmin === true || callerData.isAdmin === 'true';
+    if (!isDocAdmin) {
+        throw new functions.https.HttpsError('permission-denied', deniedMessage);
+    }
+}
+
+function normalizeAccountSlug(raw) {
+    return String(raw || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}
+
+exports.saveCieloAccount = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerIsAdmin(context, 'Apenas administradores podem gerenciar contas Cielo.');
+
+        const label = String(data?.label || '').trim();
+        if (label.length < 2 || label.length > 80) {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'Informe um Nome Fantasia / Apelido válido para a conta (entre 2 e 80 caracteres).'
+            );
+        }
+
+        const slug = normalizeAccountSlug(data?.slug || label);
+        if (!slug || slug === 'default') {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'Slug / ID inválido para a conta Cielo (não pode ficar vazio ou ser "default").'
+            );
+        }
+
+        const merchantId = String(data?.merchantId || '').trim();
+        if (!isValidCieloUuid(merchantId)) {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'Merchant ID inválido. Informe um UUID válido no formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.'
+            );
+        }
+
+        const merchantKey = String(data?.merchantKey || '').trim();
+
+        const accountRef = db.collection('cieloAccounts').doc(slug);
+        const secretRef = db.collection('cieloAccountSecrets').doc(slug);
+        const [existingAccountSnap, existingSecretSnap] = await Promise.all([
+            accountRef.get(),
+            secretRef.get()
+        ]);
+        const existingAccount = existingAccountSnap.exists ? (existingAccountSnap.data() || {}) : null;
+        const existingSecret = existingSecretSnap.exists ? (existingSecretSnap.data() || {}) : null;
+
+        const softDescriptor = sanitizeCieloSoftDescriptor(data?.softDescriptor || label);
+        const keyLast4 = merchantKey ? merchantKey.slice(-4) : (existingAccount?.keyLast4 || '');
+        const hasMerchantKey = Boolean(merchantKey || existingSecret?.merchantKey);
+        const updatedBy = context.auth.token?.email || context.auth.uid;
+
+        const accountPayload = {
+            label,
+            fantasyName: label,
+            slug,
+            merchantId,
+            softDescriptor,
+            keyLast4,
+            hasMerchantKey,
+            active: data?.active === undefined ? true : Boolean(data.active),
+            updatedBy,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+
+        if (!existingAccountSnap.exists) {
+            accountPayload.createdAt = admin.firestore.FieldValue.serverTimestamp();
+        }
+
+        await accountRef.set(accountPayload, { merge: true });
+
+        const secretPayload = {
+            merchantId,
+            updatedBy,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+        if (merchantKey) {
+            secretPayload.merchantKey = merchantKey;
+        }
+        await secretRef.set(secretPayload, { merge: true });
+
+        console.log(`[Cielo Account] Conta '${slug}' (${label}) salva por ${updatedBy}`);
+
+        return {
+            success: true,
+            id: slug,
+            label,
+            merchantId,
+            keyLast4,
+            message: existingAccountSnap.exists
+                ? `Conta Cielo "${label}" atualizada com sucesso!`
+                : `Conta Cielo "${label}" cadastrada com sucesso!`
+        };
+    });
+
+exports.deleteCieloAccount = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerIsAdmin(context, 'Apenas administradores podem remover contas Cielo.');
+
+        const slug = normalizeAccountSlug(data?.slug || data?.id || '');
+        if (!slug || slug === 'default') {
+            throw new functions.https.HttpsError(
+                'invalid-argument',
+                'ID da conta Cielo inválido para exclusão.'
+            );
+        }
+
+        await Promise.all([
+            db.collection('cieloAccounts').doc(slug).delete(),
+            db.collection('cieloAccountSecrets').doc(slug).delete()
+        ]);
+
+        console.log(`[Cielo Account] Conta '${slug}' removida por ${context.auth.token?.email || context.auth.uid}`);
+        return { success: true, id: slug };
     });
 
 // ==========================================

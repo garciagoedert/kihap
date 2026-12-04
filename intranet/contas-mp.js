@@ -5,29 +5,39 @@ import { httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { showConfirm, showAlert } from './common-ui.js';
 
 const saveManualMercadoPagoAccount = httpsCallable(functions, 'saveManualMercadoPagoAccount');
+const saveCieloAccountCallable = httpsCallable(functions, 'saveCieloAccount');
+const deleteCieloAccountCallable = httpsCallable(functions, 'deleteCieloAccount');
 
 let activeSnapshotUnsubscribe = null;
+let activeCieloSnapshotUnsubscribe = null;
 let editingAccountId = null;
+let editingCieloAccountId = null;
 let slugManuallyEdited = false;
+let cieloSlugManuallyEdited = false;
 let accountsCache = [];
+let cieloAccountsCache = [];
 
 export function setupContasMpPage() {
     onAuthReady(async (user) => {
         if (!user) return;
         const isAdmin = await checkAdminStatus(user);
         if (!isAdmin) {
-            alert('Acesso negado. Apenas administradores podem gerenciar contas Mercado Pago.');
+            alert('Acesso negado. Apenas administradores podem gerenciar contas de pagamento.');
             window.location.href = 'index.html';
             return;
         }
 
-        console.log("👤 Administrador autenticado em Contas MP:", user.email);
+        console.log("👤 Administrador autenticado em Contas Pagamento:", user.email);
 
+        setupGatewayTabs();
         setupModeSwitcher();
         setupManualForm();
         setupLinkButton();
+        setupCieloForm();
+        setupCieloCopyButtons();
         checkUrlMessages();
         loadConnectedAccounts();
+        loadCieloAccounts();
     });
 }
 
@@ -476,5 +486,386 @@ function loadConnectedAccounts() {
     }, (error) => {
         console.error("Erro ao carregar contas MP:", error);
         tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-red-500">Erro ao carregar as contas vinculadas.</td></tr>';
+    });
+}
+
+function setGatewayTab(tab) {
+    const mpTabBtn = document.getElementById('gateway-tab-mp');
+    const cieloTabBtn = document.getElementById('gateway-tab-cielo');
+    const mpSection = document.getElementById('mp-gateway-section');
+    const cieloSection = document.getElementById('cielo-gateway-section');
+
+    const isCielo = tab === 'cielo';
+    if (mpSection) mpSection.classList.toggle('hidden', isCielo);
+    if (cieloSection) cieloSection.classList.toggle('hidden', !isCielo);
+
+    const activeClasses = ['bg-white', 'dark:bg-gray-900', 'text-gray-900', 'dark:text-white', 'shadow-sm', 'font-bold'];
+    const inactiveClasses = ['text-gray-600', 'dark:text-gray-300', 'hover:text-gray-900', 'dark:hover:text-white', 'font-semibold'];
+
+    if (mpTabBtn && cieloTabBtn) {
+        if (isCielo) {
+            cieloTabBtn.classList.add(...activeClasses);
+            cieloTabBtn.classList.remove(...inactiveClasses);
+            mpTabBtn.classList.remove(...activeClasses);
+            mpTabBtn.classList.add(...inactiveClasses);
+        } else {
+            mpTabBtn.classList.add(...activeClasses);
+            mpTabBtn.classList.remove(...inactiveClasses);
+            cieloTabBtn.classList.remove(...activeClasses);
+            cieloTabBtn.classList.add(...inactiveClasses);
+        }
+    }
+}
+
+function setupGatewayTabs() {
+    const mpTabBtn = document.getElementById('gateway-tab-mp');
+    const cieloTabBtn = document.getElementById('gateway-tab-cielo');
+
+    mpTabBtn?.addEventListener('click', () => setGatewayTab('mp'));
+    cieloTabBtn?.addEventListener('click', () => setGatewayTab('cielo'));
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('tab') === 'cielo') {
+        setGatewayTab('cielo');
+    }
+}
+
+function showCieloStatusMessage(message, type = 'success') {
+    const statusDiv = document.getElementById('cielo-status');
+    if (!statusDiv) return;
+
+    statusDiv.textContent = message;
+    if (type === 'success') {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 block";
+    } else if (type === 'info') {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 block";
+    } else {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/50 block";
+    }
+}
+
+function clearCieloStatusMessage() {
+    const statusDiv = document.getElementById('cielo-status');
+    if (!statusDiv) return;
+    statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold hidden";
+    statusDiv.textContent = '';
+}
+
+function resetCieloForm() {
+    const labelInput = document.getElementById('cielo-account-label');
+    const slugInput = document.getElementById('cielo-account-slug');
+    const merchantIdInput = document.getElementById('cielo-merchant-id');
+    const merchantKeyInput = document.getElementById('cielo-merchant-key');
+    const softDescriptorInput = document.getElementById('cielo-soft-descriptor');
+    const editBanner = document.getElementById('cielo-edit-banner');
+    const keyHint = document.getElementById('cielo-key-hint');
+    const saveBtn = document.getElementById('btn-salvar-cielo');
+
+    editingCieloAccountId = null;
+    cieloSlugManuallyEdited = false;
+
+    if (labelInput) labelInput.value = '';
+    if (slugInput) {
+        slugInput.value = '';
+        slugInput.readOnly = false;
+        slugInput.classList.remove('opacity-70', 'cursor-not-allowed');
+    }
+    if (merchantIdInput) merchantIdInput.value = '';
+    if (merchantKeyInput) {
+        merchantKeyInput.value = '';
+        merchantKeyInput.type = 'password';
+        merchantKeyInput.placeholder = 'Opcional (API de consulta)';
+    }
+    if (softDescriptorInput) softDescriptorInput.value = '';
+    if (editBanner) {
+        editBanner.classList.add('hidden');
+        editBanner.classList.remove('flex');
+    }
+    if (keyHint) {
+        keyHint.textContent = 'Opcional para o Checkout Cielo; caso informada, é salva apenas no servidor.';
+    }
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-check-circle"></i> <span>Salvar Conta Cielo</span>';
+    }
+
+    const toggleIcon = document.querySelector('#toggle-cielo-key-visibility i');
+    if (toggleIcon) toggleIcon.className = 'fas fa-eye text-xs';
+}
+
+function enterEditCieloAccountMode(acc) {
+    const labelInput = document.getElementById('cielo-account-label');
+    const slugInput = document.getElementById('cielo-account-slug');
+    const merchantIdInput = document.getElementById('cielo-merchant-id');
+    const merchantKeyInput = document.getElementById('cielo-merchant-key');
+    const softDescriptorInput = document.getElementById('cielo-soft-descriptor');
+    const editBanner = document.getElementById('cielo-edit-banner');
+    const keyHint = document.getElementById('cielo-key-hint');
+    const saveBtn = document.getElementById('btn-salvar-cielo');
+
+    editingCieloAccountId = acc.id;
+    cieloSlugManuallyEdited = true;
+    clearCieloStatusMessage();
+
+    if (labelInput) labelInput.value = acc.label || acc.fantasyName || acc.id;
+    if (slugInput) {
+        slugInput.value = acc.id;
+        slugInput.readOnly = true;
+        slugInput.classList.add('opacity-70', 'cursor-not-allowed');
+    }
+    if (merchantIdInput) merchantIdInput.value = acc.merchantId || '';
+    if (merchantKeyInput) {
+        merchantKeyInput.value = '';
+        merchantKeyInput.placeholder = acc.keyLast4
+            ? `Key atual (****${acc.keyLast4}) — deixe em branco para manter`
+            : 'Deixe em branco para manter a key atual';
+    }
+    if (softDescriptorInput) softDescriptorInput.value = acc.softDescriptor || '';
+    if (editBanner) {
+        editBanner.classList.remove('hidden');
+        editBanner.classList.add('flex');
+    }
+    if (keyHint) {
+        keyHint.textContent = acc.keyLast4
+            ? `Deixe em branco para manter a Merchant Key atual (****${acc.keyLast4}) ou cole uma nova para substituir.`
+            : 'Deixe em branco para manter a Merchant Key atual ou cole uma nova.';
+    }
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-save"></i> <span>Salvar Alterações</span>';
+    }
+
+    labelInput?.focus();
+}
+
+function setupCieloForm() {
+    const labelInput = document.getElementById('cielo-account-label');
+    const slugInput = document.getElementById('cielo-account-slug');
+    const merchantIdInput = document.getElementById('cielo-merchant-id');
+    const merchantKeyInput = document.getElementById('cielo-merchant-key');
+    const softDescriptorInput = document.getElementById('cielo-soft-descriptor');
+    const toggleBtn = document.getElementById('toggle-cielo-key-visibility');
+    const cancelEditBtn = document.getElementById('btn-cancel-cielo-edit');
+    const saveBtn = document.getElementById('btn-salvar-cielo');
+
+    labelInput?.addEventListener('input', () => {
+        if (!cieloSlugManuallyEdited && !editingCieloAccountId && slugInput) {
+            slugInput.value = slugifyAccountId(labelInput.value);
+        }
+    });
+
+    slugInput?.addEventListener('input', () => {
+        if (!editingCieloAccountId) {
+            cieloSlugManuallyEdited = slugInput.value.trim().length > 0;
+        }
+    });
+
+    toggleBtn?.addEventListener('click', () => {
+        if (!merchantKeyInput) return;
+        const showing = merchantKeyInput.type === 'text';
+        merchantKeyInput.type = showing ? 'password' : 'text';
+        const icon = toggleBtn.querySelector('i');
+        if (icon) {
+            icon.className = showing ? 'fas fa-eye text-xs' : 'fas fa-eye-slash text-xs';
+        }
+    });
+
+    cancelEditBtn?.addEventListener('click', () => {
+        resetCieloForm();
+        clearCieloStatusMessage();
+    });
+
+    saveBtn?.addEventListener('click', async () => {
+        const label = labelInput?.value.trim() || '';
+        const slug = slugifyAccountId(slugInput?.value.trim() || label);
+        const merchantId = merchantIdInput?.value.trim() || '';
+        const merchantKey = merchantKeyInput?.value.trim() || '';
+        const softDescriptor = softDescriptorInput?.value.trim() || '';
+
+        if (label.length < 2) {
+            showCieloStatusMessage('Informe o Nome Fantasia ou apelido da conta Cielo.', 'error');
+            labelInput?.focus();
+            return;
+        }
+        if (!slug || slug === 'default') {
+            showCieloStatusMessage('Informe um slug válido (não pode ser "default").', 'error');
+            slugInput?.focus();
+            return;
+        }
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(merchantId)) {
+            showCieloStatusMessage('Merchant ID inválido. Utilize o UUID fornecido pela Cielo.', 'error');
+            merchantIdInput?.focus();
+            return;
+        }
+
+        const isUpdate = Boolean(editingCieloAccountId);
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Salvando conta Cielo...</span>';
+        clearCieloStatusMessage();
+
+        try {
+            const result = await saveCieloAccountCallable({
+                label,
+                slug,
+                merchantId,
+                merchantKey,
+                softDescriptor,
+                isUpdate
+            });
+            const resData = result.data || {};
+            if (resData.success) {
+                resetCieloForm();
+                showCieloStatusMessage(resData.message || 'Conta Cielo salva com sucesso!', 'success');
+            } else {
+                showCieloStatusMessage(resData.message || 'Não foi possível salvar a conta Cielo.', 'error');
+            }
+        } catch (err) {
+            console.error('Erro ao salvar conta Cielo:', err);
+            showCieloStatusMessage(err?.message || 'Erro ao salvar a conta Cielo.', 'error');
+        } finally {
+            saveBtn.disabled = false;
+            if (editingCieloAccountId) {
+                saveBtn.innerHTML = '<i class="fas fa-save"></i> <span>Salvar Alterações</span>';
+            } else {
+                saveBtn.innerHTML = '<i class="fas fa-check-circle"></i> <span>Salvar Conta Cielo</span>';
+            }
+        }
+    });
+}
+
+function setupCieloCopyButtons() {
+    document.querySelectorAll('.copy-cielo-url-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const targetId = btn.dataset.copyTarget;
+            const input = targetId ? document.getElementById(targetId) : null;
+            const value = input?.value || '';
+            if (!value) return;
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    input.select();
+                    document.execCommand('copy');
+                }
+                showCieloStatusMessage(`URL copiada: ${value}`, 'info');
+            } catch (err) {
+                console.error('Erro ao copiar URL Cielo:', err);
+                showCieloStatusMessage(`Copie manualmente: ${value}`, 'info');
+            }
+        });
+    });
+}
+
+function loadCieloAccounts() {
+    if (activeCieloSnapshotUnsubscribe) {
+        activeCieloSnapshotUnsubscribe();
+    }
+
+    const tbody = document.getElementById('cielo-accounts-table-body');
+    if (!tbody) return;
+
+    const cieloCollection = collection(db, 'cieloAccounts');
+    activeCieloSnapshotUnsubscribe = onSnapshot(cieloCollection, (snapshot) => {
+        tbody.innerHTML = '';
+        cieloAccountsCache = [];
+
+        const defaultTr = document.createElement('tr');
+        defaultTr.className = "bg-gray-50/60 dark:bg-gray-800/20 border-b border-gray-100 dark:border-gray-800";
+        defaultTr.innerHTML = `
+            <td class="p-4">
+                <div class="flex items-center font-semibold text-gray-900 dark:text-white">
+                    <span>KIHAP STORE</span>
+                    <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">Principal</span>
+                </div>
+                <div class="text-[11px] text-gray-400 font-mono mt-0.5">ID: default</div>
+            </td>
+            <td class="p-4 text-gray-500 dark:text-gray-400 font-mono text-xs">
+                <div>Conta padrão do servidor</div>
+            </td>
+            <td class="p-4 text-gray-500 dark:text-gray-400 text-sm">Ativa (Servidor)</td>
+            <td class="p-4 text-right whitespace-nowrap">
+                <span class="text-[11px] font-semibold text-gray-400 px-2 py-1 rounded bg-gray-100 dark:bg-gray-800">Padrão</span>
+            </td>
+        `;
+        tbody.appendChild(defaultTr);
+
+        if (snapshot.empty) {
+            return;
+        }
+
+        snapshot.forEach((docSnap) => {
+            const acc = docSnap.data() || {};
+            cieloAccountsCache.push({ id: docSnap.id, ...acc });
+
+            const dateStr = acc.updatedAt?.toDate
+                ? acc.updatedAt.toDate().toLocaleDateString('pt-BR')
+                : 'Desconhecido';
+            const displayName = acc.label || acc.fantasyName || docSnap.id;
+            const keyMaskHtml = acc.keyLast4
+                ? `<div class="text-[11px] text-gray-400 mt-0.5">Key: ****${escapeHtml(acc.keyLast4)}</div>`
+                : '';
+
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors group";
+            tr.innerHTML = `
+                <td class="p-4">
+                    <div class="flex items-center font-semibold text-gray-900 dark:text-white">
+                        <span>${escapeHtml(displayName)}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-400 font-mono mt-0.5">ID: ${escapeHtml(docSnap.id)}</div>
+                </td>
+                <td class="p-4 text-gray-500 dark:text-gray-400 font-mono text-xs">
+                    <div>${escapeHtml(acc.merchantId || '—')}</div>
+                    ${keyMaskHtml}
+                </td>
+                <td class="p-4 text-gray-500 dark:text-gray-400 text-sm">${escapeHtml(dateStr)}</td>
+                <td class="p-4 text-right whitespace-nowrap">
+                    <button type="button" class="edit-cielo-account-btn text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 p-2 rounded-lg transition-colors text-sm mr-1"
+                        data-id="${escapeHtml(docSnap.id)}" title="Editar Conta Cielo">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="delete-cielo-account-btn text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 p-2 rounded-lg transition-colors text-sm"
+                        data-id="${escapeHtml(docSnap.id)}" title="Remover Conta Cielo">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.edit-cielo-account-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const docId = btn.dataset.id;
+                const acc = cieloAccountsCache.find((item) => item.id === docId);
+                if (acc) {
+                    enterEditCieloAccountMode(acc);
+                }
+            });
+        });
+
+        tbody.querySelectorAll('.delete-cielo-account-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const docId = btn.dataset.id;
+                showConfirm(
+                    'Tem certeza que deseja remover esta conta Cielo? Produtos que dependem dela não poderão gerar novas ordens até outra conta ser selecionada.',
+                    async () => {
+                        try {
+                            await deleteCieloAccountCallable({ slug: docId });
+                            if (editingCieloAccountId === docId) {
+                                resetCieloForm();
+                            }
+                            showAlert('Conta Cielo removida com sucesso.', 'Sucesso');
+                        } catch (error) {
+                            console.error('Erro ao deletar conta Cielo:', error);
+                            showAlert('Erro ao remover conta Cielo: ' + error.message, 'Erro');
+                        }
+                    },
+                    'Remover Conta Cielo'
+                );
+            });
+        });
+    }, (error) => {
+        console.error("Erro ao carregar contas Cielo:", error);
+        tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-red-500">Erro ao carregar as contas Cielo.</td></tr>';
     });
 }

@@ -303,6 +303,25 @@ service cloud.firestore {
       allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
+    // Regra para as Contas do Checkout Cielo (mutações exclusivas via Cloud Functions saveCieloAccount / deleteCieloAccount)
+    match /cieloAccounts/{accountId} {
+      allow read: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isStore == true
+      );
+      allow write: if false;
+    }
+
+    // Regra para os Segredos das Contas Cielo (acesso exclusivo via Cloud Functions Admin SDK)
+    match /cieloAccountSecrets/{accountId} {
+      allow read, write: if false;
+    }
+
+    // Regra para os Pedidos do Checkout Cielo (acesso exclusivo via Cloud Functions Admin SDK)
+    match /cieloOrders/{orderNumber} {
+      allow read, write: if false;
+    }
+
     // Regra para Leads do site
     match /leads/{leadId} {
       allow create: if true;

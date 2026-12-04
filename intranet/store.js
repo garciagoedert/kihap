@@ -448,8 +448,23 @@ export async function setupStorePage() {
     const productSizesLabelInput = document.getElementById('product-sizes-label');
     const productVariantsLabelInput = document.getElementById('product-variants-label');
     const recommendedProductsSelect = document.getElementById('recommended-products');
+    const productPaymentProviderSelect = document.getElementById('product-payment-provider');
+    const productMpAccountWrapper = document.getElementById('product-mp-account-wrapper');
     const productMpAccountSelect = document.getElementById('product-mp-account');
+    const productCieloAccountWrapper = document.getElementById('product-cielo-account-wrapper');
+    const productCieloAccountSelect = document.getElementById('product-cielo-account');
     const productMpSplitInput = document.getElementById('product-mp-split');
+
+    const syncPaymentProviderUI = () => {
+        const provider = productPaymentProviderSelect ? productPaymentProviderSelect.value : 'mercadopago';
+        const isCielo = provider === 'cielo';
+        if (productMpAccountWrapper) productMpAccountWrapper.classList.toggle('hidden', isCielo);
+        if (productCieloAccountWrapper) productCieloAccountWrapper.classList.toggle('hidden', !isCielo);
+    };
+
+    if (productPaymentProviderSelect) {
+        productPaymentProviderSelect.addEventListener('change', syncPaymentProviderUI);
+    }
     const subscriptionFrequencyContainer = document.getElementById('subscription-frequency-container');
     const subscriptionFrequencyInput = document.getElementById('subscription-frequency');
     const saveProductBtn = document.getElementById('save-product-btn');
@@ -1248,6 +1263,27 @@ export async function setupStorePage() {
             });
         } catch (error) {
             console.error('Error fetching MP Accounts:', error);
+        }
+    };
+
+    const fetchCieloAccounts = async () => {
+        if (!productCieloAccountSelect) return;
+        try {
+            const q = query(collection(db, 'cieloAccounts'));
+            const querySnapshot = await getDocs(q);
+
+            productCieloAccountSelect.innerHTML = '<option value="default">KIHAP STORE (Padrão)</option>';
+
+            querySnapshot.forEach((docSnap) => {
+                const account = docSnap.data() || {};
+                if (account.active === false) return;
+                const option = document.createElement('option');
+                option.value = docSnap.id;
+                option.textContent = account.label || account.fantasyName || docSnap.id;
+                productCieloAccountSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error fetching Cielo Accounts:', error);
         }
     };
 
@@ -2652,6 +2688,10 @@ export async function setupStorePage() {
             if (seatMapConfigContainer) seatMapConfigContainer.classList.add('hidden');
             if (eventSessionsContainer) eventSessionsContainer.innerHTML = '';
             if (intranetSeatGridContainer) intranetSeatGridContainer.innerHTML = '';
+            if (productPaymentProviderSelect) productPaymentProviderSelect.value = 'mercadopago';
+            if (productMpAccountSelect) productMpAccountSelect.value = 'default';
+            if (productCieloAccountSelect) productCieloAccountSelect.value = 'default';
+            syncPaymentProviderUI();
             openProductEditor();
         });
     }
@@ -2850,7 +2890,9 @@ Requisitos:
                     controlStock: productControlStockInput.checked,
                     customUnits: productCustomUnitsInput.value ? productCustomUnitsInput.value.split(/,|\n/).map(u => u.trim()).filter(u => u) : [],
                     recommendedProducts: Array.from(recommendedProductsSelect.selectedOptions).map(option => option.value),
+                    paymentProvider: productPaymentProviderSelect ? productPaymentProviderSelect.value : 'mercadopago',
                     mpAccountId: productMpAccountSelect ? productMpAccountSelect.value : 'default',
+                    cieloAccountId: productCieloAccountSelect ? productCieloAccountSelect.value : 'default',
                     mpSplitPercentage: productMpSplitInput ? (parseFloat(productMpSplitInput.value) || 0) : 0,
                     sizesLabel: productSizesLabelInput ? productSizesLabelInput.value : '',
                     variantsLabel: productVariantsLabelInput ? productVariantsLabelInput.value : '',
@@ -3337,7 +3379,10 @@ Requisitos:
                 }
                 productCustomUnitsInput.value = product.customUnits ? product.customUnits.join('\n') : '';
                 
+                if (productPaymentProviderSelect) productPaymentProviderSelect.value = product.paymentProvider || 'mercadopago';
                 if (productMpAccountSelect) productMpAccountSelect.value = product.mpAccountId || 'default';
+                if (productCieloAccountSelect) productCieloAccountSelect.value = product.cieloAccountId || 'default';
+                syncPaymentProviderUI();
                 if (productMpSplitInput) productMpSplitInput.value = product.mpSplitPercentage || '';
 
                 if (product.isTicket) {
@@ -5907,7 +5952,7 @@ Requisitos:
 
         // 2. Secondary non-blocking data (deferred so page is immediately responsive)
         setTimeout(async () => {
-            await fetchMpAccounts();
+            await Promise.all([fetchMpAccounts(), fetchCieloAccounts()]);
             populateEventFilter();
             populateBIFilters();
         }, 150);
