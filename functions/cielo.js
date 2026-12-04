@@ -185,17 +185,17 @@ function buildReconciledCartItems(rawItems, finalTotalAmount) {
     const normalized = (Array.isArray(rawItems) ? rawItems : [])
         .map((item) => {
             const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
-            const unitPriceCents = Math.max(1, Math.round(Number(item.unitPriceCents ?? item.amount ?? 0)));
+            const rawUnitCents = Math.round(Number(item.unitPriceCents ?? item.amount ?? 0));
             const type = ['Asset', 'Digital', 'Service'].includes(item.type) ? item.type : 'Digital';
             return {
                 name: sanitizeCieloText(item.name || item.productName || 'Produto Kihap', 128) || 'Produto Kihap',
                 description: sanitizeCieloText(item.description || item.name || item.productName || 'Pedido Kihap', 256),
-                unitPriceCents,
+                unitPriceCents: rawUnitCents,
                 quantity,
                 type
             };
         })
-        .filter((item) => item.quantity > 0);
+        .filter((item) => item.quantity > 0 && item.unitPriceCents > 0);
 
     if (normalized.length === 0) {
         const fallbackAmount = Math.max(1, Math.round(Number(finalTotalAmount || 100)));

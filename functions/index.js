@@ -1597,7 +1597,8 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
             return res.status(200).json({
                 checkoutUrl: cieloOrder.checkoutUrl,
                 provider: 'cielo',
-                orderNumber: cieloOrder.orderNumber
+                orderNumber: cieloOrder.orderNumber,
+                saleIds: saleDocIds
             });
         }
 
@@ -1635,7 +1636,7 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
             await batch.commit();
         }
 
-        res.status(200).json({ checkoutUrl: checkoutUrl, provider: 'mercadopago', preferenceId: mpPreference.id });
+        res.status(200).json({ checkoutUrl: checkoutUrl, provider: 'mercadopago', preferenceId: mpPreference.id, saleIds: saleDocIds });
     } catch (error) {
         console.error('Error creating cart checkout session:', error);
         res.status(500).json({ error: 'Ocorreu um erro interno no servidor.' });
@@ -1993,7 +1994,8 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
             const responsePayload = {
                 checkoutUrl: cieloOrder.checkoutUrl,
                 provider: 'cielo',
-                orderNumber: cieloOrder.orderNumber
+                orderNumber: cieloOrder.orderNumber,
+                saleIds: saleDocIds
             };
             console.log('[createCheckoutSession] Enviando resposta Cielo para o cliente:', JSON.stringify(responsePayload, null, 2));
             return res.status(200).json(responsePayload);
@@ -2011,7 +2013,7 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
         const isSandbox = process.env.MERCADOPAGO_ACCESS_TOKEN && process.env.MERCADOPAGO_ACCESS_TOKEN.startsWith('TEST-');
         const checkoutUrl = isSandbox ? mpPreference.sandbox_init_point : mpPreference.init_point;
 
-        const responsePayload = { checkoutUrl: checkoutUrl, provider: 'mercadopago', preferenceId: mpPreference.id };
+        const responsePayload = { checkoutUrl: checkoutUrl, provider: 'mercadopago', preferenceId: mpPreference.id, saleIds: saleDocIds };
         console.log('[createCheckoutSession] Enviando resposta para o cliente:', JSON.stringify(responsePayload, null, 2));
         res.status(200).json(responsePayload);
     } catch (error) {
@@ -2024,9 +2026,6 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
 
 // Nova Cloud Function para verificar o pagamento na página de sucesso
 exports.verifyPayment = functions.https.onRequest(async (req, res) => {
-    if (!stripeClient) {
-        stripeClient = stripe(process.env.STRIPE_SECRET_KEY);
-    }
     // Permitir CORS
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, POST');
@@ -2138,6 +2137,12 @@ exports.verifyPayment = functions.https.onRequest(async (req, res) => {
         let paymentProviderId;
 
         if (sessionId) {
+            if (!process.env.STRIPE_SECRET_KEY) {
+                return res.status(500).json({ status: 'error', message: 'Stripe não configurado no servidor.' });
+            }
+            if (!stripeClient) {
+                stripeClient = stripe(process.env.STRIPE_SECRET_KEY);
+            }
             paymentProviderId = sessionId;
             const session = await stripeClient.checkout.sessions.retrieve(sessionId);
             isPaid = session.payment_status === 'paid';
@@ -5085,20 +5090,28 @@ exports.saveManualMercadoPagoAccount = functions
         };
     });
 
-async function assertCallerIsAdmin(context, deniedMessage) {
+async function assertCallerHasAnyRole(context, roles, deniedMessage) {
     if (!context.auth) {
         throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado.');
     }
 
-    const isTokenAdmin = context.auth.token?.admin === true || context.auth.token?.isAdmin === true;
-    if (isTokenAdmin) return;
+    const tokenClaims = context.auth.token || {};
+    const hasTokenRole = roles.some((r) => {
+        const shortName = r.replace(/^is/, '').toLowerCase();
+        return tokenClaims[r] === true || tokenClaims[shortName] === true;
+    });
+    if (hasTokenRole) return;
 
     const callerSnap = await db.collection('users').doc(context.auth.uid).get();
     const callerData = callerSnap.exists ? (callerSnap.data() || {}) : {};
-    const isDocAdmin = callerData.isAdmin === true || callerData.isAdmin === 'true';
-    if (!isDocAdmin) {
+    const hasDocRole = roles.some((r) => callerData[r] === true || callerData[r] === 'true');
+    if (!hasDocRole) {
         throw new functions.https.HttpsError('permission-denied', deniedMessage);
     }
+}
+
+async function assertCallerIsAdmin(context, deniedMessage) {
+    return assertCallerHasAnyRole(context, ['isAdmin'], deniedMessage);
 }
 
 function normalizeAccountSlug(raw) {
@@ -5218,6 +5231,107 @@ exports.deleteCieloAccount = functions
 
         console.log(`[Cielo Account] Conta '${slug}' removida por ${context.auth.token?.email || context.auth.uid}`);
         return { success: true, id: slug };
+    });
+
+exports.regenerateCieloCheckoutLink = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerHasAnyRole(
+            context,
+            ['isAdmin', 'isStore'],
+            'Apenas administradores ou operadores da Store podem gerar novo link Cielo.'
+        );
+
+        const saleId = String(data?.saleId || '').trim();
+        if (!saleId) {
+            throw new functions.https.HttpsError('invalid-argument', 'saleId é obrigatório.');
+        }
+
+        const primaryRef = db.collection('inscricoesFaixaPreta').doc(saleId);
+        const primarySnap = await primaryRef.get();
+        if (!primarySnap.exists) {
+            throw new functions.https.HttpsError('not-found', 'Venda não encontrada.');
+        }
+
+        const primarySale = primarySnap.data() || {};
+        if (primarySale.paymentStatus !== 'pending') {
+            throw new functions.https.HttpsError(
+                'failed-precondition',
+                'Apenas vendas pendentes podem receber um novo link de pagamento.'
+            );
+        }
+
+        let siblingSnaps = [primarySnap];
+        if (primarySale.cieloOrderNumber) {
+            const groupSnap = await db.collection('inscricoesFaixaPreta')
+                .where('cieloOrderNumber', '==', primarySale.cieloOrderNumber)
+                .get();
+            const pendingSiblings = groupSnap.docs.filter((d) => (d.data() || {}).paymentStatus === 'pending');
+            if (pendingSiblings.length > 0) {
+                siblingSnaps = pendingSiblings;
+            }
+        }
+
+        const saleDocIds = siblingSnaps.map((s) => s.id);
+        let totalAmount = 0;
+        const items = [];
+
+        for (const snap of siblingSnaps) {
+            const sData = snap.data() || {};
+            const amt = Math.round(Number(sData.amountTotal || 0));
+            if (amt > 0) {
+                totalAmount += amt;
+                const pName = sData.productName || 'Produto Kihap';
+                items.push({
+                    name: pName,
+                    description: sData.userName ? `${pName} - ${sData.userName}` : pName,
+                    unitPriceCents: amt,
+                    quantity: 1,
+                    type: 'Digital'
+                });
+            }
+        }
+
+        if (totalAmount <= 0 || items.length === 0) {
+            throw new functions.https.HttpsError(
+                'failed-precondition',
+                'Não há valor positivo pendente para gerar link Cielo.'
+            );
+        }
+
+        const newOrder = await createCieloCheckoutOrder(db, {
+            items,
+            finalTotalAmount: totalAmount,
+            saleDocIds,
+            cieloAccountId: primarySale.cieloAccountId || 'default',
+            buyerData: {
+                userName: primarySale.payerName || primarySale.userName,
+                userEmail: primarySale.userEmail,
+                userCpf: primarySale.userCpf,
+                userPhone: primarySale.userPhone
+            },
+            paymentMethod: primarySale.paymentMethod || 'card'
+        });
+
+        const batch = db.batch();
+        for (const docId of saleDocIds) {
+            batch.update(db.collection('inscricoesFaixaPreta').doc(docId), {
+                paymentProvider: 'cielo',
+                cieloOrderNumber: newOrder.orderNumber,
+                cieloAccountId: newOrder.cieloAccountId,
+                checkoutUrl: newOrder.checkoutUrl
+            });
+        }
+        await batch.commit();
+
+        console.log(`[Cielo] Novo link ${newOrder.orderNumber} gerado para venda(s) [${saleDocIds.join(', ')}] por ${context.auth.token?.email || context.auth.uid}`);
+
+        return {
+            success: true,
+            checkoutUrl: newOrder.checkoutUrl,
+            orderNumber: newOrder.orderNumber,
+            saleIds: saleDocIds
+        };
     });
 
 // ==========================================

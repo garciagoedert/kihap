@@ -5150,22 +5150,52 @@ Requisitos:
         // Recover Cart button logic
         if (sale.paymentStatus === 'pending') {
             recoverCartBtnModal.classList.remove('hidden');
-            recoverCartBtnModal.onclick = () => {
-                if (!sale.mercadoPagoPreferenceId && !sale.checkoutUrl) {
-                    alert('Não foi possível encontrar o ID do Mercado Pago (Preferência) salvo para esta venda.\n\nVendas criadas antes desta atualização podem não possuir este dado salvo.');
-                    return;
-                }
-                // Prefere o checkoutUrl salvo (init_point original). Fallback: reconstrói a URL
+            recoverCartBtnModal.disabled = false;
+            recoverCartBtnModal.onclick = async () => {
                 let link = sale.checkoutUrl || null;
-                if (!link) {
-                    const isSub = sale.isSubscription || false;
-                    link = isSub
-                        ? `https://www.mercadopago.com.br/preapproval/client/signin?preapproval_id=${sale.mercadoPagoPreferenceId}`
-                        : `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${sale.mercadoPagoPreferenceId}`;
+
+                if (sale.paymentProvider === 'cielo' || sale.cieloOrderNumber) {
+                    const origText = recoverCartBtnModal.innerHTML;
+                    recoverCartBtnModal.disabled = true;
+                    recoverCartBtnModal.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Gerando novo link Cielo...';
+                    try {
+                        const functions = getFunctions();
+                        const regenerateCieloCheckoutLink = httpsCallable(functions, 'regenerateCieloCheckoutLink');
+                        const result = await regenerateCieloCheckoutLink({ saleId });
+                        const resData = result.data || {};
+                        if (!resData.checkoutUrl) {
+                            throw new Error('Link Cielo não retornado pelo servidor.');
+                        }
+                        link = resData.checkoutUrl;
+                        sale.checkoutUrl = resData.checkoutUrl;
+                        if (resData.orderNumber) sale.cieloOrderNumber = resData.orderNumber;
+                    } catch (err) {
+                        console.error('Erro ao gerar novo link Cielo:', err);
+                        alert('Não foi possível gerar um novo link Cielo: ' + (err?.message || 'Erro desconhecido.'));
+                        return;
+                    } finally {
+                        recoverCartBtnModal.disabled = false;
+                        recoverCartBtnModal.innerHTML = origText;
+                    }
+                } else {
+                    if (!sale.mercadoPagoPreferenceId && !sale.checkoutUrl) {
+                        alert('Não foi possível encontrar o ID do Mercado Pago (Preferência) salvo para esta venda.\n\nVendas criadas antes desta atualização podem não possuir este dado salvo.');
+                        return;
+                    }
+                    // Prefere o checkoutUrl salvo (init_point original). Fallback: reconstrói a URL
+                    if (!link) {
+                        const isSub = sale.isSubscription || false;
+                        link = isSub
+                            ? `https://www.mercadopago.com.br/preapproval/client/signin?preapproval_id=${sale.mercadoPagoPreferenceId}`
+                            : `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${sale.mercadoPagoPreferenceId}`;
+                    }
                 }
-                
+
                 navigator.clipboard.writeText(link).then(() => {
-                    alert('Link de pagamento copiado para a área de transferência com sucesso!\n\nVocê já pode colar (Ctrl+V) no WhatsApp para o cliente.\n\nLink: ' + link);
+                    const prefixMsg = (sale.paymentProvider === 'cielo' || sale.cieloOrderNumber)
+                        ? 'Novo link Cielo gerado e copiado para a área de transferência!'
+                        : 'Link de pagamento copiado para a área de transferência com sucesso!';
+                    alert(`${prefixMsg}\n\nVocê já pode colar (Ctrl+V) no WhatsApp para o cliente.\n\nLink: ${link}`);
                 }).catch(() => {
                     prompt('Não foi possível copiar automaticamente. Selecione e copie o link abaixo:', link);
                 });
