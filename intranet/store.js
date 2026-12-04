@@ -111,6 +111,8 @@ export async function setupStorePage() {
     const kpiCardRegistrations = document.getElementById('kpi-card-registrations');
     const kpiCardSeats = document.getElementById('kpi-card-seats');
     const ringStatsList = document.getElementById('ring-stats-list');
+    const eventLocationFilter = document.getElementById('event-location-filter');
+    const exportEventXlsxBtn = document.getElementById('export-event-xlsx-btn');
     const exportEventCsvBtn = document.getElementById('export-event-csv-btn');
     const eventTypeTabButtons = document.querySelectorAll('.event-type-tab-btn');
     const eventTypeCountRegistrations = document.getElementById('event-type-count-registrations');
@@ -6076,6 +6078,90 @@ Requisitos:
         return sub.sessionLabel || sub.sessionName || '';
     };
 
+    const UNIT_CITY_FALLBACK = {
+        centro: 'Florianópolis',
+        'santa monica': 'Florianópolis',
+        coqueiros: 'Florianópolis',
+        florianopolis: 'Florianópolis',
+        'asa sul': 'Brasília',
+        'lago sul': 'Brasília',
+        sudoeste: 'Brasília',
+        'jardim botanico': 'Brasília',
+        noroeste: 'Brasília',
+        'aguas claras': 'Brasília',
+        brasilia: 'Brasília',
+        'pontos de ensino': 'Brasília',
+        dourados: 'Dourados'
+    };
+
+    const findMatchingProductLocation = (sub, product = currentSelectedEventProduct) => {
+        if (!sub || !product || !Array.isArray(product.locations)) return null;
+        if (sub.locationId) {
+            const byId = product.locations.find(loc => loc && loc.id === sub.locationId);
+            if (byId) return byId;
+        }
+        if (sub.sessionId) {
+            const bySession = product.locations.find(
+                loc => loc && Array.isArray(loc.sessions) && loc.sessions.some(s => s && s.id === sub.sessionId)
+            );
+            if (bySession) return bySession;
+        }
+        return null;
+    };
+
+    const resolveEventCity = (sub, product = currentSelectedEventProduct) => {
+        if (!sub) return 'Sem Cidade';
+        if (sub.locationName && String(sub.locationName).trim()) {
+            return String(sub.locationName).trim();
+        }
+        const matchedLoc = findMatchingProductLocation(sub, product);
+        if (matchedLoc && matchedLoc.name && String(matchedLoc.name).trim()) {
+            return String(matchedLoc.name).trim();
+        }
+        const unitKey = normalizeEventUnitKey(sub.userUnit);
+        if (UNIT_CITY_FALLBACK[unitKey]) {
+            return UNIT_CITY_FALLBACK[unitKey];
+        }
+        return 'Sem Cidade';
+    };
+
+    const resolveEventVenue = (sub, product = currentSelectedEventProduct) => {
+        if (!sub) return '';
+        if (sub.locationVenue && String(sub.locationVenue).trim()) {
+            return String(sub.locationVenue).trim();
+        }
+        const matchedLoc = findMatchingProductLocation(sub, product);
+        return (matchedLoc && matchedLoc.venue) ? String(matchedLoc.venue).trim() : '';
+    };
+
+    const sanitizeExcelSheetName = (rawName, usedNames = new Set()) => {
+        let base = String(rawName || 'Cidade')
+            .replace(/[\\/?*[\]:]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim() || 'Cidade';
+        base = base.slice(0, 31).trim();
+        if (!usedNames.has(base)) {
+            usedNames.add(base);
+            return base;
+        }
+        let counter = 2;
+        while (counter < 100) {
+            const suffix = ` (${counter})`;
+            const candidate = `${base.slice(0, 31 - suffix.length).trim()}${suffix}`;
+            if (!usedNames.has(candidate)) {
+                usedNames.add(candidate);
+                return candidate;
+            }
+            counter++;
+        }
+        return base;
+    };
+
+    const formatBrlAmount = (cents) => {
+        const val = Number(cents || 0) / 100;
+        return val.toFixed(2).replace('.', ',');
+    };
+
     const classifyLinkedEventRecords = (sale, candidates = [], product = null) => {
         if (!sale) return { linkedSeats: [], linkedRegistrations: [] };
         const normStr = (v) => String(v || '').trim().toLowerCase();
@@ -6098,6 +6184,7 @@ Requisitos:
                 (sale.mercadoPagoPreferenceId && cand.mercadoPagoPreferenceId && String(sale.mercadoPagoPreferenceId) === String(cand.mercadoPagoPreferenceId)) ||
                 (sale.mercadoPagoPaymentId && cand.mercadoPagoPaymentId && String(sale.mercadoPagoPaymentId) === String(cand.mercadoPagoPaymentId)) ||
                 (sale.pagarmeOrderId && cand.pagarmeOrderId && String(sale.pagarmeOrderId) === String(cand.pagarmeOrderId)) ||
+                (sale.cieloOrderNumber && cand.cieloOrderNumber && String(sale.cieloOrderNumber) === String(cand.cieloOrderNumber)) ||
                 (sale.stripeSessionId && cand.stripeSessionId && String(sale.stripeSessionId) === String(cand.stripeSessionId))
             );
 
@@ -6331,6 +6418,7 @@ Requisitos:
             eventsTableBody.innerHTML = '<tr><td colspan="6" class="text-center p-8 text-gray-500 italic">Selecione um evento para visualizar os inscritos.</td></tr>';
             updateEventKPIs([], [], []);
             if (eventRingFilter) eventRingFilter.innerHTML = '<option value="">Todos</option>';
+            if (eventLocationFilter) eventLocationFilter.innerHTML = '<option value="">Todas as Cidades</option>';
             renderEventUnitOptions();
             renderEventUnitSummaryAndChips();
             if (eventTypeCountRegistrations) eventTypeCountRegistrations.textContent = '0';
@@ -6353,6 +6441,7 @@ Requisitos:
 
             const rings = new Set();
             const unitsMap = new Map();
+            const locationsMap = new Map();
             let allRegsCount = 0;
             let allSeatsCount = 0;
 
@@ -6364,6 +6453,9 @@ Requisitos:
                     allRegsCount += 1;
                     if (sub.eventRing) rings.add(sub.eventRing);
                 }
+
+                const cityName = resolveEventCity(sub, currentSelectedEventProduct);
+                locationsMap.set(cityName, (locationsMap.get(cityName) || 0) + 1);
 
                 const unitKey = normalizeEventUnitKey(sub.userUnit);
                 const formattedLabel = formatEventUnitLabel(sub.userUnit);
@@ -6391,6 +6483,16 @@ Requisitos:
                 const sortedRings = Array.from(rings).sort((a, b) => a - b);
                 eventRingFilter.innerHTML = '<option value="">Todos</option>' +
                     sortedRings.map(r => `<option value="${r}">Ringue ${r}</option>`).join('');
+            }
+
+            if (eventLocationFilter) {
+                const sortedCities = Array.from(locationsMap.entries()).sort((a, b) => {
+                    if (a[0] === 'Sem Cidade') return 1;
+                    if (b[0] === 'Sem Cidade') return -1;
+                    return a[0].localeCompare(b[0], 'pt-BR');
+                });
+                eventLocationFilter.innerHTML = '<option value="">Todas as Cidades</option>' +
+                    sortedCities.map(([city, count]) => `<option value="${city}">${city} (${count})</option>`).join('');
             }
 
             eventUnitsCatalog = Array.from(unitsMap.values()).sort((a, b) => {
@@ -6491,10 +6593,13 @@ Requisitos:
 
             const seatLabel = getEventSeatLabel(sub, currentSelectedEventProduct);
             const sessionLabel = getEventSessionLabel(sub);
-            const seatBadges = (seatLabel || sessionLabel)
+            const cityLabel = resolveEventCity(sub, currentSelectedEventProduct);
+            const hasKnownCity = cityLabel && cityLabel !== 'Sem Cidade';
+            const seatBadges = (seatLabel || sessionLabel || hasKnownCity)
                 ? `<div class="mt-1 flex flex-wrap items-center gap-1">
                     ${typeBadge}
                     ${multiBadge}
+                    ${hasKnownCity ? `<span class="px-1.5 py-0.5 text-[9px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 rounded"><i class="fas fa-map-marker-alt mr-0.5"></i> ${cityLabel}</span>` : ''}
                     ${sessionLabel ? `<span class="px-1.5 py-0.5 text-[9px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 rounded">${sessionLabel}</span>` : ''}
                     ${seatLabel ? `<span class="px-1.5 py-0.5 text-[9px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded"><i class="fas fa-chair mr-0.5"></i> Cadeira ${seatLabel}</span>` : ''}
                 </div>`
@@ -6537,17 +6642,21 @@ Requisitos:
     const applyEventFilters = () => {
         const searchTerm = (eventSearchInput ? eventSearchInput.value : '').toLowerCase().trim();
         const ringFilter = eventRingFilter?.value || '';
+        const locationFilter = eventLocationFilter?.value || '';
 
         const filteredAll = allCheckins.filter(sub => {
             const seatStr = getEventSeatLabel(sub, currentSelectedEventProduct).toLowerCase();
+            const cityLabel = resolveEventCity(sub, currentSelectedEventProduct);
             const searchMatch = !searchTerm ||
                 (sub.userName && sub.userName.toLowerCase().includes(searchTerm)) ||
                 (sub.payerName && sub.payerName.toLowerCase().includes(searchTerm)) ||
                 (sub.userEmail && sub.userEmail.toLowerCase().includes(searchTerm)) ||
-                (seatStr && seatStr.includes(searchTerm));
+                (seatStr && seatStr.includes(searchTerm)) ||
+                (cityLabel && cityLabel.toLowerCase().includes(searchTerm));
             const ringMatch = !ringFilter || (sub.eventRing == ringFilter);
             const unitMatch = selectedEventUnits.size === 0 || selectedEventUnits.has(normalizeEventUnitKey(sub.userUnit));
-            return searchMatch && ringMatch && unitMatch;
+            const locationMatch = !locationFilter || cityLabel === locationFilter;
+            return searchMatch && ringMatch && unitMatch && locationMatch;
         });
 
         const filteredRegistrations = [];
@@ -6577,6 +6686,40 @@ Requisitos:
         displayEventSubscribers(visibleList);
     };
 
+    const buildEventExportRecord = (sub) => {
+        const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
+        const city = resolveEventCity(sub, currentSelectedEventProduct);
+        const venue = resolveEventVenue(sub, currentSelectedEventProduct);
+        const gateway = sub.paymentProvider === 'cielo'
+            ? 'Cielo'
+            : (sub.paymentProvider === 'mercadopago' || sub.mercadoPagoPreferenceId || sub.mercadoPagoPaymentId ? 'Mercado Pago' : (sub.paymentProvider || 'Outros'));
+        return {
+            city,
+            venue,
+            type: isExtraSeat ? 'Assento Extra' : 'Inscrição (Graduação)',
+            isExtraSeat,
+            attendeeNumber: sub.attendeeNumber || '',
+            sessionLabel: getEventSessionLabel(sub),
+            seatLabel: getEventSeatLabel(sub, currentSelectedEventProduct),
+            userName: sub.userName || '',
+            payerName: sub.payerName || '',
+            userEmail: sub.userEmail || '',
+            userPhone: sub.userPhone || '',
+            userCpf: sub.userCpf || sub.userCPF || '',
+            unit: sub.userUnit ? formatEventUnitLabel(sub.userUnit) : '',
+            program: sub.userPrograma || '',
+            graduation: sub.userGraduacao || sub.variationName || sub.chosenVariant || (isExtraSeat ? ((sub.priceData && sub.priceData.variantName) || sub.ticketTypeName || 'Acompanhante / Assento') : ''),
+            ring: sub.eventRing || '',
+            day: sub.eventDay || '',
+            time: sub.eventTime || '',
+            amountCents: Number(sub.amountTotal || 0),
+            amountFormatted: formatBrlAmount(sub.amountTotal),
+            gateway,
+            checkin: sub.checkinStatus === 'realizado' ? 'SIM' : 'NAO',
+            createdAt: sub.created && sub.created.toDate ? new Date(sub.created.toDate()).toLocaleString('pt-BR') : ''
+        };
+    };
+
     const exportEventToCSV = () => {
         const exportRowsSource = currentFilteredEventSubscribers;
         if (!exportRowsSource || exportRowsSource.length === 0) {
@@ -6585,30 +6728,17 @@ Requisitos:
         }
         const selectedProduct = allProducts.find(p => p.id === eventProductFilter.value);
         const eventName = selectedProduct ? selectedProduct.name.replace(/\s+/g, '_') : 'evento';
+        const selectedCity = eventLocationFilter?.value ? `_${eventLocationFilter.value.replace(/\s+/g, '_')}` : '';
         const modePrefix = currentEventRecordType === 'seats'
             ? 'assentos'
             : (currentEventRecordType === 'all' ? 'todos' : 'inscricoes');
-        const headers = ['Numero', 'Tipo', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Unidade', 'Programa', 'Graduacao/Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Check-in', 'Data Compra'];
+        const headers = ['Cidade', 'Local/Teatro', 'Numero', 'Tipo', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Unidade', 'Programa', 'Graduacao/Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Valor (R$)', 'Gateway', 'Check-in', 'Data Compra'];
         const rows = exportRowsSource.map(sub => {
-            const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
+            const r = buildEventExportRecord(sub);
             return [
-                sub.attendeeNumber || '',
-                isExtraSeat ? 'Assento Extra' : 'Inscrição (Graduação)',
-                sub.userName || '',
-                sub.payerName || '',
-                sub.userEmail || '',
-                sub.userPhone || '',
-                sub.userCpf || sub.userCPF || '',
-                sub.userUnit ? formatEventUnitLabel(sub.userUnit) : '',
-                sub.userPrograma || '',
-                sub.userGraduacao || sub.variationName || sub.chosenVariant || (isExtraSeat ? ((sub.priceData && sub.priceData.variantName) || sub.ticketTypeName || 'Acompanhante / Assento') : ''),
-                getEventSessionLabel(sub),
-                getEventSeatLabel(sub, currentSelectedEventProduct),
-                sub.eventRing || '',
-                sub.eventDay || '',
-                sub.eventTime || '',
-                sub.checkinStatus === 'realizado' ? 'SIM' : 'NAO',
-                sub.created && sub.created.toDate ? new Date(sub.created.toDate()).toLocaleString('pt-BR') : ''
+                r.city, r.venue, r.attendeeNumber, r.type, r.userName, r.payerName, r.userEmail, r.userPhone, r.userCpf,
+                r.unit, r.program, r.graduation, r.sessionLabel, r.seatLabel, r.ring, r.day, r.time,
+                r.amountFormatted, r.gateway, r.checkin, r.createdAt
             ];
         });
         const csvLines = [
@@ -6619,16 +6749,151 @@ Requisitos:
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.setAttribute('download', `${modePrefix}_${eventName}_${new Date().toISOString().split('T')[0]}.csv`);
+        link.setAttribute('download', `${modePrefix}_${eventName}${selectedCity}_${new Date().toISOString().split('T')[0]}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
     };
 
+    const exportEventByCityToXlsx = () => {
+        const exportRowsSource = currentFilteredEventSubscribers;
+        if (!exportRowsSource || exportRowsSource.length === 0) {
+            alert('Não há dados para exportar com os filtros atuais.');
+            return;
+        }
+        if (typeof window.XLSX === 'undefined') {
+            alert('Biblioteca Excel ainda carregando. Exportando em CSV como alternativa.');
+            exportEventToCSV();
+            return;
+        }
+
+        const selectedProduct = allProducts.find(p => p.id === eventProductFilter.value);
+        const eventName = selectedProduct ? selectedProduct.name.replace(/\s+/g, '_') : 'evento';
+        const modePrefix = currentEventRecordType === 'seats'
+            ? 'assentos'
+            : (currentEventRecordType === 'all' ? 'ingressos_completos' : 'inscricoes');
+
+        const groupedByCity = new Map();
+        exportRowsSource.forEach((sub) => {
+            const rec = buildEventExportRecord(sub);
+            if (!groupedByCity.has(rec.city)) {
+                groupedByCity.set(rec.city, []);
+            }
+            groupedByCity.get(rec.city).push(rec);
+        });
+
+        const sortedCities = Array.from(groupedByCity.keys()).sort((a, b) => {
+            if (a === 'Sem Cidade') return 1;
+            if (b === 'Sem Cidade') return -1;
+            return a.localeCompare(b, 'pt-BR');
+        });
+
+        const wb = window.XLSX.utils.book_new();
+        const usedSheetNames = new Set();
+
+        let grandRegs = 0;
+        let grandSeats = 0;
+        let grandAmountCents = 0;
+        let grandCheckins = 0;
+
+        const summaryRows = [
+            ['Cidade', 'Inscrições (Graduação)', 'Assentos Extras', 'Total de Ingressos', 'Valor Total (R$)', 'Check-ins']
+        ];
+
+        sortedCities.forEach((city) => {
+            const list = groupedByCity.get(city) || [];
+            const regsCount = list.filter(r => !r.isExtraSeat).length;
+            const seatsCount = list.filter(r => r.isExtraSeat).length;
+            const totalCents = list.reduce((acc, r) => acc + r.amountCents, 0);
+            const checkinsCount = list.filter(r => r.checkin === 'SIM').length;
+
+            grandRegs += regsCount;
+            grandSeats += seatsCount;
+            grandAmountCents += totalCents;
+            grandCheckins += checkinsCount;
+
+            summaryRows.push([
+                city,
+                regsCount,
+                seatsCount,
+                list.length,
+                Number((totalCents / 100).toFixed(2)),
+                checkinsCount
+            ]);
+        });
+
+        summaryRows.push([
+            'TOTAL GERAL',
+            grandRegs,
+            grandSeats,
+            exportRowsSource.length,
+            Number((grandAmountCents / 100).toFixed(2)),
+            grandCheckins
+        ]);
+
+        const summaryWs = window.XLSX.utils.aoa_to_sheet(summaryRows);
+        summaryWs['!cols'] = [
+            { wch: 24 }, { wch: 22 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 12 }
+        ];
+        window.XLSX.utils.book_append_sheet(wb, summaryWs, sanitizeExcelSheetName('Resumo por Cidade', usedSheetNames));
+
+        const cityHeaders = [
+            'Cidade', 'Local/Teatro', 'Tipo', 'Numero', 'Sessao', 'Assento/Cadeira',
+            'Participante', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF',
+            'Unidade', 'Programa', 'Graduacao/Categoria', 'Valor (R$)', 'Gateway', 'Check-in', 'Data Compra'
+        ];
+
+        sortedCities.forEach((city) => {
+            const list = [...(groupedByCity.get(city) || [])].sort((a, b) => {
+                const sCmp = a.sessionLabel.localeCompare(b.sessionLabel, 'pt-BR');
+                if (sCmp !== 0) return sCmp;
+                const seatCmp = a.seatLabel.localeCompare(b.seatLabel, 'pt-BR', { numeric: true });
+                if (seatCmp !== 0) return seatCmp;
+                return a.userName.localeCompare(b.userName, 'pt-BR');
+            });
+
+            const sheetRows = [
+                cityHeaders,
+                ...list.map(r => [
+                    r.city,
+                    r.venue,
+                    r.type,
+                    r.attendeeNumber,
+                    r.sessionLabel,
+                    r.seatLabel,
+                    r.userName,
+                    r.payerName,
+                    r.userEmail,
+                    r.userPhone,
+                    r.userCpf,
+                    r.unit,
+                    r.program,
+                    r.graduation,
+                    Number((r.amountCents / 100).toFixed(2)),
+                    r.gateway,
+                    r.checkin,
+                    r.createdAt
+                ])
+            ];
+
+            const ws = window.XLSX.utils.aoa_to_sheet(sheetRows);
+            ws['!cols'] = [
+                { wch: 18 }, { wch: 24 }, { wch: 20 }, { wch: 10 }, { wch: 22 }, { wch: 16 },
+                { wch: 28 }, { wch: 26 }, { wch: 28 }, { wch: 16 }, { wch: 15 },
+                { wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 13 }, { wch: 14 }, { wch: 10 }, { wch: 20 }
+            ];
+            window.XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(city, usedSheetNames));
+        });
+
+        const selectedCitySuffix = eventLocationFilter?.value ? `_${eventLocationFilter.value.replace(/\s+/g, '_')}` : '_por_cidade';
+        window.XLSX.writeFile(wb, `${modePrefix}_${eventName}${selectedCitySuffix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+    };
+
     if (eventProductFilter) eventProductFilter.addEventListener('change', fetchEventSubscribers);
     const debouncedEventFilter = debounce(applyEventFilters, 300);
     if (eventSearchInput) eventSearchInput.addEventListener('input', debouncedEventFilter);
+    if (eventLocationFilter) eventLocationFilter.addEventListener('change', applyEventFilters);
     if (eventRingFilter) eventRingFilter.addEventListener('change', applyEventFilters);
     if (eventUnitSearchInput) eventUnitSearchInput.addEventListener('input', renderEventUnitOptions);
     if (eventUnitSelectAllBtn) {
@@ -6685,6 +6950,7 @@ Requisitos:
             }
         });
     }
+    if (exportEventXlsxBtn) exportEventXlsxBtn.addEventListener('click', exportEventByCityToXlsx);
     if (exportEventCsvBtn) exportEventCsvBtn.addEventListener('click', exportEventToCSV);
     if (eventsTableBody) eventsTableBody.addEventListener('click', (e) => {
         const row = e.target.closest('tr');

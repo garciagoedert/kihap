@@ -2493,12 +2493,19 @@
 
                 <!-- Event Filters -->
                 <div class="glass-card bg-white/70 dark:bg-[#1a1a1a]/70 backdrop-blur-xl p-6 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm mb-8">
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                         <div class="lg:col-span-1">
                             <label for="event-product-filter" class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 block">Selecionar Evento</label>
                             <select id="event-product-filter"
                                 class="w-full px-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
                                 <option value="">Todos os Eventos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="event-location-filter" class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 block">Cidade / Local</label>
+                            <select id="event-location-filter"
+                                class="w-full px-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
+                                <option value="">Todas as Cidades</option>
                             </select>
                         </div>
                         <div>
@@ -2538,14 +2545,20 @@
                             <label for="event-search-input" class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 block">Buscar Participante</label>
                             <div class="relative group">
                                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors"></i>
-                                <input type="text" id="event-search-input" placeholder="Nome ou e-mail..."
+                                <input type="text" id="event-search-input" placeholder="Nome, cadeira ou cidade..."
                                     class="w-full pl-10 pr-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
                             </div>
                         </div>
-                        <div>
-                            <button id="export-event-csv-btn" class="w-full px-6 py-2.5 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg hover:shadow-green-500/30 flex items-center justify-center gap-2 text-xs uppercase tracking-widest">
+                        <div class="flex items-center gap-2">
+                            <button id="export-event-xlsx-btn" type="button" title="Exportar planilha Excel com abas separadas por cidade"
+                                class="flex-1 px-4 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg hover:shadow-emerald-500/30 flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider whitespace-nowrap">
+                                <i class="fas fa-file-excel"></i>
+                                <span>Excel por Cidade</span>
+                            </button>
+                            <button id="export-event-csv-btn" type="button" title="Exportar CSV simples"
+                                class="px-3.5 py-2.5 bg-green-600/90 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-md flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider whitespace-nowrap">
                                 <i class="fas fa-file-csv"></i>
-                                <span>Exportar</span>
+                                <span>CSV</span>
                             </button>
                         </div>
                     </div>
