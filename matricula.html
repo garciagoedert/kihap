@@ -3,379 +3,1558 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrículas Abertas 2027 — Kihap Martial Arts</title>
+    <meta name="description" content="Matrículas abertas Kihap 2027. Mesmo durante o recesso das unidades, garanta sua vaga 100% online em Brasília, Florianópolis ou Dourados e comece no tatame no retorno das aulas.">
+    <meta name="theme-color" content="#F8F7F4">
 
-    <title>Matrículas Abertas - Kihap Martial Arts</title>
+    <link rel="canonical" href="https://kihap.com.br/matricula">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#FFC107',
-                        'primary-hover': '#e0a800',
-                        brand: {
-                            50: '#fffbeb',
-                            100: '#fef3c7',
-                            200: '#fde68a',
-                            300: '#fcd34d',
-                            400: '#fbbf24',
-                            500: '#f59e0b',
-                            600: '#d97706',
-                            700: '#b45309',
-                            800: '#92400e',
-                            900: '#78350f'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        title: ['Inter', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:site_name" content="Kihap">
+    <meta property="og:title" content="Matrículas Abertas 2027 — Kihap Martial Arts">
+    <meta property="og:description" content="Escolha sua cidade ou unidade e faça sua matrícula online na Kihap mesmo durante o recesso.">
+    <meta property="og:url" content="https://kihap.com.br/matricula">
+    <meta property="og:image" content="https://kihap.com.br/assets/favicon.jpg">
 
-    <!-- Google Fonts & Font Awesome (Zero Emojis) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Tag Manager -->
+    <script>(function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-PWJDG6C9');</script>
+    <!-- End Google Tag Manager -->
+
+    <!-- Meta Pixel Code -->
+    <script>
+        !function (f, b, e, v, n, t, s) {
+            if (f.fbq) return; n = f.fbq = function () {
+                n.callMethod ?
+                    n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+            };
+            if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+            n.queue = []; t = b.createElement(e); t.async = !0;
+            t.src = v; s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s)
+        }(window, document, 'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '1640366680293228');
+        fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+            src="https://www.facebook.com/tr?id=1640366680293228&ev=PageView&noscript=1" alt="" /></noscript>
+    <!-- End Meta Pixel Code -->
 
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #F8F9FA;
-            color: #1F2937;
+        @font-face {
+            font-family: 'Neue Machina';
+            src: url('/fonte/NeueMachina-Regular.woff') format('woff');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'Neue Machina';
+            src: url('/fonte/NEUEMACHINA-ULTRABOLD.OTF') format('opentype');
+            font-weight: 900;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @property --fade-start {
+            syntax: "<length>";
+            inherits: false;
+            initial-value: 0px;
+        }
+
+        @property --fade-end {
+            syntax: "<length>";
+            inherits: false;
+            initial-value: 0px;
+        }
+
+        :root {
+            color-scheme: light;
+            scrollbar-gutter: stable;
+
+            --bg-canvas: #F8F7F4;
+            --bg-surface: #FFFFFF;
+            --bg-tint: color-mix(in oklab, var(--bg-canvas) 88%, var(--brand-amber) 12%);
+            --bg-footer: #000000;
+            --bg-footer-bar: #18181B;
+
+            --brand-gold: #FACC15;
+            --brand-amber: #FF9800;
+            --brand-amber-bright: #FFA726;
+            --brand-amber-hover: color-mix(in oklab, var(--brand-amber) 86%, var(--ink-primary) 14%);
+            --brand-accent-display: #C26200;
+            --brand-accent-text: #B45309;
+
+            --ink-primary: #111111;
+            --ink-secondary: #4A453E;
+            --ink-on-dark: #F8F7F4;
+            --ink-footer: #9CA3AF;
+
+            --border-ui: #8C857A;
+            --border-subtle: #D6D0C6;
+            --border-footer: #757066;
+
+            --font-display: 'Neue Machina', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background-color: var(--bg-canvas);
             scroll-behavior: smooth;
         }
 
-        .unit-card.active {
-            border-color: #EAB308;
-            background-color: #FEFCE8;
-            box-shadow: 0 4px 14px rgba(234, 179, 8, 0.15);
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
         }
 
-        .unit-card.active .unit-check {
-            opacity: 1;
-            transform: scale(1);
+        body {
+            margin: 0;
+            min-block-size: 100dvb;
+            display: flex;
+            flex-direction: column;
+            overflow-x: clip;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .program-pill.active {
-            border-color: #EAB308;
-            background-color: #FEFCE8;
-            color: #854D0E;
+        img,
+        svg {
+            display: block;
+            max-inline-size: 100%;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        button {
+            font: inherit;
+            color: inherit;
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--brand-amber);
+            outline-offset: 3px;
+        }
+
+        .sr-only {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .skip-link {
+            position: absolute;
+            inset-block-start: -100%;
+            inset-inline-start: 1rem;
+            z-index: 100;
+            padding-block: 0.75rem;
+            padding-inline: 1.25rem;
+            background-color: var(--brand-amber);
+            color: var(--ink-primary);
+            border: 2px solid var(--ink-primary);
+            border-radius: 0.5rem;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            text-decoration: none;
+            letter-spacing: 0.06em;
+        }
+
+        .skip-link:focus-visible {
+            inset-block-start: 1rem;
+        }
+
+        .container {
+            inline-size: min(100% - 2.5rem, 72rem);
+            margin-inline: auto;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            margin: 0;
+            font-family: var(--font-display);
+            font-weight: 900;
+            overflow-wrap: break-word;
+            text-wrap: balance;
+        }
+
+        p {
+            margin: 0;
+            overflow-wrap: break-word;
+            text-wrap: pretty;
+        }
+
+        main {
+            flex: 1 0 auto;
+        }
+
+        /* Hero inspirado na Home e Programação (logo no topo e sem menu de distração) */
+        .hero-banner {
+            position: relative;
+            min-block-size: clamp(29rem, 64dvb, 40rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-color: var(--ink-primary);
+            background-image:
+                linear-gradient(to top, rgba(17, 17, 17, 0.94) 0%, rgba(17, 17, 17, 0.58) 54%, rgba(17, 17, 17, 0.25) 100%),
+                linear-gradient(to right, rgba(17, 17, 17, 0.88) 0%, rgba(17, 17, 17, 0.36) 60%, transparent 100%),
+                url('/imgs/novofundoheroback.png');
+            background-size: cover;
+            background-position: 62% 18%;
+            background-repeat: no-repeat;
+            color: var(--ink-on-dark);
+            padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(2.75rem, 2rem + 3.5vw, 4.5rem);
+        }
+
+        @media (min-width: 56rem) {
+            .hero-banner {
+                background-position: center 22%;
+            }
+        }
+
+        .brand-link {
+            display: inline-flex;
+            align-items: center;
+            padding-block: 0.25rem;
+            text-decoration: none;
+        }
+
+        .hero-logo {
+            inline-size: auto;
+            block-size: 1.75rem;
+            flex-shrink: 0;
+        }
+
+        .hero-shell {
+            container-type: inline-size;
+            padding-block-start: clamp(2.5rem, 1.75rem + 3.5vw, 4.75rem);
+        }
+
+        .hero-content {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.25rem;
+            max-inline-size: 46rem;
+        }
+
+        .hero-title {
+            font-size: clamp(2rem, 1.1rem + 4vw, 4.5rem);
+            line-height: 1.02;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
+            color: var(--ink-on-dark);
+        }
+
+        .hero-highlight {
+            color: var(--brand-gold);
+        }
+
+        .hero-lead {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
+            line-height: 1.55;
+            color: rgba(248, 247, 244, 0.92);
+            max-inline-size: 52ch;
+        }
+
+        .hero-actions {
+            inline-size: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.875rem;
+            padding-block-start: 0.375rem;
+        }
+
+        /* Botões padrão Home */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.625rem;
+            inline-size: 100%;
+            min-block-size: 3rem;
+            padding-block: 0.8125rem;
+            padding-inline: 1.5rem;
+            border: 1.5px solid transparent;
+            border-radius: 0.875rem;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.875rem;
+            line-height: 1.25;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-icon {
+            inline-size: 1.0625rem;
+            block-size: 1.0625rem;
+            flex-shrink: 0;
+        }
+
+        .btn--primary {
+            background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
+            border-color: var(--brand-amber);
+            color: var(--ink-primary);
+            box-shadow: 0 4px 16px rgba(255, 152, 0, 0.24);
+        }
+
+        .btn--primary:hover {
+            background: var(--brand-amber-hover);
+            border-color: var(--brand-amber-hover);
+            box-shadow: 0 8px 24px rgba(255, 152, 0, 0.34);
+        }
+
+        .btn--outline {
+            background-color: var(--bg-surface);
+            border-color: var(--border-ui);
+            color: var(--ink-primary);
+        }
+
+        .btn--outline:hover {
+            border-color: var(--brand-amber);
+            background-color: var(--bg-tint);
+        }
+
+        .btn--dark-ghost {
+            background-color: rgba(17, 17, 17, 0.56);
+            border-color: rgba(248, 247, 244, 0.42);
+            color: var(--ink-on-dark);
+        }
+
+        .btn--dark-ghost:hover {
+            border-color: var(--brand-gold);
+            background-color: rgba(17, 17, 17, 0.8);
+        }
+
+        @container (min-inline-size: 32rem) {
+            .hero-actions .btn {
+                inline-size: auto;
+            }
+        }
+
+        /* Seção Matrículas por Cidade e Unidade */
+        .enroll-section {
+            background-color: var(--bg-canvas);
+            padding-block: clamp(3rem, 2.25rem + 3.5vw, 5.25rem);
+        }
+
+        .enroll-shell {
+            container-type: inline-size;
+        }
+
+        .section-head {
+            text-align: center;
+            max-inline-size: 46rem;
+            margin-inline: auto;
+            margin-block-end: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .section-title {
+            font-size: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .accent-display {
+            color: var(--brand-accent-display);
+        }
+
+        .section-subtitle {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--ink-secondary);
+            max-inline-size: 56ch;
+            margin-inline: auto;
+        }
+
+        /* Abas de Cidades — Modern Web Guidance (tabs + search-hidden-content) */
+        .city-tabs {
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        .city-tablist-wrap {
+            border-block-end: 1.5px solid var(--border-subtle);
+        }
+
+        .city-tablist {
+            display: flex;
+            align-items: stretch;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            scroll-snap-type: inline proximity;
+            scroll-padding-inline: 3rem;
+            --fade-size: 2.5rem;
+            --fade-dir: right;
+            --fade-start-pos: 0;
+            --fade-end-pos: 100%;
+            mask:
+                linear-gradient(black, black) no-clip subtract,
+                linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+                linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+            animation: reveal-fade-start linear both, hide-fade-end linear both;
+            animation-timeline: scroll(self inline);
+            animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+        }
+
+        .city-tablist::-webkit-scrollbar {
+            display: none;
+        }
+
+        @keyframes reveal-fade-start {
+            to {
+                --fade-start: var(--fade-size);
+            }
+        }
+
+        @keyframes hide-fade-end {
+            from {
+                --fade-end: var(--fade-size);
+            }
+        }
+
+        .city-tab {
+            position: relative;
+            flex: none;
+            scroll-snap-align: start;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.625rem;
+            min-block-size: 3rem;
+            padding-block: 0.875rem;
+            padding-inline: 1.25rem;
+            border: 0;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.9375rem;
+            line-height: 1.2;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .city-tab:hover {
+            color: var(--ink-primary);
+        }
+
+        .city-tab[aria-selected="true"] {
+            color: var(--ink-primary);
+        }
+
+        .city-tab[aria-selected="true"]::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 3px solid var(--brand-amber);
+        }
+
+        .city-tab__badge {
+            display: inline-flex;
+            align-items: center;
+            padding-block: 0.1875rem;
+            padding-inline: 0.5625rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--ink-secondary);
+            font-family: var(--font-body);
             font-weight: 700;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            letter-spacing: 0.02em;
+            text-transform: none;
+        }
+
+        .city-tab[aria-selected="true"] .city-tab__badge {
+            background-color: var(--bg-tint);
+            border-color: var(--brand-amber);
+            color: var(--brand-accent-text);
+        }
+
+        /* Painéis compartilhando a célula sem padding/borda direta + fix click interception */
+        .tab-panels {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: start;
+        }
+
+        .tab-panel {
+            grid-area: 1 / 1;
+            min-inline-size: 0;
+        }
+
+        .tab-panel:not([hidden]) {
+            position: relative;
+            z-index: 1;
+        }
+
+        .tab-panel[hidden] {
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .tab-panel-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        /* Banner Destaque Matrícula Geral — Brasília */
+        .general-banner-shell {
+            container-type: inline-size;
+        }
+
+        .general-banner {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            padding: clamp(1.375rem, 1rem + 1.5vw, 2rem);
+            background-color: var(--ink-primary);
+            border: 2px solid var(--brand-amber);
+            border-radius: 1.25rem;
+            color: var(--ink-on-dark);
+            box-shadow: 0 12px 28px -8px rgba(17, 17, 17, 0.24);
+        }
+
+        .general-banner__copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .general-banner__kicker {
+            display: inline-flex;
+            align-self: flex-start;
+            align-items: center;
+            gap: 0.375rem;
+            padding-block: 0.25rem;
+            padding-inline: 0.75rem;
+            border-radius: 9999px;
+            background-color: rgba(250, 204, 21, 0.14);
+            border: 1px solid var(--brand-gold);
+            color: var(--brand-gold);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .general-banner__title {
+            font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--ink-on-dark);
+        }
+
+        .general-banner__desc {
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            color: rgba(248, 247, 244, 0.88);
+            max-inline-size: 56ch;
+        }
+
+        @container (min-inline-size: 46rem) {
+            .general-banner {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                gap: 2rem;
+            }
+
+            .general-banner__cta {
+                flex-shrink: 0;
+                inline-size: auto;
+            }
+        }
+
+        /* Grid das Unidades Específicas */
+        .units-subheading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.5rem 1rem;
+            padding-block-end: 0.625rem;
+            border-block-end: 1.5px solid var(--border-subtle);
+        }
+
+        .units-subheading__title {
+            font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .units-subheading__note {
+            font-size: 0.875rem;
+            color: var(--ink-secondary);
+        }
+
+        .cards-grid-shell {
+            container-type: inline-size;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        .enroll-card {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 1rem;
+            padding: 1.5rem;
+            background-color: var(--bg-surface);
+            border: 1.5px solid var(--border-ui);
+            border-radius: 1.125rem;
+            box-shadow: 0 2px 8px rgba(17, 17, 17, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .enroll-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--brand-amber);
+            box-shadow: 0 12px 24px -6px rgba(255, 152, 0, 0.16), 0 4px 10px -2px rgba(17, 17, 17, 0.06);
+        }
+
+        .enroll-card__header {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .unit-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding-block: 0.25rem;
+            padding-inline: 0.6875rem;
+            border-radius: 9999px;
+            background-color: var(--bg-tint);
+            border: 1px solid var(--brand-amber);
+            color: var(--brand-accent-text);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .unit-badge--neutral {
+            background-color: var(--bg-canvas);
+            border-color: var(--border-subtle);
+            color: var(--ink-secondary);
+        }
+
+        .enroll-card__title {
+            font-size: clamp(1.25rem, 1.125rem + 0.4vw, 1.5rem);
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .enroll-card__body {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .enroll-card__desc {
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            color: var(--ink-secondary);
+        }
+
+        .enroll-card__note {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--brand-accent-text);
+        }
+
+        .enroll-card__footer {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .enroll-card__cta {
+            inline-size: 100%;
+        }
+
+        @container (min-inline-size: 42rem) {
+            .cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .enroll-card {
+                grid-row: span 3;
+                grid-template-rows: subgrid;
+            }
+        }
+
+        @container (min-inline-size: 62rem) {
+            .cards-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        /* Card com foto para Florianópolis e Dourados */
+        .city-card-wrap {
+            max-inline-size: 38rem;
+        }
+
+        .city-photo-card {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            background-color: var(--bg-surface);
+            border: 1.5px solid var(--border-ui);
+            border-radius: 1.25rem;
+            overflow: clip;
+            box-shadow: 0 2px 8px rgba(17, 17, 17, 0.04);
+        }
+
+        .unit-media {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background-color: var(--ink-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-block: 1.25rem;
+            padding-inline: 1.5rem;
+            overflow: clip;
+        }
+
+        .unit-media__img {
+            position: absolute;
+            inset: 0;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .unit-media__scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(17, 17, 17, 0.92) 0%,
+                rgba(17, 17, 17, 0.45) 55%,
+                rgba(17, 17, 17, 0.12) 100%
+            );
+        }
+
+        .unit-media__caption {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.375rem;
+        }
+
+        .unit-state {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--brand-gold);
+        }
+
+        .unit-city {
+            font-size: clamp(1.375rem, 1.25rem + 0.45vw, 1.625rem);
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--ink-on-dark);
+        }
+
+        .city-photo-card__body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.125rem;
+        }
+
+        .city-photo-card__copy {
+            font-size: 0.9375rem;
+            line-height: 1.6;
+            color: var(--ink-secondary);
+        }
+
+        /* Como funciona no recesso (3 passos) */
+        .steps-section {
+            background-color: var(--bg-surface);
+            border-block: 1px solid var(--border-subtle);
+            padding-block: clamp(3rem, 2.25rem + 3vw, 4.75rem);
+        }
+
+        .steps-shell {
+            container-type: inline-size;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        .step-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.625rem;
+            padding: 1.5rem;
+            background-color: var(--bg-canvas);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 1.125rem;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-self: flex-start;
+            padding-block: 0.25rem;
+            padding-inline: 0.625rem;
+            border-radius: 0.5rem;
+            background-color: var(--ink-primary);
+            color: var(--brand-gold);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.8125rem;
+            letter-spacing: 0.08em;
+        }
+
+        .step-title {
+            font-size: 1.125rem;
+            line-height: 1.25;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .step-desc {
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            color: var(--ink-secondary);
+        }
+
+        @container (min-inline-size: 48rem) {
+            .steps-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        /* Programas por Idade (4 cards enxutos) */
+        .programs-section {
+            background-color: var(--bg-canvas);
+            padding-block: clamp(3rem, 2.25rem + 3vw, 4.75rem);
+        }
+
+        .programs-shell {
+            container-type: inline-size;
+        }
+
+        .programs-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.125rem;
+        }
+
+        .program-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 1.375rem;
+            background-color: var(--bg-surface);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 1.125rem;
+        }
+
+        .program-age {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--brand-accent-text);
+        }
+
+        .program-name {
+            font-size: 1.25rem;
+            line-height: 1.2;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .program-desc {
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            color: var(--ink-secondary);
+        }
+
+        @container (min-inline-size: 38rem) {
+            .programs-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @container (min-inline-size: 62rem) {
+            .programs-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        /* Seção Aviso — Fundo Branco Limpo (#FFFFFF) */
+        .cta-section {
+            background-color: var(--bg-surface);
+            border-block-start: 1px solid var(--border-ui);
+            padding-block: clamp(3.25rem, 2.25rem + 3.5vw, 5.25rem);
+        }
+
+        .cta-shell {
+            container-type: inline-size;
+        }
+
+        .cta-inner {
+            text-align: center;
+            max-inline-size: 42rem;
+            margin-inline: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .cta-actions {
+            inline-size: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            flex-wrap: balance;
+            justify-content: center;
+            gap: 0.875rem;
+            padding-block-start: 0.5rem;
+        }
+
+        @container (min-inline-size: 32rem) {
+            .cta-actions .btn {
+                inline-size: auto;
+            }
+        }
+
+        /* Footer oficial idêntico ao site (components/footer.html) */
+        .site-footer {
+            background-color: var(--bg-footer);
+            color: var(--ink-footer);
+        }
+
+        .footer-shell {
+            container-type: inline-size;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            padding-block: 3rem;
+            align-items: start;
+        }
+
+        .footer-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .footer-brand-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            line-height: 1.2;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-on-dark);
+        }
+
+        .footer-mission {
+            margin-block-start: 0.5rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: var(--ink-footer);
+            max-inline-size: 36ch;
+        }
+
+        .footer-heading {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            line-height: 1.3;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: var(--ink-on-dark);
+            margin-block-end: 0.5rem;
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.375rem;
+        }
+
+        .footer-nav-link {
+            font-size: 0.9375rem;
+            line-height: 1.4;
+            padding-block: 0.25rem;
+            color: var(--ink-footer);
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .footer-nav-link:hover {
+            color: var(--brand-gold);
+        }
+
+        .footer-col--bordered {
+            border-block-start: 1px solid var(--border-footer);
+            padding-block-start: 1.5rem;
+        }
+
+        .footer-social-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-block-start: 0.25rem;
+        }
+
+        .footer-social-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-inline-size: 2.375rem;
+            min-block-size: 2.375rem;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-footer);
+            color: var(--ink-footer);
+            text-decoration: none;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .footer-social-btn:hover {
+            border-color: var(--brand-gold);
+            color: var(--brand-gold);
+        }
+
+        .footer-social-icon {
+            inline-size: 1rem;
+            block-size: 1rem;
+        }
+
+        .footer-apps {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-block-start: 0.5rem;
+        }
+
+        .footer-badge-link {
+            display: inline-flex;
+            transition: transform 0.15s ease;
+        }
+
+        .footer-badge-link:hover {
+            transform: scale(1.04);
+        }
+
+        .footer-badge-img {
+            inline-size: auto;
+            block-size: 2.5rem;
+        }
+
+        @container (min-inline-size: 52rem) {
+            .footer-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 2rem;
+            }
+
+            .footer-col--bordered {
+                border-block-start: 0;
+                padding-block-start: 0;
+                border-inline-start: 1px solid var(--border-footer);
+                padding-inline-start: 2rem;
+            }
+        }
+
+        .footer-bottom {
+            background-color: var(--bg-footer-bar);
+            border-block-start: 1px solid var(--border-footer);
+            padding-block: 1rem;
+            padding-inline: 1rem;
+            text-align: center;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: var(--ink-footer);
+        }
+
+        /* Scroll-driven entry animations (progressive enhancement) */
+        @keyframes kihap-reveal {
+            from {
+                opacity: 0;
+                transform: translateY(1.25rem);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            @supports ((animation-timeline: view()) and (animation-range: entry)) {
+                .reveal-on-scroll {
+                    animation: kihap-reveal linear both;
+                    animation-timeline: view();
+                    animation-range: entry 0% entry 24%;
+                }
+            }
+        }
+
+        /* Forced Colors Mode support */
+        @media (forced-colors: active) {
+            :root {
+                --bg-canvas: Canvas;
+                --bg-surface: Canvas;
+                --bg-tint: Canvas;
+                --bg-footer: Canvas;
+                --bg-footer-bar: Canvas;
+                --brand-gold: Highlight;
+                --brand-amber: Highlight;
+                --brand-amber-bright: Highlight;
+                --brand-amber-hover: Highlight;
+                --brand-accent-display: Highlight;
+                --brand-accent-text: CanvasText;
+                --ink-primary: CanvasText;
+                --ink-secondary: CanvasText;
+                --ink-on-dark: CanvasText;
+                --ink-footer: CanvasText;
+                --border-ui: CanvasText;
+                --border-subtle: CanvasText;
+                --border-footer: CanvasText;
+            }
+
+            .hero-banner {
+                background-image: none;
+                border-block-end: 2px solid CanvasText;
+            }
+
+            .general-banner,
+            .general-banner__kicker,
+            .enroll-card,
+            .unit-badge,
+            .city-photo-card,
+            .step-card,
+            .program-card,
+            .city-tab__badge,
+            .cta-section,
+            .btn,
+            .site-footer,
+            .footer-bottom,
+            .footer-social-btn {
+                border-color: CanvasText;
+            }
+
+            .city-tab[aria-selected="true"]::after {
+                border-block-end-color: Highlight;
+            }
+
+            .btn--primary {
+                forced-color-adjust: none;
+                background: Highlight;
+                background-color: Highlight;
+                color: HighlightText;
+                border-color: Highlight;
+            }
+
+            :focus-visible {
+                outline: 3px solid Highlight;
+                outline-offset: 3px;
+            }
         }
     </style>
 </head>
 
-<body class="min-h-screen flex flex-col antialiased selection:bg-yellow-400 selection:text-black">
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PWJDG6C9" height="0" width="0"
+            style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
 
-    <!-- Header -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200">
-        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-3 group">
-                <img src="/assets/favicon.jpg" alt="Logo Kihap" class="w-9 h-9 rounded-xl border border-yellow-500/30 group-hover:scale-105 transition-transform">
-                <div class="flex flex-col">
-                    <span class="font-black text-sm md:text-base tracking-wider text-gray-900 uppercase font-title leading-tight">KIHAP</span>
-                    <span class="text-[10px] text-amber-600 font-semibold uppercase tracking-widest leading-none">Martial Arts</span>
-                </div>
-            </a>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-            <div class="flex items-center gap-2.5 sm:gap-3">
-                <a href="https://wa.me/554892182423?text=Ol%C3%A1!%20Tenho%20d%C3%BAvidas%20sobre%20a%20matr%C3%ADcula%20online%20da%20Kihap." target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200 text-xs font-semibold text-gray-700 hover:text-gray-900 transition flex items-center gap-1.5">
-                    <i class="fab fa-whatsapp text-emerald-600"></i>
-                    <span class="hidden sm:inline">Tirar Dúvidas</span>
+    <main id="conteudo">
+        <!-- Hero limpo inspirado na Home e Programação -->
+        <section class="hero-banner" aria-labelledby="titulo-principal">
+            <header class="container hero-top">
+                <a href="/" class="brand-link" aria-label="Kihap — Página inicial">
+                    <img src="/imgs/logo.png" alt="Kihap" width="120" height="28" class="hero-logo">
                 </a>
-                <a href="/matricula-checkout" class="px-4 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-gray-950 text-xs font-black uppercase tracking-wider shadow-sm transition flex items-center gap-1.5">
-                    <span>Fazer Matrícula</span>
-                    <i class="fas fa-arrow-right text-[10px]"></i>
-                </a>
-            </div>
-        </div>
-    </header>
+            </header>
 
-    <!-- Main Content -->
-    <main class="flex-grow">
-
-        <!-- HERO SECTION -->
-        <section class="relative pt-12 pb-16 md:pt-16 md:pb-24 bg-gradient-to-b from-white via-amber-50/30 to-[#F8F9FA] border-b border-gray-200 overflow-hidden">
-            <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                
-                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">
-                        <i class="fas fa-shield-alt text-amber-600"></i>
-                        <span>Rede com mais de 1.000 alunos formados</span>
-                    </div>
-
-                    <h1 class="text-3xl md:text-5xl lg:text-6xl font-black text-gray-950 uppercase tracking-tight leading-tight">
-                        Formação que vai <br>
-                        <span class="text-amber-500">além do tatame</span>
+            <div class="container hero-shell">
+                <div class="hero-content">
+                    <h1 id="titulo-principal" class="hero-title">
+                        Matrículas<br>
+                        Abertas <span class="hero-highlight">2027</span>
                     </h1>
 
-                    <p class="text-base md:text-lg text-gray-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                        Desenvolva foco, disciplina inabalável, autoconfiança e capacidade de defesa pessoal com a metodologia exclusiva da maior escola de artes marciais do Brasil.
+                    <p class="hero-lead">
+                        Mesmo durante o recesso das unidades, você já pode garantir sua vaga 100% online e começar o próximo ciclo no tatame da Kihap.
                     </p>
 
-                    <!-- Benefícios em tópicos curtos -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-left max-w-lg mx-auto lg:mx-0">
-                        <div class="flex items-center gap-2.5 text-sm text-gray-700 font-medium">
-                            <i class="fas fa-check-circle text-amber-500"></i>
-                            <span>Turmas exclusivas por faixa etária</span>
-                        </div>
-                        <div class="flex items-center gap-2.5 text-sm text-gray-700 font-medium">
-                            <i class="fas fa-check-circle text-amber-500"></i>
-                            <span>Acompanhamento com o Kihap App</span>
-                        </div>
-                        <div class="flex items-center gap-2.5 text-sm text-gray-700 font-medium">
-                            <i class="fas fa-check-circle text-amber-500"></i>
-                            <span>Professores certificados e formados</span>
-                        </div>
-                        <div class="flex items-center gap-2.5 text-sm text-gray-700 font-medium">
-                            <i class="fas fa-check-circle text-amber-500"></i>
-                            <span>Ambiente acolhedor e familiar</span>
-                        </div>
-                    </div>
-
-                    <div class="pt-4 flex flex-col sm:flex-row items-center gap-3 justify-center lg:justify-start">
-                        <a href="/matricula-checkout" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-black text-sm uppercase tracking-wider shadow-lg shadow-yellow-500/20 transition-all flex items-center justify-center gap-2">
-                            <span>Garantir Matrícula na Minha Unidade</span>
-                            <i class="fas fa-arrow-right text-xs"></i>
+                    <div class="hero-actions">
+                        <a href="#unidades-matricula" class="btn btn--primary">
+                            <span>Escolher minha unidade</span>
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path d="M12 5v14m0 0l-6-6m6 6l6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
                         </a>
-                        <a href="#programas" class="w-full sm:w-auto px-6 py-4 rounded-xl bg-white border border-gray-200 hover:border-gray-300 text-gray-700 font-bold text-sm transition text-center">
-                            Conhecer os Programas
+                        <a href="/programacao" class="btn btn--dark-ghost">
+                            <span>Programação de férias</span>
                         </a>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-5 relative">
-                    <div class="relative mx-auto max-w-md rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-gray-100">
-                        <img src="/imgs/mestres.jpg" alt="Mestres e Alunos Kihap" class="w-full h-80 md:h-96 object-cover object-center" onerror="this.src='/imgs/familia.png'">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-6 text-white">
-                            <span class="text-xs uppercase tracking-widest font-bold text-yellow-400">Tradição e Excelência</span>
-                            <h3 class="text-lg font-bold">Liderança, respeito e saúde em família</h3>
-                        </div>
-                    </div>
-                    
-                    <!-- Floating Pill Card -->
-                    <div class="hidden sm:flex absolute -bottom-4 -left-6 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-black">
-                            <i class="fas fa-medal"></i>
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-gray-900">10 Unidades Integradas</div>
-                            <div class="text-[11px] text-gray-500">Brasília, Florianópolis e Dourados</div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- NÚMEROS DE AUTORIDADE -->
-        <section class="py-10 bg-white border-b border-gray-200">
-            <div class="max-w-6xl mx-auto px-4">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                    <div>
-                        <div class="text-2xl md:text-4xl font-black text-gray-900">+1.000</div>
-                        <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider mt-1">Alunos Formados</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl md:text-4xl font-black text-gray-900">10</div>
-                        <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider mt-1">Unidades Próprias</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl md:text-4xl font-black text-gray-900">3</div>
-                        <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider mt-1">Estados Brasileiros</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl md:text-4xl font-black text-amber-600">100%</div>
-                        <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider mt-1">Metodologia Exclusiva</div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- OS 4 PILARES DA METODOLOGIA -->
-        <section id="diferenciais" class="py-16 md:py-24 bg-[#F8F9FA]">
-            <div class="max-w-6xl mx-auto px-4">
-                <div class="text-center max-w-2xl mx-auto mb-14">
-                    <span class="text-xs font-bold uppercase tracking-widest text-amber-600 block mb-2">Desenvolvimento Integral</span>
-                    <h2 class="text-3xl md:text-4xl font-black text-gray-900 uppercase">O que seu filho e você aprendem na Kihap</h2>
-                    <p class="text-sm md:text-base text-gray-600 mt-2">Nossa estrutura pedagógica foi desenvolvida para construir habilidades essenciais para a escola, profissão e vida pessoal.</p>
-                </div>
+        <!-- Matrícula por Cidade e Unidade -->
+        <section id="unidades-matricula" class="enroll-section" aria-labelledby="sec-matriculas">
+            <div class="container enroll-shell">
+                <header class="section-head">
+                    <h2 id="sec-matriculas" class="section-title">
+                        Escolha sua <span class="accent-display">Unidade</span>
+                    </h2>
+                    <p class="section-subtitle">
+                        Selecione sua cidade abaixo e clique na unidade desejada para preencher sua matrícula online com segurança.
+                    </p>
+                </header>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition">
-                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-4">
-                            <i class="fas fa-brain"></i>
+                <div class="city-tabs">
+                    <div class="city-tablist-wrap">
+                        <div class="city-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Cidades com matrículas abertas">
+                            <button type="button" role="tab" id="tab-brasilia" class="city-tab" aria-selected="true" focusgroupstart tabindex="0">
+                                <span>Brasília</span>
+                                <span class="city-tab__badge">5 unidades + Geral</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-florianopolis" class="city-tab" aria-selected="false" tabindex="-1">
+                                <span>Florianópolis</span>
+                                <span class="city-tab__badge">Online</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-dourados" class="city-tab" aria-selected="false" tabindex="-1">
+                                <span>Dourados</span>
+                                <span class="city-tab__badge">Online</span>
+                            </button>
                         </div>
-                        <h3 class="text-base font-bold text-gray-900 mb-2">Foco e Disciplina</h3>
-                        <p class="text-xs text-gray-600 leading-relaxed">Rotina clara que desenvolve atenção sustentada, respeito a regras e superação de distrações do dia a dia.</p>
                     </div>
 
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition">
-                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-4">
-                            <i class="fas fa-shield-alt"></i>
-                        </div>
-                        <h3 class="text-base font-bold text-gray-900 mb-2">Autoconfiança e Defesa</h3>
-                        <p class="text-xs text-gray-600 leading-relaxed">Técnicas seguras que ensinam a lidar com situações de conflito e intimidação, sem necessidade de agressividade.</p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition">
-                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-4">
-                            <i class="fas fa-heartbeat"></i>
-                        </div>
-                        <h3 class="text-base font-bold text-gray-900 mb-2">Saúde e Coordenação</h3>
-                        <p class="text-xs text-gray-600 leading-relaxed">Equilíbrio, flexibilidade, condicionamento cardiovascular e desenvolvimento motor adaptado à idade.</p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition">
-                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-4">
-                            <i class="fas fa-mobile-alt"></i>
-                        </div>
-                        <h3 class="text-base font-bold text-gray-900 mb-2">Kihap App Exclusivo</h3>
-                        <p class="text-xs text-gray-600 leading-relaxed">Acompanhe evolução de faixas, presenças, notas e desafios através do aplicativo oficial no celular.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- PROGRAMAS POR FAIXA ETÁRIA -->
-        <section id="programas" class="py-16 md:py-24 bg-white border-y border-gray-200">
-            <div class="max-w-6xl mx-auto px-4">
-                <div class="text-center max-w-2xl mx-auto mb-14">
-                    <span class="text-xs font-bold uppercase tracking-widest text-amber-600 block mb-2">Turmas Estruturadas</span>
-                    <h2 class="text-3xl md:text-4xl font-black text-gray-900 uppercase">Programas por Faixa Etária</h2>
-                    <p class="text-sm text-gray-600 mt-2">Cada fase do crescimento possui objetivos pedagógicos e motores específicos.</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    
-                    <div class="border border-gray-200 rounded-2xl p-5 bg-[#FAFAFA] flex flex-col justify-between">
-                        <div>
-                            <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 mb-3">1,5 a 4 anos</span>
-                            <h3 class="text-lg font-bold text-gray-900 mb-1">Baby Littles</h3>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-4">Estímulos psicomotores básicos, coordenação corporal e vínculo de confiança com instrutores e pais.</p>
-                        </div>
-                        <a href="/matricula-checkout?programa=Baby%20Littles%20(1%2C5%20a%204%20anos)" class="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1">
-                            <span>Inscrever neste programa</span>
-                            <i class="fas fa-arrow-right text-[10px]"></i>
-                        </a>
-                    </div>
-
-                    <div class="border border-amber-300 rounded-2xl p-5 bg-amber-50/50 flex flex-col justify-between relative shadow-sm">
-                        <span class="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-gray-950">Mais Procurado</span>
-                        <div>
-                            <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-200 text-amber-900 mb-3">5 a 6 anos</span>
-                            <h3 class="text-lg font-bold text-gray-900 mb-1">Littles</h3>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-4">Desenvolvimento de escuta ativa, postura corporal, primeiros passos das técnicas marciais e trabalho em equipe.</p>
-                        </div>
-                        <a href="/matricula-checkout?programa=Littles%20(5%20a%206%20anos)" class="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1">
-                            <span>Inscrever neste programa</span>
-                            <i class="fas fa-arrow-right text-[10px]"></i>
-                        </a>
-                    </div>
-
-                    <div class="border border-gray-200 rounded-2xl p-5 bg-[#FAFAFA] flex flex-col justify-between">
-                        <div>
-                            <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 mb-3">7 a 12 anos</span>
-                            <h3 class="text-lg font-bold text-gray-900 mb-1">Kids</h3>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-4">Técnicas de autodefesa, construção de resiliência, liderança e fortalecimento da autoestima contra bullying.</p>
-                        </div>
-                        <a href="/matricula-checkout?programa=Kids%20(7%20a%2012%20anos)" class="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1">
-                            <span>Inscrever neste programa</span>
-                            <i class="fas fa-arrow-right text-[10px]"></i>
-                        </a>
-                    </div>
-
-                    <div class="border border-gray-200 rounded-2xl p-5 bg-[#FAFAFA] flex flex-col justify-between">
-                        <div>
-                            <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 mb-3">13+ anos e Adultos</span>
-                            <h3 class="text-lg font-bold text-gray-900 mb-1">Teens e Adultos</h3>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-4">Alto gasto calórico, redução do estresse diário, flexibilidade, técnicas apuradas e evolução contínua.</p>
-                        </div>
-                        <a href="/matricula-checkout?programa=Teens%20%26%20Adultos" class="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1">
-                            <span>Inscrever neste programa</span>
-                            <i class="fas fa-arrow-right text-[10px]"></i>
-                        </a>
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        <!-- DEPOIMENTOS EM VÍDEO (HISTÓRIAS DE TRANSFORMAÇÃO) -->
-        <section id="depoimentos" class="py-16 md:py-24 bg-white border-t border-gray-200">
-            <div class="max-w-5xl mx-auto px-4 text-center">
-                <span class="text-xs font-bold uppercase tracking-widest text-amber-600 block mb-2">Comunidade Kihap</span>
-                <h2 class="text-3xl md:text-5xl uppercase font-title text-gray-900">Histórias de <span class="text-amber-500">Transformação</span></h2>
-                <p class="mt-3 max-w-2xl mx-auto text-gray-600 text-sm md:text-base">Veja como a metodologia da Kihap impacta a rotina, o foco e a união familiar.</p>
-
-                <!-- Spotlight Card: Sr. Lopacinski & Família com Vídeo Oficial -->
-                <div class="mt-12 bg-white rounded-3xl p-6 sm:p-10 md:p-12 shadow-xl border border-amber-500/20 text-left relative overflow-hidden">
-                    <!-- Subtle background decorative glow -->
-                    <div class="absolute -top-24 -right-24 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center relative z-10">
-                        <!-- Left Column: Video Embed (Vertical 9/16) -->
-                        <div class="lg:col-span-5 flex justify-center">
-                            <div class="w-full max-w-[300px] sm:max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden shadow-2xl bg-black border-2 border-amber-400/40 relative">
-                                <iframe src="https://www.youtube.com/embed/aPXzQiWleX8" 
-                                    title="Depoimento Família Lopacinski - Kihap Martial Arts" 
-                                    frameborder="0" 
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                                    allowfullscreen 
-                                    class="w-full h-full border-0">
-                                </iframe>
-                            </div>
-                        </div>
-
-                        <!-- Right Column: Story Narrative, Quotes & CTA -->
-                        <div class="lg:col-span-7 flex flex-col justify-between space-y-6">
-                            <div>
-                                <div class="flex items-center gap-1 text-amber-400 text-sm mb-3">
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
+                    <div class="tab-panels">
+                        <!-- Painel Brasília -->
+                        <div id="panel-brasilia" class="tab-panel" role="tabpanel" aria-labelledby="tab-brasilia">
+                            <div class="tab-panel-inner">
+                                <div class="general-banner-shell">
+                                    <article class="general-banner">
+                                        <div class="general-banner__copy">
+                                            <span class="general-banner__kicker">Matrícula Geral &bull; DF</span>
+                                            <h3 class="general-banner__title">Matrícula Geral — Brasília</h3>
+                                            <p class="general-banner__desc">
+                                                Ainda definindo o melhor endereço em Brasília ou quer fazer a matrícula pelo link geral da cidade? Use o acesso principal abaixo.
+                                            </p>
+                                        </div>
+                                        <a href="https://evo-totem.w12app.com.br/atadf/5/site/2aLaBkTim8o79R4e%5BPLUS%5DAh9XQ%5BEQUAL%5D%5BEQUAL%5D"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="btn btn--primary general-banner__cta"
+                                           data-matricula-cta
+                                           data-city="Brasília"
+                                           data-unit="Geral Brasília">
+                                            <span>Matricular no Geral de Brasília</span>
+                                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                        </a>
+                                    </article>
                                 </div>
 
-                                <blockquote class="text-xl sm:text-2xl font-bold text-gray-900 leading-snug font-title mb-4">
-                                    "A arte marcial fortaleceu nossa família, trouxe disciplina para o dia a dia e um propósito compartilhado no tatame."
-                                </blockquote>
+                                <div class="units-subheading">
+                                    <h3 class="units-subheading__title">Unidades em Brasília (DF)</h3>
+                                    <p class="units-subheading__note">Ou escolha diretamente a sua unidade:</p>
+                                </div>
 
-                                <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-6">
-                                    Conheça a história do <strong>Sr. Lopacinski</strong>, que encontrou na Kihap o ambiente ideal para evoluir fisicamente e mentalmente ao lado de sua família, vivenciando os valores de respeito, foco e superação.
-                                </p>
+                                <div class="cards-grid-shell">
+                                    <div class="cards-grid">
+                                        <!-- Asa Sul -->
+                                        <article class="enroll-card">
+                                            <header class="enroll-card__header">
+                                                <span class="unit-badge">Brasília &bull; DF</span>
+                                                <h4 class="enroll-card__title">Asa Sul</h4>
+                                            </header>
+                                            <div class="enroll-card__body">
+                                                <p class="enroll-card__desc">
+                                                    Turmas para crianças, adolescentes e adultos com atendimento completo na Asa Sul.
+                                                </p>
+                                            </div>
+                                            <footer class="enroll-card__footer">
+                                                <a href="https://evo-totem-release.w12app.com.br/atadf/1/site/aaJGcS7cda3aeBhMdGEikw%5BEQUAL%5D%5BEQUAL%5D"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn--primary enroll-card__cta"
+                                                   data-matricula-cta
+                                                   data-city="Brasília"
+                                                   data-unit="Asa Sul">
+                                                    <span>Matricular na Asa Sul</span>
+                                                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                    </svg>
+                                                </a>
+                                            </footer>
+                                        </article>
 
-                                <!-- Value Badges -->
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
-                                        <p class="text-xs font-black uppercase text-gray-900 font-title">Aula em Família</p>
-                                        <p class="text-[11px] text-gray-500 mt-0.5">Conexão além do tatame</p>
-                                    </div>
-                                    <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
-                                        <p class="text-xs font-black uppercase text-gray-900 font-title">Foco e Disciplina</p>
-                                        <p class="text-[11px] text-gray-500 mt-0.5">Evolução constante</p>
-                                    </div>
-                                    <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200">
-                                        <p class="text-xs font-black uppercase text-gray-900 font-title">Faixa Preta</p>
-                                        <p class="text-[11px] text-gray-500 mt-0.5">Estilo de vida</p>
+                                        <!-- Sudoeste -->
+                                        <article class="enroll-card">
+                                            <header class="enroll-card__header">
+                                                <span class="unit-badge">Brasília &bull; DF</span>
+                                                <h4 class="enroll-card__title">Sudoeste</h4>
+                                            </header>
+                                            <div class="enroll-card__body">
+                                                <p class="enroll-card__desc">
+                                                    Matrículas abertas para os programas Littles, Kids, Teens e Adultos no Sudoeste.
+                                                </p>
+                                            </div>
+                                            <footer class="enroll-card__footer">
+                                                <a href="https://evo-totem.w12app.com.br/atadf/2/site/hgxAGVPpn25DluPHwT7%5BPLUS%5DvQ%5BEQUAL%5D%5BEQUAL%5D"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn--primary enroll-card__cta"
+                                                   data-matricula-cta
+                                                   data-city="Brasília"
+                                                   data-unit="Sudoeste">
+                                                    <span>Matricular no Sudoeste</span>
+                                                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                    </svg>
+                                                </a>
+                                            </footer>
+                                        </article>
+
+                                        <!-- Lago Sul -->
+                                        <article class="enroll-card">
+                                            <header class="enroll-card__header">
+                                                <span class="unit-badge">Brasília &bull; DF</span>
+                                                <h4 class="enroll-card__title">Lago Sul</h4>
+                                            </header>
+                                            <div class="enroll-card__body">
+                                                <p class="enroll-card__desc">
+                                                    Garanta sua vaga online para treinar na unidade Kihap Lago Sul.
+                                                </p>
+                                            </div>
+                                            <footer class="enroll-card__footer">
+                                                <a href="https://evo-totem.w12app.com.br/atadf/3/site/NG02i1hsnZeMSdDK7b02rQ%5BEQUAL%5D%5BEQUAL%5D"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn--primary enroll-card__cta"
+                                                   data-matricula-cta
+                                                   data-city="Brasília"
+                                                   data-unit="Lago Sul">
+                                                    <span>Matricular no Lago Sul</span>
+                                                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                    </svg>
+                                                </a>
+                                            </footer>
+                                        </article>
+
+                                        <!-- Jardim Botânico -->
+                                        <article class="enroll-card">
+                                            <header class="enroll-card__header">
+                                                <span class="unit-badge">Brasília &bull; DF</span>
+                                                <h4 class="enroll-card__title">Jardim Botânico</h4>
+                                            </header>
+                                            <div class="enroll-card__body">
+                                                <p class="enroll-card__desc">
+                                                    Inscrição digital rápida para as turmas da unidade Jardim Botânico.
+                                                </p>
+                                            </div>
+                                            <footer class="enroll-card__footer">
+                                                <a href="https://evo-totem.w12app.com.br/atadf/6/site/0HMkugPb%5BBAR%5DMaerROiop51aQ%5BEQUAL%5D%5BEQUAL%5D"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn--primary enroll-card__cta"
+                                                   data-matricula-cta
+                                                   data-city="Brasília"
+                                                   data-unit="Jardim Botânico">
+                                                    <span>Matricular no Jardim Botânico</span>
+                                                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                    </svg>
+                                                </a>
+                                            </footer>
+                                        </article>
+
+                                        <!-- Noroeste (link geral temporário) -->
+                                        <article class="enroll-card">
+                                            <header class="enroll-card__header">
+                                                <span class="unit-badge unit-badge--neutral">Brasília &bull; DF</span>
+                                                <h4 class="enroll-card__title">Noroeste</h4>
+                                            </header>
+                                            <div class="enroll-card__body">
+                                                <p class="enroll-card__desc">
+                                                    Matrículas disponíveis para a unidade Noroeste com acompanhamento da nossa equipe no retorno das aulas.
+                                                </p>
+                                                <p class="enroll-card__note">
+                                                    Atendimento via matrícula geral de Brasília
+                                                </p>
+                                            </div>
+                                            <footer class="enroll-card__footer">
+                                                <a href="https://evo-totem.w12app.com.br/atadf/5/site/2aLaBkTim8o79R4e%5BPLUS%5DAh9XQ%5BEQUAL%5D%5BEQUAL%5D"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn--primary enroll-card__cta"
+                                                   data-matricula-cta
+                                                   data-city="Brasília"
+                                                   data-unit="Noroeste (via Geral Brasília)">
+                                                    <span>Matricular no Noroeste</span>
+                                                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                    </svg>
+                                                </a>
+                                            </footer>
+                                        </article>
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- CTA do Card -->
-                            <div class="pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-start gap-4">
-                                <a href="/matricula-checkout" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-black text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2">
-                                    <span>Garantir Vaga na Família Kihap</span>
-                                    <i class="fas fa-arrow-right text-[11px]"></i>
-                                </a>
+                        <!-- Painel Florianópolis -->
+                        <div id="panel-florianopolis" class="tab-panel" role="tabpanel" aria-labelledby="tab-florianopolis" hidden="until-found">
+                            <div class="tab-panel-inner">
+                                <div class="city-card-wrap">
+                                    <article class="city-photo-card">
+                                        <header class="unit-media">
+                                            <img src="/imgs/unidades/centro.jpg" alt="Unidade Kihap Florianópolis" class="unit-media__img">
+                                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                                            <div class="unit-media__caption">
+                                                <span class="unit-state">Santa Catarina</span>
+                                                <h3 class="unit-city">Florianópolis</h3>
+                                            </div>
+                                        </header>
+                                        <div class="city-photo-card__body">
+                                            <p class="city-photo-card__copy">
+                                                Unidades <strong>Centro, Coqueiros e Santa Mônica</strong>. Faça sua matrícula online pelo portal geral de Florianópolis e comece seus treinos no retorno do recesso.
+                                            </p>
+                                            <a href="https://evo-totem.w12app.com.br/atadf/5/site/9dfAbO%5BBAR%5D2sMnqYVtqjAIc3A%5BEQUAL%5D%5BEQUAL%5D"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               class="btn btn--primary"
+                                               data-matricula-cta
+                                               data-city="Florianópolis"
+                                               data-unit="Geral Florianópolis">
+                                                <span>Matricular em Florianópolis</span>
+                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </article>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Painel Dourados -->
+                        <div id="panel-dourados" class="tab-panel" role="tabpanel" aria-labelledby="tab-dourados" hidden="until-found">
+                            <div class="tab-panel-inner">
+                                <div class="city-card-wrap">
+                                    <article class="city-photo-card">
+                                        <header class="unit-media">
+                                            <img src="/imgs/unidades/dourados.jpg" alt="Unidade Kihap Dourados" class="unit-media__img">
+                                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                                            <div class="unit-media__caption">
+                                                <span class="unit-state">Mato Grosso do Sul</span>
+                                                <h3 class="unit-city">Dourados</h3>
+                                            </div>
+                                        </header>
+                                        <div class="city-photo-card__body">
+                                            <p class="city-photo-card__copy">
+                                                Unidade <strong>Jardim América</strong>. Garanta sua matrícula online agora mesmo durante o recesso e reserve seu lugar nas turmas de 2027.
+                                            </p>
+                                            <a href="https://evo-totem.w12app.com.br/atadf/5/site/KKpgxGRZNJI%5BPLUS%5D%5BBAR%5DXC4KLnl5Q%5BEQUAL%5D%5BEQUAL%5D"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               class="btn btn--primary"
+                                               data-matricula-cta
+                                               data-city="Dourados"
+                                               data-unit="Dourados">
+                                                <span>Matricular em Dourados</span>
+                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </article>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -383,102 +1562,290 @@
             </div>
         </section>
 
-        <!-- DÚVIDAS FREQUENTES (FAQ) -->
-        <section id="faq" class="py-16 md:py-24 bg-[#F8F9FA] border-t border-gray-200">
-            <div class="max-w-4xl mx-auto px-4">
-                <div class="text-center mb-12">
-                    <span class="text-xs font-bold uppercase tracking-widest text-amber-600 block mb-2">Dúvidas Frequentes</span>
-                    <h2 class="text-3xl md:text-4xl font-black text-gray-900 uppercase">Perguntas e Respostas</h2>
-                </div>
-
-                <div class="space-y-3">
-                    <details class="bg-white border border-gray-200 rounded-xl p-4 text-sm group cursor-pointer shadow-sm">
-                        <summary class="font-bold text-gray-900 flex justify-between items-center list-none">
-                            <span>Como funciona o primeiro dia de treino após a matrícula?</span>
-                            <i class="fas fa-chevron-down text-gray-400 text-xs transition group-open:rotate-180"></i>
-                        </summary>
-                        <p class="mt-3 text-xs text-gray-600 leading-relaxed">
-                            Após a confirmação da matrícula, a coordenação da sua unidade entrará em contato via WhatsApp para alinhar os melhores dias e horários da turma do aluno. No primeiro dia, o aluno é acolhido com carinho pelos professores e já participa da aula prática.
-                        </p>
-                    </details>
-
-                    <details class="bg-white border border-gray-200 rounded-xl p-4 text-sm group cursor-pointer shadow-sm">
-                        <summary class="font-bold text-gray-900 flex justify-between items-center list-none">
-                            <span>É necessário uniforme oficial no primeiro dia?</span>
-                            <i class="fas fa-chevron-down text-gray-400 text-xs transition group-open:rotate-180"></i>
-                        </summary>
-                        <p class="mt-3 text-xs text-gray-600 leading-relaxed">
-                            Não é obrigatório no início. Nas primeiras aulas o aluno pode treinar com roupa esportiva leve e confortável (camiseta e calça de moletom ou legging). O uniforme oficial (dobok) pode ser adquirido na loja física da escola ou pelo app.
-                        </p>
-                    </details>
-
-                    <details class="bg-white border border-gray-200 rounded-xl p-4 text-sm group cursor-pointer shadow-sm">
-                        <summary class="font-bold text-gray-900 flex justify-between items-center list-none">
-                            <span>Quais são as formas de pagamento disponíveis?</span>
-                            <i class="fas fa-chevron-down text-gray-400 text-xs transition group-open:rotate-180"></i>
-                        </summary>
-                        <p class="mt-3 text-xs text-gray-600 leading-relaxed">
-                            O pagamento da matrícula é processado através do Mercado Pago. Você pode optar pelo Pix com confirmação instantânea ou parcelar no cartão de crédito em até 12 vezes.
-                        </p>
-                    </details>
-
-                    <details class="bg-white border border-gray-200 rounded-xl p-4 text-sm group cursor-pointer shadow-sm">
-                        <summary class="font-bold text-gray-900 flex justify-between items-center list-none">
-                            <span>Como acesso o aplicativo da Kihap?</span>
-                            <i class="fas fa-chevron-down text-gray-400 text-xs transition group-open:rotate-180"></i>
-                        </summary>
-                        <p class="mt-3 text-xs text-gray-600 leading-relaxed">
-                            O Kihap App está disponível na App Store e Google Play. Com o e-mail cadastrado na matrícula, você cria sua senha e tem acesso imediato à sua área do aluno.
-                        </p>
-                    </details>
-                </div>
-
-                <!-- CTA Final de Conversão para a Página de Compra -->
-                <div class="mt-14 bg-white border border-amber-300 rounded-3xl p-8 md:p-10 shadow-lg text-center space-y-5">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                        <i class="fas fa-certificate text-[10px] text-amber-600"></i> Vagas Limitadas por Turma
-                    </span>
-                    <h3 class="text-2xl md:text-3xl font-black text-gray-950 uppercase">Pronto para dar o primeiro passo?</h3>
-                    <p class="text-sm text-gray-600 max-w-xl mx-auto">
-                        Escolha sua unidade de preferência em Brasília, Florianópolis ou Dourados e garanta sua matrícula online com confirmação imediata.
+        <!-- Como funciona durante o recesso -->
+        <section class="steps-section" aria-labelledby="sec-como-funciona">
+            <div class="container steps-shell">
+                <header class="section-head">
+                    <h2 id="sec-como-funciona" class="section-title">
+                        Como funciona no <span class="accent-display">Recesso</span>
+                    </h2>
+                    <p class="section-subtitle">
+                        Em três passos simples você garante sua matrícula mesmo com a recepção em recesso.
                     </p>
-                    <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a href="/matricula-checkout" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-gray-950 font-black text-sm uppercase tracking-wider shadow-lg shadow-yellow-500/20 transition-all flex items-center justify-center gap-2">
-                            <span>Fazer Matrícula Agora</span>
-                            <i class="fas fa-arrow-right text-xs"></i>
+                </header>
+
+                <div class="steps-grid">
+                    <article class="step-card reveal-on-scroll">
+                        <span class="step-number">01</span>
+                        <h3 class="step-title">Escolha sua unidade</h3>
+                        <p class="step-desc">
+                            Selecione a sua cidade e clique no link da unidade desejada (ou no link geral da cidade).
+                        </p>
+                    </article>
+
+                    <article class="step-card reveal-on-scroll">
+                        <span class="step-number">02</span>
+                        <h3 class="step-title">Finalize online</h3>
+                        <p class="step-desc">
+                            Preencha os dados do aluno e conclua a contratação pelo portal oficial de matrículas da Kihap.
+                        </p>
+                    </article>
+
+                    <article class="step-card reveal-on-scroll">
+                        <span class="step-number">03</span>
+                        <h3 class="step-title">Comece no tatame</h3>
+                        <p class="step-desc">
+                            No retorno do recesso, nossa equipe entra em contato para alinhar horários e receber você na escola.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Programas por Idade -->
+        <section class="programs-section" aria-labelledby="sec-programas">
+            <div class="container programs-shell">
+                <header class="section-head">
+                    <h2 id="sec-programas" class="section-title">
+                        Programas para <span class="accent-display">Todas as Idades</span>
+                    </h2>
+                    <p class="section-subtitle">
+                        Metodologia desenhada para cada fase do desenvolvimento físico, emocional e social.
+                    </p>
+                </header>
+
+                <div class="programs-grid">
+                    <article class="program-card reveal-on-scroll">
+                        <span class="program-age">3 a 6 anos</span>
+                        <h3 class="program-name">Littles</h3>
+                        <p class="program-desc">
+                            Coordenação motora, foco e disciplina em aulas lúdicas pensadas para a primeira infância.
+                        </p>
+                    </article>
+
+                    <article class="program-card reveal-on-scroll">
+                        <span class="program-age">7 a 12 anos</span>
+                        <h3 class="program-name">Kids</h3>
+                        <p class="program-desc">
+                            Autoconfiança, respeito, responsabilidade e superação de desafios dentro e fora do tatame.
+                        </p>
+                    </article>
+
+                    <article class="program-card reveal-on-scroll">
+                        <span class="program-age">13 a 17 anos</span>
+                        <h3 class="program-name">Teens</h3>
+                        <p class="program-desc">
+                            Energia canalizada em metas claras, condicionamento físico e inteligência emocional.
+                        </p>
+                    </article>
+
+                    <article class="program-card reveal-on-scroll">
+                        <span class="program-age">18+ anos</span>
+                        <h3 class="program-name">Adultos</h3>
+                        <p class="program-desc">
+                            Defesa pessoal, saúde, redução de estresse e evolução constante em comunidade acolhedora.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bloco enxuto de canais oficiais -->
+        <section class="cta-section" aria-labelledby="sec-canais">
+            <div class="container cta-shell">
+                <div class="cta-inner reveal-on-scroll">
+                    <h2 id="sec-canais" class="section-title">Acompanhe tudo pelo App e programação</h2>
+                    <p class="section-subtitle">
+                        Veja também a programação de Colônia de Férias e Intensivos de janeiro ou acompanhe avisos pelo App Kihap e Instagram.
+                    </p>
+                    <div class="cta-actions">
+                        <a href="/programacao" class="btn btn--primary">
+                            <span>Ver Programação de Férias</span>
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
                         </a>
-                        <a href="https://wa.me/554892182423?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20antes%20de%20fazer%20a%20matr%C3%ADcula." target="_blank" rel="noopener" class="w-full sm:w-auto px-6 py-4 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200 text-gray-700 font-bold text-sm transition flex items-center justify-center gap-2">
-                            <i class="fab fa-whatsapp text-emerald-600"></i>
-                            <span>Falar com Consultor</span>
+                        <a href="/app" class="btn btn--outline">
+                            <span>Baixar App Kihap</span>
+                        </a>
+                        <a href="https://www.instagram.com/kihap.martialarts/" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
+                            <span>@kihap.martialarts</span>
                         </a>
                     </div>
                 </div>
             </div>
         </section>
-
     </main>
 
-    <!-- Footer Oficial -->
-    <footer class="bg-gray-950 text-white border-t border-gray-800 py-10 px-4 text-xs">
-        <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-3">
-                <img src="/assets/favicon.jpg" alt="Logo Kihap" class="w-8 h-8 rounded-lg opacity-80">
-                <div class="text-left">
-                    <div class="font-bold text-white">Kihap Martial Arts</div>
-                    <div class="text-gray-400 text-[11px]">© 2026 Todos os direitos reservados.</div>
+    <!-- Footer idêntico ao site oficial -->
+    <footer class="site-footer">
+        <div class="container footer-shell">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3 class="footer-brand-title">Kihap</h3>
+                    <p class="footer-mission">
+                        Despertar nas famílias o desejo pelo desenvolvimento pessoal e pela disciplina da arte marcial.
+                    </p>
+                </div>
+
+                <div class="footer-col footer-col--bordered">
+                    <h4 class="footer-heading">Páginas</h4>
+                    <nav class="footer-nav" aria-label="Links do rodapé">
+                        <a href="/#programas" class="footer-nav-link">Programas</a>
+                        <a href="/#unidades" class="footer-nav-link">Unidades</a>
+                        <a href="/#principios" class="footer-nav-link">Princípios</a>
+                        <a href="/trabalheconosco.html" class="footer-nav-link">Trabalhe Conosco</a>
+                        <a href="/privacidade.html" class="footer-nav-link">Privacidade</a>
+                        <a href="/suporte.html" class="footer-nav-link">Suporte</a>
+                    </nav>
+                </div>
+
+                <div class="footer-col footer-col--bordered">
+                    <h4 class="footer-heading">Siga-nos</h4>
+                    <div class="footer-social-list">
+                        <a href="https://www.facebook.com/kihapoficial" aria-label="Facebook" target="_blank" rel="noopener noreferrer" class="footer-social-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="footer-social-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v2.385z" />
+                            </svg>
+                        </a>
+                        <a href="https://www.instagram.com/kihap.martialarts/" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="footer-social-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="footer-social-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.85s-.012 3.584-.07 4.85c-.148 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07s-3.584-.012-4.85-.07c-3.25-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.85s.012-3.584.07-4.85c.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.85-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072s3.667-.014 4.947-.072c4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.947s-.014-3.667-.072-4.947c-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.689-.073-4.948-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.162 6.162 6.162 6.162-2.759 6.162-6.162-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4s1.791-4 4-4 4 1.79 4 4-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44 1.441-.645 1.441-1.44-.645-1.44-1.441-1.44z" />
+                            </svg>
+                        </a>
+                        <a href="https://www.linkedin.com/company/kihap/?viewAsMember=true" aria-label="Linkedin" target="_blank" rel="noopener noreferrer" class="footer-social-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="footer-social-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4.98 3.5c0 1.381-1.11 2.5-2.48 2.5s-2.48-1.119-2.48-2.5c0-1.38 1.11-2.5 2.48-2.5s2.48 1.12 2.48 2.5zm.02 4.5h-5v16h5v-16zm7.982 0h-4.968v16h4.969v-8.399c0-4.67 6.029-5.052 6.029 0v8.399h4.988v-10.131c0-7.88-8.922-7.593-11.018-3.714v-2.155z" />
+                            </svg>
+                        </a>
+                        <a href="https://www.youtube.com/@kihapoficial" aria-label="Youtube" target="_blank" rel="noopener noreferrer" class="footer-social-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="footer-social-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="footer-col footer-col--bordered">
+                    <h4 class="footer-heading">Nossos Apps</h4>
+                    <div class="footer-apps">
+                        <a href="https://apps.apple.com/br/app/kihap/id6761770657" target="_blank" rel="noopener noreferrer" class="footer-badge-link">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="App Store" width="120" height="40" class="footer-badge-img">
+                        </a>
+                        <a href="https://play.google.com/store/apps/details?id=com.kihap.app" target="_blank" rel="noopener noreferrer" class="footer-badge-link">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Google Play" width="135" height="40" class="footer-badge-img">
+                        </a>
+                    </div>
                 </div>
             </div>
-
-            <div class="flex items-center gap-6 text-gray-400 font-medium">
-                <a href="/matricula-checkout" class="hover:text-yellow-400 transition font-bold text-yellow-400">Fazer Matrícula</a>
-                <a href="/privacidade" class="hover:text-yellow-400 transition">Privacidade</a>
-                <a href="/sobre" class="hover:text-yellow-400 transition">Sobre</a>
-                <a href="https://wa.me/554892182423" target="_blank" rel="noopener" class="text-emerald-400 font-bold hover:underline flex items-center gap-1.5">
-                    <i class="fab fa-whatsapp"></i> Fale Conosco
-                </a>
-            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Kihap Martial Arts. Todos os direitos reservados.</p>
         </div>
     </footer>
+
+    <script>
+        (() => {
+            const tablist = document.querySelector('.city-tablist');
+            const tabs = Array.from(document.querySelectorAll('.city-tab'));
+            const panels = Array.from(document.querySelectorAll('.tab-panel'));
+            const panelContainer = document.querySelector('.tab-panels');
+
+            const panelMap = new Map(
+                panels.map((panel) => [panel.getAttribute('aria-labelledby'), panel])
+            );
+
+            function selectCityTab(nextTab, { focus = false } = {}) {
+                if (!nextTab) return;
+
+                for (const tab of tabs) {
+                    const isSelected = tab === nextTab;
+                    tab.setAttribute('aria-selected', String(isSelected));
+                    tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+                    tab.toggleAttribute('focusgroupstart', isSelected);
+
+                    const panel = panelMap.get(tab.id);
+                    if (panel) {
+                        if (isSelected) {
+                            panel.removeAttribute('hidden');
+                        } else {
+                            panel.hidden = 'until-found';
+                        }
+                    }
+                }
+
+                nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+                if (focus) {
+                    nextTab.focus();
+                }
+            }
+
+            for (const tab of tabs) {
+                tab.addEventListener('click', () => {
+                    selectCityTab(tab);
+                });
+            }
+
+            if (tablist) {
+                tablist.addEventListener('keydown', (event) => {
+                    const currentIndex = tabs.indexOf(document.activeElement);
+                    if (currentIndex === -1) return;
+
+                    let targetIndex = null;
+                    if (event.key === 'ArrowRight') {
+                        targetIndex = (currentIndex + 1) % tabs.length;
+                    } else if (event.key === 'ArrowLeft') {
+                        targetIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+                    } else if (event.key === 'Home') {
+                        targetIndex = 0;
+                    } else if (event.key === 'End') {
+                        targetIndex = tabs.length - 1;
+                    }
+
+                    if (targetIndex !== null) {
+                        event.preventDefault();
+                        selectCityTab(tabs[targetIndex], { focus: true });
+                    }
+                });
+            }
+
+            if (panelContainer) {
+                panelContainer.addEventListener('beforematch', (event) => {
+                    const matchedPanel = event.target.closest('.tab-panel');
+                    if (matchedPanel) {
+                        const tab = tabs.find((item) => item.id === matchedPanel.getAttribute('aria-labelledby'));
+                        if (tab) {
+                            selectCityTab(tab);
+                        }
+                    }
+                });
+            }
+
+            // Rastreamento de cliques nos links de matrícula (GTM + Meta Pixel)
+            document.querySelectorAll('[data-matricula-cta]').forEach((cta) => {
+                cta.addEventListener('click', () => {
+                    const city = cta.dataset.city || '';
+                    const unit = cta.dataset.unit || '';
+
+                    window.dataLayer = window.dataLayer || [];
+                    window.dataLayer.push({
+                        event: 'matricula_cta_click',
+                        matricula_cidade: city,
+                        matricula_unidade: unit
+                    });
+
+                    if (typeof window.fbq === 'function') {
+                        window.fbq('track', 'InitiateCheckout', {
+                            content_category: 'Matrícula Online',
+                            content_name: unit,
+                            city: city
+                        });
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>
