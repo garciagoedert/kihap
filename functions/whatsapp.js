@@ -1,6 +1,13 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const axios = require('axios');
+const {
+    normalizePhoneDigits,
+    canonicalPhoneKey,
+    isBrazilianPhone,
+    hasKihapLeadIntent,
+    findExistingLeadByPhone
+} = require('./lead-utils');
 
 const db = admin.firestore();
 
@@ -838,20 +845,32 @@ async function getStoreBusinessIntelligenceBackend(args = {}) {
 
 async function getProspectsSummaryBackend() {
     try {
-        const snapshot = await db.collection('prospects').limit(150).get();
-        const count = snapshot.size;
-        
+        const [prospectsSnap, leadsSnap] = await Promise.all([
+            db.collection('prospects').limit(1000).get(),
+            db.collection('leads').limit(1000).get()
+        ]);
+
+        let count = 0;
         const stats = {};
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            const phase = data.phase || data.status || 'Não Definido';
+        const seenIds = new Set();
+
+        const countDoc = (docSnap, isProspectCol) => {
+            if (seenIds.has(docSnap.id)) return;
+            const data = docSnap.data();
+            if (isProspectCol && data.pagina && data.pagina !== 'Prospecção') return;
+            seenIds.add(docSnap.id);
+            count++;
+            const phase = data.phase || data.status || 'Novo';
             stats[phase] = (stats[phase] || 0) + 1;
-        });
+        };
+
+        prospectsSnap.forEach(docSnap => countDoc(docSnap, true));
+        leadsSnap.forEach(docSnap => countDoc(docSnap, false));
 
         return {
             total: count,
             fases: stats,
-            message: `Temos um total de ${count} prospects cadastrados na base (amostra de 150).`
+            message: `Temos um total de ${count} leads/prospects ativos cadastrados no CRM.`
         };
     } catch (e) {
         console.error("Erro ao buscar resumo de prospects:", e);
@@ -863,73 +882,89 @@ async function searchProspectsBackend(args) {
     const { query: searchQuery } = args;
     if (!searchQuery) return { error: "Query não fornecida para busca." };
     try {
+        const normalizeStr = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         const prospectsRef = db.collection('prospects');
-        const lowerQuery = searchQuery.trim().toLowerCase();
-        const cleanQuery = searchQuery.replace(/\D/g, '');
-        
+        const leadsRef = db.collection('leads');
+        const lowerQuery = normalizeStr(searchQuery);
+        const cleanQuery = normalizePhoneDigits(searchQuery);
+
         const queryPromises = [];
-        
+
         if (cleanQuery.length === 11 || cleanQuery.length === 14) {
-            queryPromises.push(prospectsRef.where('cpf', '==', cleanQuery).get());
+            queryPromises.push(prospectsRef.where('cpf', '==', cleanQuery).get().then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(leadsRef.where('cpf', '==', cleanQuery).get().then(snap => ({ col: 'leads', snap })));
             if (cleanQuery.length === 11) {
                 const formattedCpf = `${cleanQuery.slice(0,3)}.${cleanQuery.slice(3,6)}.${cleanQuery.slice(6,9)}-${cleanQuery.slice(9)}`;
-                queryPromises.push(prospectsRef.where('cpf', '==', formattedCpf).get());
+                queryPromises.push(prospectsRef.where('cpf', '==', formattedCpf).get().then(snap => ({ col: 'prospects', snap })));
+                queryPromises.push(leadsRef.where('cpf', '==', formattedCpf).get().then(snap => ({ col: 'leads', snap })));
             }
         }
-        
+
         if (lowerQuery.includes('@')) {
-            queryPromises.push(prospectsRef.where('email', '==', searchQuery.trim()).get());
-            queryPromises.push(prospectsRef.where('email', '==', lowerQuery).get());
+            queryPromises.push(prospectsRef.where('email', '==', searchQuery.trim()).get().then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(prospectsRef.where('email', '==', lowerQuery).get().then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(leadsRef.where('email', '==', searchQuery.trim()).get().then(snap => ({ col: 'leads', snap })));
+            queryPromises.push(leadsRef.where('email', '==', lowerQuery).get().then(snap => ({ col: 'leads', snap })));
         }
-        
-        queryPromises.push(prospectsRef.limit(500).get());
-        
+
+        queryPromises.push(prospectsRef.limit(1000).get().then(snap => ({ col: 'prospects', snap })));
+        queryPromises.push(leadsRef.limit(1000).get().then(snap => ({ col: 'leads', snap })));
+
         const snapshots = await Promise.all(queryPromises);
         const resultsMap = new Map();
-        
-        snapshots.forEach(snapshot => {
-            snapshot.forEach(doc => {
-                resultsMap.set(doc.id, { id: doc.id, ...doc.data() });
+
+        snapshots.forEach(({ col, snap }) => {
+            snap.forEach(docSnap => {
+                const data = docSnap.data();
+                if (col === 'prospects' && data.pagina && data.pagina !== 'Prospecção') return;
+                if (!resultsMap.has(docSnap.id)) {
+                    resultsMap.set(docSnap.id, { id: docSnap.id, col, ...data });
+                }
             });
         });
-        
+
         const results = [];
         resultsMap.forEach((data, id) => {
-            const company = (data.empresa || '').toLowerCase();
-            const resp = (data.responsavel || '').toLowerCase();
-            const email = (data.email || '').toLowerCase();
-            const phone = (data.telefone || '').toLowerCase();
-            const sector = (data.setor || '').toLowerCase();
-            const cpf = (data.cpf || '').toLowerCase();
-            
+            const company = normalizeStr(data.empresa);
+            const resp = normalizeStr(data.responsavel || data.nome);
+            const email = normalizeStr(data.email);
+            const phone = normalizeStr(data.telefone);
+            const sector = normalizeStr(data.setor || data.programaInteresse);
+            const unit = normalizeStr(data.unidade);
+            const cpf = normalizeStr(data.cpf);
+
             const cleanCpfInDb = cpf.replace(/\D/g, '');
             const cleanPhoneInDb = phone.replace(/\D/g, '');
-            
+
             const matchesCompany = company.includes(lowerQuery);
             const matchesResp = resp.includes(lowerQuery);
             const matchesEmail = email.includes(lowerQuery);
             const matchesSector = sector.includes(lowerQuery);
+            const matchesUnit = unit.includes(lowerQuery);
             const matchesCpf = cpf.includes(lowerQuery) || (cleanQuery.length >= 4 && cleanCpfInDb.includes(cleanQuery));
             const matchesPhone = phone.includes(lowerQuery) || (cleanQuery.length >= 4 && cleanPhoneInDb.includes(cleanQuery));
-            
-            if (matchesCompany || matchesResp || matchesEmail || matchesSector || matchesCpf || matchesPhone) {
+
+            if (matchesCompany || matchesResp || matchesEmail || matchesSector || matchesUnit || matchesCpf || matchesPhone) {
                 results.push({
-                    id: id,
-                    empresa: data.empresa || 'Sem Empresa',
-                    responsavel: data.responsavel || 'Sem Responsável',
+                    id,
+                    colecao: data.col,
+                    empresa: data.empresa || '',
+                    responsavel: data.responsavel || data.nome || 'Sem Nome',
+                    unidade: data.unidade || '',
+                    origemLead: data.origemLead || data['origem do lead'] || data.origem || '',
                     email: data.email || '',
                     telefone: data.telefone || '',
-                    fase: data.phase || data.status || 'Contato Inicial',
+                    fase: data.phase || data.status || 'Novo',
                     prioridade: data.prioridade || 'Média'
                 });
             }
         });
-        
+
         return {
             query: searchQuery,
             results: results.slice(0, 15),
             countFound: results.length,
-            message: `Busca concluída. Encontramos ${results.length} prospects.`
+            message: `Busca concluída. Encontramos ${results.length} leads/prospects.`
         };
     } catch (e) {
         console.error("Erro ao buscar prospects:", e);
@@ -941,28 +976,35 @@ async function getProspectDetailsBackend(args) {
     const { prospectId } = args;
     if (!prospectId) return { error: "prospectId não fornecido." };
     try {
-        const docSnap = await db.collection('prospects').doc(prospectId).get();
+        let collectionName = 'prospects';
+        let docSnap = await db.collection('prospects').doc(prospectId).get();
         if (!docSnap.exists) {
-            return { error: `Prospect com ID ${prospectId} não encontrado.` };
+            collectionName = 'leads';
+            docSnap = await db.collection('leads').doc(prospectId).get();
         }
-        
+        if (!docSnap.exists) {
+            return { error: `Lead/Prospect com ID ${prospectId} não encontrado.` };
+        }
+
         const data = docSnap.data();
         const logs = (data.contactLog || []).map(log => ({
             author: log.author || 'Usuário',
             description: log.description || '',
             timestamp: log.timestamp || ''
         }));
-        
+
         return {
             id: docSnap.id,
-            empresa: data.empresa || 'Sem Empresa',
-            responsavel: data.responsavel || 'Sem Responsável',
-            setor: data.setor || '',
+            colecao: collectionName,
+            empresa: data.empresa || '',
+            responsavel: data.responsavel || data.nome || 'Sem Nome',
+            unidade: data.unidade || '',
+            setor: data.setor || data.programaInteresse || '',
             telefone: data.telefone || '',
             email: data.email || '',
             prioridade: data.prioridade || 'Média',
             ticketEstimado: data.ticketEstimado || '',
-            origemLead: data.origemLead || '',
+            origemLead: data.origemLead || data['origem do lead'] || data.origem || '',
             cpf: data.cpf || '',
             cnpj: data.cnpj || '',
             endereco: data.endereco || '',
@@ -970,7 +1012,7 @@ async function getProspectDetailsBackend(args) {
             siteAtual: data.siteAtual || '',
             observacoes: data.observacoes || '',
             contactLog: logs,
-            fase: data.phase || data.status || 'Contato Inicial'
+            fase: data.phase || data.status || 'Novo'
         };
     } catch (e) {
         console.error("Erro ao buscar detalhes do prospect:", e);
@@ -1848,9 +1890,12 @@ function inferLocationFromPhone(phone) {
     return null;
 }
 
-async function saveLeadBackend(args, customerPhone, existingLeadId = null) {
+async function saveLeadBackend(args, customerPhone, existingLeadId = null, existingCollection = 'leads') {
     const { nome, telefone, programaInteresse, unidade, unidadeKey } = args;
     try {
+        const finalPhone = telefone || customerPhone || '';
+        const phoneNormalized = canonicalPhoneKey(finalPhone);
+
         let resolvedUnidade = unidade || '';
         let resolvedKey = unidadeKey || '';
         let resolvedPraca = '';
@@ -1864,8 +1909,8 @@ async function saveLeadBackend(args, customerPhone, existingLeadId = null) {
             }
         }
 
-        if (!resolvedUnidade && (telefone || customerPhone)) {
-            const dddInfo = inferLocationFromPhone(telefone || customerPhone);
+        if (!resolvedUnidade && finalPhone) {
+            const dddInfo = inferLocationFromPhone(finalPhone);
             if (dddInfo) {
                 if (dddInfo.unidade) resolvedUnidade = dddInfo.unidade;
                 if (dddInfo.unidadeKey) resolvedKey = dddInfo.unidadeKey;
@@ -1873,57 +1918,108 @@ async function saveLeadBackend(args, customerPhone, existingLeadId = null) {
             }
         }
 
-        const leadData = {
-            ...(nome ? { nome } : {}),
-            ...(telefone || customerPhone ? { telefone: telefone || customerPhone } : {}),
-            ...(programaInteresse ? { programaInteresse } : {}),
-            ...(resolvedUnidade ? { unidade: resolvedUnidade } : {}),
-            ...(resolvedKey ? { unidadeKey: resolvedKey } : {}),
-            ...(resolvedPraca ? { praca: resolvedPraca } : {}),
-            origem: 'Chatbot Miles',
-            'origem do lead': 'Chatbot Miles',
-            status: 'Novo',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        };
+        let targetId = existingLeadId;
+        let targetCollection = existingCollection || 'leads';
+        let existingData = null;
 
-        if (existingLeadId) {
-            try {
-                await db.collection('leads').doc(existingLeadId).update(leadData);
-
-                if (resolvedUnidade) {
-                    notifyUnitManagerOfLead(resolvedUnidade, { ...leadData, nome: nome || '', telefone: telefone || customerPhone || '', programaInteresse, unidade: resolvedUnidade }).catch(() => {});
+        if (!targetId && finalPhone) {
+            const existing = await findExistingLeadByPhone(db, finalPhone);
+            if (existing) {
+                targetId = existing.id;
+                targetCollection = existing.collection;
+                existingData = existing.data;
+            }
+        } else if (targetId) {
+            const snap = await db.collection(targetCollection).doc(targetId).get();
+            if (snap.exists) {
+                existingData = snap.data();
+            } else {
+                const fallback = await findExistingLeadByPhone(db, finalPhone);
+                if (fallback) {
+                    targetId = fallback.id;
+                    targetCollection = fallback.collection;
+                    existingData = fallback.data;
+                } else {
+                    targetId = null;
                 }
-
-                return {
-                    success: true,
-                    leadId: existingLeadId,
-                    message: `Lead atualizado com sucesso no CRM! Unidade: ${resolvedUnidade || 'Aguardando definição'}.`
-                };
-            } catch (err) {
-                console.warn(`[Miles WhatsApp] Lead ${existingLeadId} não encontrado para atualizar. Criando novo...`);
             }
         }
 
+        // Ao atualizar um lead/prospect já existente, preserva origem e status originais
+        if (targetId && existingData) {
+            const updatePayload = {
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            };
+            if (nome) {
+                updatePayload.nome = nome;
+                if (!existingData.responsavel || existingData.responsavel === 'Visitante WhatsApp') {
+                    updatePayload.responsavel = nome;
+                }
+            }
+            if (finalPhone) {
+                updatePayload.telefone = existingData.telefone || finalPhone;
+                if (phoneNormalized) updatePayload.telefoneNormalizado = phoneNormalized;
+            }
+            if (programaInteresse) updatePayload.programaInteresse = programaInteresse;
+            if (resolvedUnidade) updatePayload.unidade = resolvedUnidade;
+            if (resolvedKey) updatePayload.unidadeKey = resolvedKey;
+            if (resolvedPraca) updatePayload.praca = resolvedPraca;
+
+            await db.collection(targetCollection).doc(targetId).update(updatePayload);
+
+            const resolvedOrigin = existingData.origemLead || existingData['origem do lead'] || existingData.origem || 'WhatsApp (Miles)';
+            if (resolvedUnidade && !existingData.unidade) {
+                notifyUnitManagerOfLead(resolvedUnidade, {
+                    nome: nome || existingData.nome || existingData.responsavel || '',
+                    telefone: finalPhone,
+                    programaInteresse: programaInteresse || existingData.programaInteresse || '',
+                    unidade: resolvedUnidade,
+                    origem: resolvedOrigin
+                }).catch(() => {});
+            }
+
+            return {
+                success: true,
+                leadId: targetId,
+                leadCollection: targetCollection,
+                message: `Lead atualizado com sucesso no CRM! Unidade: ${resolvedUnidade || existingData.unidade || 'Aguardando definição'}.`
+            };
+        }
+
+        const originName = 'WhatsApp (Miles)';
+        const displayName = nome || 'Visitante WhatsApp';
         const docRef = await db.collection('leads').add({
-            nome: nome || 'Visitante WhatsApp',
-            telefone: telefone || customerPhone || '',
+            nome: displayName,
+            responsavel: displayName,
+            telefone: finalPhone,
+            telefoneNormalizado: phoneNormalized || '',
             programaInteresse: programaInteresse || '',
             unidade: resolvedUnidade || '',
             unidadeKey: resolvedKey || '',
             praca: resolvedPraca || '',
-            origem: 'Chatbot Miles',
-            'origem do lead': 'Chatbot Miles',
+            origem: originName,
+            origemLead: originName,
+            'origem do lead': originName,
+            tags: ['WhatsApp'],
             status: 'Novo',
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
         if (resolvedUnidade) {
-            notifyUnitManagerOfLead(resolvedUnidade, { ...leadData, nome: nome || '', telefone: telefone || customerPhone || '', programaInteresse, unidade: resolvedUnidade }).catch(() => {});
+            notifyUnitManagerOfLead(resolvedUnidade, {
+                nome: displayName,
+                telefone: finalPhone,
+                programaInteresse,
+                unidade: resolvedUnidade,
+                origem: originName
+            }).catch(() => {});
         }
 
         return {
             success: true,
             leadId: docRef.id,
+            leadCollection: 'leads',
             message: `Lead criado com sucesso no CRM! Unidade: ${resolvedUnidade || 'Aguardando definição'}.`
         };
     } catch (e) {
@@ -1965,7 +2061,7 @@ async function notifyUnitManagerOfLead(unitIdentifier, leadData) {
         const programa = leadData.programaInteresse || 'Interesse Geral';
         const unidadeNome = leadData.unidade || unitIdentifier;
 
-        const bodyMsg = `🔔 *Novo Lead Kihap - ${unidadeNome}*\n\n👤 *Nome:* ${nome}\n📱 *WhatsApp:* ${telefone}\n🥋 *Interesse:* ${programa}\n📍 *Origem:* ${leadData['origem do lead'] || leadData.origem || 'WhatsApp Miles'}\n\n🔗 *CRM:* https://novokihap.web.app/intranet/prospeccao.html`;
+        const bodyMsg = `🔔 *Novo Lead Kihap - ${unidadeNome}*\n\n👤 *Nome:* ${nome}\n📱 *WhatsApp:* ${telefone}\n🥋 *Interesse:* ${programa}\n📍 *Origem:* ${leadData.origemLead || leadData['origem do lead'] || leadData.origem || 'WhatsApp (Miles)'}\n\n🔗 *CRM:* https://kihap.com.br/intranet/prospeccao`;
 
         try {
             await axios.post(`https://graph.facebook.com/v19.0/${phoneNumberId}/messages`, {
@@ -2192,8 +2288,14 @@ async function bookTrialClassBackend(args) {
 
         // Atualiza status do lead para "Aula experimental" no CRM
         if (leadId) {
+            const targetCol = args.leadCollection || 'leads';
             try {
-                await db.collection('leads').doc(leadId).update({ status: 'Aula experimental' });
+                await db.collection(targetCol).doc(leadId).update({
+                    status: 'Aula experimental',
+                    agendamentoDataHora: `${data}T00:00`,
+                    agendamentoStatus: 'Agendado',
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
             } catch (_) {}
         }
 
@@ -2423,14 +2525,16 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                     // Busca histórico da conversa no Firestore
                     const chatRef = db.collection('whatsapp_chats').doc(customerPhone);
                     const chatSnap = await chatRef.get();
+                    const dataDoc = chatSnap.exists ? chatSnap.data() : null;
                     let history = [];
                     let lastLeadId = null;
+                    let lastLeadCollection = 'leads';
                     let mode = 'miles';
 
-                    if (chatSnap.exists) {
-                        const dataDoc = chatSnap.data();
+                    if (dataDoc) {
                         history = dataDoc.history || [];
                         lastLeadId = dataDoc.lastLeadId || null;
+                        lastLeadCollection = dataDoc.lastLeadCollection || 'leads';
                         mode = dataDoc.mode || 'miles';
                     }
 
@@ -2440,9 +2544,10 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                     const metaAdId = referral?.source_id || null;
                     const metaHeadline = referral?.headline || null;
                     const metaBody = referral?.body || null;
+                    const isMetaReferral = Boolean(referral || ctwaClid || metaAdId);
 
                     // Se a mensagem vier com referência de anúncio do Meta (Click-to-WhatsApp), SEMPRE force o modo Miles!
-                    if (referral || ctwaClid || metaAdId) {
+                    if (isMetaReferral) {
                         mode = 'miles';
                     } else if (mode === 'kobe') {
                         // Se o chat estava no modo Kobe, mas a mensagem é claramente de um cliente/visitante buscando informações sobre aulas/preços/matrícula:
@@ -2469,62 +2574,121 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                         }
                     }
 
-                    // Cria um lead preliminar no CRM caso ainda não exista (Apenas se estiver no modo Miles)
+                    // Cria ou vincula lead preliminar no CRM sem corrida/duplicidade (Apenas no modo Miles)
                     if (mode === 'miles' && !lastLeadId) {
                         try {
-                            const initialTags = ['WhatsApp'];
-                            if (referral || ctwaClid || metaAdId) initialTags.push('Meta Ads');
-                            if (detectedInfo?.praca) initialTags.push(detectedInfo.praca);
+                            const originName = isMetaReferral ? 'Meta Ads WhatsApp' : 'WhatsApp (Miles)';
+                            const existingLead = await findExistingLeadByPhone(db, customerPhone);
 
-                            const originName = (referral || ctwaClid || metaAdId) ? 'Meta Ads WhatsApp' : 'Chatbot Miles';
+                            if (existingLead) {
+                                lastLeadId = existingLead.id;
+                                lastLeadCollection = existingLead.collection;
 
-                            const leadRef = await db.collection('leads').add({
-                                nome: customerName || 'Visitante WhatsApp',
-                                telefone: customerPhone,
-                                status: 'Novo',
-                                unidade: detectedInfo?.unidade || '',
-                                unidadeKey: detectedInfo?.unidadeKey || '',
-                                praca: detectedInfo?.praca || '',
-                                'origem do lead': originName,
-                                origem: originName,
-                                tags: initialTags,
-                                ctwaClid: ctwaClid || null,
-                                metaAdId: metaAdId || null,
-                                metaHeadline: metaHeadline || null,
-                                createdAt: admin.firestore.FieldValue.serverTimestamp()
-                            });
-                            lastLeadId = leadRef.id;
-                            console.log(`[WhatsApp Webhook] Lead preliminar criado no CRM para ${customerPhone}: ${lastLeadId} (Unidade: ${detectedInfo?.unidade || 'Pendente'})`);
+                                await chatRef.set({
+                                    lastLeadId,
+                                    lastLeadCollection,
+                                    mode: 'miles',
+                                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                                }, { merge: true });
 
-                            if (detectedInfo?.unidade) {
-                                notifyUnitManagerOfLead(detectedInfo.unidade, {
-                                    nome: customerName || 'Visitante WhatsApp',
-                                    telefone: customerPhone,
-                                    unidade: detectedInfo.unidade,
-                                    origem: originName
-                                }).catch(() => {});
+                                if (detectedInfo?.unidade && !existingLead.data?.unidade) {
+                                    await db.collection(lastLeadCollection).doc(lastLeadId).update({
+                                        unidade: detectedInfo.unidade,
+                                        unidadeKey: detectedInfo.unidadeKey || '',
+                                        ...(detectedInfo.praca ? { praca: detectedInfo.praca } : {}),
+                                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                                    }).catch(() => {});
+                                }
+                                console.log(`[WhatsApp Webhook] Lead existente vinculado para ${customerPhone}: ${lastLeadCollection}/${lastLeadId}`);
+                            } else if (!isMetaReferral && !isBrazilianPhone(customerPhone) && !hasKihapLeadIntent(messageText)) {
+                                console.log(`[WhatsApp Webhook] Contato não-BR sem intenção comercial (${customerPhone}) — pulando criação preliminar de lead.`);
+                            } else {
+                                const initialTags = ['WhatsApp'];
+                                if (isMetaReferral) initialTags.push('Meta Ads');
+                                if (detectedInfo?.praca) initialTags.push(detectedInfo.praca);
+
+                                const phoneNormalized = canonicalPhoneKey(customerPhone);
+                                const displayName = customerName || 'Visitante WhatsApp';
+
+                                const txResult = await db.runTransaction(async (tx) => {
+                                    const txChat = await tx.get(chatRef);
+                                    if (txChat.exists && txChat.data().lastLeadId) {
+                                        return {
+                                            id: txChat.data().lastLeadId,
+                                            collection: txChat.data().lastLeadCollection || 'leads',
+                                            created: false
+                                        };
+                                    }
+
+                                    const newLeadRef = db.collection('leads').doc();
+                                    tx.set(newLeadRef, {
+                                        nome: displayName,
+                                        responsavel: displayName,
+                                        telefone: customerPhone,
+                                        telefoneNormalizado: phoneNormalized || '',
+                                        whatsappPhone: customerPhone,
+                                        status: 'Novo',
+                                        unidade: detectedInfo?.unidade || '',
+                                        unidadeKey: detectedInfo?.unidadeKey || '',
+                                        praca: detectedInfo?.praca || '',
+                                        origem: originName,
+                                        origemLead: originName,
+                                        'origem do lead': originName,
+                                        tags: initialTags,
+                                        ctwaClid: ctwaClid || null,
+                                        metaAdId: metaAdId || null,
+                                        metaHeadline: metaHeadline || null,
+                                        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                                    });
+
+                                    tx.set(chatRef, {
+                                        lastLeadId: newLeadRef.id,
+                                        lastLeadCollection: 'leads',
+                                        mode: 'miles',
+                                        customerName: customerName || 'Visitante',
+                                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                                    }, { merge: true });
+
+                                    return { id: newLeadRef.id, collection: 'leads', created: true };
+                                });
+
+                                lastLeadId = txResult.id;
+                                lastLeadCollection = txResult.collection;
+
+                                if (txResult.created) {
+                                    console.log(`[WhatsApp Webhook] Lead preliminar criado atomicamente no CRM para ${customerPhone}: ${lastLeadId} (Unidade: ${detectedInfo?.unidade || 'Pendente'})`);
+                                    if (detectedInfo?.unidade) {
+                                        notifyUnitManagerOfLead(detectedInfo.unidade, {
+                                            nome: displayName,
+                                            telefone: customerPhone,
+                                            unidade: detectedInfo.unidade,
+                                            origem: originName
+                                        }).catch(() => {});
+                                    }
+                                }
                             }
                         } catch (leadErr) {
-                            console.error("[WhatsApp Webhook] Erro ao criar lead preliminar:", leadErr);
+                            console.error("[WhatsApp Webhook] Erro ao criar/vincular lead preliminar:", leadErr);
                         }
                     } else if (mode === 'miles' && lastLeadId) {
                         // Se o lead já existia, mas o usuário acabou de mencionar uma unidade na mensagem:
                         const msgUnit = detectUnitFromText(messageText);
                         if (msgUnit && msgUnit.unidade) {
                             try {
-                                await db.collection('leads').doc(lastLeadId).update({
+                                await db.collection(lastLeadCollection).doc(lastLeadId).update({
                                     unidade: msgUnit.unidade,
                                     unidadeKey: msgUnit.unidadeKey || '',
                                     ...(msgUnit.praca ? { praca: msgUnit.praca } : {}),
                                     updatedAt: admin.firestore.FieldValue.serverTimestamp()
                                 });
-                                console.log(`[WhatsApp Webhook] Unidade '${msgUnit.unidade}' auto-atribuída ao lead existente ${lastLeadId}`);
+                                console.log(`[WhatsApp Webhook] Unidade '${msgUnit.unidade}' auto-atribuída ao lead existente ${lastLeadCollection}/${lastLeadId}`);
 
                                 notifyUnitManagerOfLead(msgUnit.unidade, {
                                     nome: customerName || 'Visitante WhatsApp',
                                     telefone: customerPhone,
                                     unidade: msgUnit.unidade,
-                                    origem: 'Chatbot Miles'
+                                    origem: 'WhatsApp (Miles)'
                                 }).catch(() => {});
                             } catch (updateErr) {
                                 console.warn("[WhatsApp Webhook] Erro ao atualizar unidade no lead existente:", updateErr);
@@ -2541,6 +2705,7 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                         await chatRef.set({
                             history,
                             lastLeadId,
+                            lastLeadCollection,
                             mode: 'human',
                             humanMode: true,
                             lastMessage: messageText,
@@ -2636,15 +2801,19 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                                 if (fnName === 'getAvailableUnits') {
                                     result = getAvailableUnits();
                                 } else if (fnName === 'saveLead') {
-                                    result = await saveLeadBackend(args, customerPhone, lastLeadId);
+                                    result = await saveLeadBackend(args, customerPhone, lastLeadId, lastLeadCollection);
                                     if (result.success && result.leadId) {
                                         lastLeadId = result.leadId;
+                                        lastLeadCollection = result.leadCollection || lastLeadCollection || 'leads';
                                     }
                                 } else if (fnName === 'getSchedule') {
                                     result = await getScheduleBackend(args);
                                 } else if (fnName === 'bookTrialClass') {
                                     if (lastLeadId && !args.leadId) {
                                         args.leadId = lastLeadId;
+                                    }
+                                    if (lastLeadCollection && !args.leadCollection) {
+                                        args.leadCollection = lastLeadCollection;
                                     }
                                     result = await bookTrialClassBackend(args);
                                 } else {
@@ -2676,8 +2845,9 @@ exports.whatsappWebhook = functions.https.onRequest(async (req, res) => {
                     await chatRef.set({
                         history,
                         lastLeadId,
+                        lastLeadCollection,
                         mode,
-                        customerName: customerName || (chatSnap.exists ? chatSnap.data().customerName : 'Visitante'),
+                        customerName: customerName || (dataDoc ? dataDoc.customerName : 'Visitante'),
                         lastMessage: finalReplyText,
                         reminderSent: false,
                         unread: false,

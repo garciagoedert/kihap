@@ -630,6 +630,11 @@
                                     class="crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-medium transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
                                     Sem responsável
                                 </button>
+                                <button type="button" id="shortcutDuplicates" data-shortcut="duplicates" aria-pressed="false"
+                                    class="crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-medium transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white inline-flex items-center gap-1">
+                                    <span>Duplicados</span>
+                                    <span id="crmDuplicatesCount" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">0</span>
+                                </button>
                             </div>
                         </div>
 
@@ -1061,13 +1066,19 @@
                             </div>
                             <div class="form-group">
                                 <label for="origemLead" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">Origem do Lead</label>
-                                <input type="text" id="origemLead" list="origensSuggestions" placeholder="Ex: Site, Chatbot Miles, WhatsApp Web"
+                                <input type="text" id="origemLead" list="origensSuggestions" placeholder="Ex: Site, WhatsApp (Miles), Meta Ads WhatsApp"
                                     class="w-full bg-white dark:bg-gray-850 border border-gray-250 dark:border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 focus:border-yellow-500 transition-colors shadow-sm">
                                 <datalist id="origensSuggestions">
                                     <option value="Site"></option>
-                                    <option value="Chatbot Miles"></option>
+                                    <option value="WhatsApp (Miles)"></option>
+                                    <option value="Meta Ads WhatsApp"></option>
+                                    <option value="Meta Lead Ads (Formulário Nativo)"></option>
+                                    <option value="Site - Matrícula Online"></option>
                                     <option value="WhatsApp Web"></option>
-                                    <option value="Meta Ads"></option>
+                                    <option value="Página Chat Miles"></option>
+                                    <option value="Chatbot Miles"></option>
+                                    <option value="Curso Mente Faixa Preta"></option>
+                                    <option value="Academy"></option>
                                     <option value="Instagram"></option>
                                     <option value="Google"></option>
                                     <option value="Indicação"></option>
@@ -1791,6 +1802,18 @@
                 .toLowerCase();
         }
 
+        function normalizePhoneKeyBR(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) {
+                return digits.slice(2);
+            }
+            return digits;
+        }
+
+        let onlyDuplicatesFilter = false;
+        let duplicatePhoneKeySet = new Set();
+
         function refreshConnectedUserFromStorage() {
             let stored = {};
             try {
@@ -2171,7 +2194,8 @@
                 prioridade: lead.prioridade || 3,
                 status: lead.status || 'Novo',
                 ticketEstimado: parseTicketOrNull(lead.ticketEstimado),
-                origemLead: lead['origem do lead'] || lead.origemLead || 'Site',
+                origemLead: lead.origemLead || lead['origem do lead'] || lead.origem || 'Site',
+                praca: lead.praca || '',
                 instrutor: lead.instrutor || '',
                 responsavelLead: lead.responsavelLead || '',
                 responsavelLeadId: lead.responsavelLeadId || '',
@@ -2207,6 +2231,31 @@
             });
 
             combinedData = [...enrichedProspects, ...formattedLeads];
+
+            // Mapeia telefones duplicados entre os cards ativos do Kanban para inspeção/limpeza
+            const activeStatuses = new Set(Object.keys(COLUMNS));
+            const phoneCounts = new Map();
+            combinedData.forEach(item => {
+                if (!activeStatuses.has(item.status || 'Novo')) return;
+                const phoneKey = normalizePhoneKeyBR(item.telefone);
+                if (phoneKey.length >= 8) {
+                    phoneCounts.set(phoneKey, (phoneCounts.get(phoneKey) || 0) + 1);
+                }
+            });
+            duplicatePhoneKeySet = new Set();
+            let duplicateCardsCount = 0;
+            phoneCounts.forEach((count, key) => {
+                if (count >= 2) {
+                    duplicatePhoneKeySet.add(key);
+                    duplicateCardsCount += count;
+                }
+            });
+            const dupBadge = document.getElementById('crmDuplicatesCount');
+            if (dupBadge) {
+                dupBadge.textContent = String(duplicateCardsCount);
+                dupBadge.classList.toggle('hidden', duplicateCardsCount === 0);
+            }
+
             rebuildDynamicFilterMenus();
             applyFilters();
         }
@@ -2855,26 +2904,28 @@
                 }
             });
 
-            // Sincroniza os 3 atalhos de responsável com filterState.responsaveis
+            // Sincroniza os atalhos de responsável / duplicados com filterState
             const respSet = filterState.responsaveis;
             const meKey = getCurrentUserOwnerFilterKey();
-            const isAll = respSet.size === 0;
+            const isAll = respSet.size === 0 && !onlyDuplicatesFilter;
             const isUnassigned = respSet.size === 1 && respSet.has('__SEM_RESPONSAVEL__');
             const isMine = respSet.size === 1 && (respSet.has(meKey) || Array.from(respSet).some(v => isUserMatchingConnected({ name: v })));
 
             const shortcuts = [
                 { id: 'shortcutAllLeads', active: isAll },
                 { id: 'shortcutMyLeads', active: isMine },
-                { id: 'shortcutUnassignedLeads', active: isUnassigned }
+                { id: 'shortcutUnassignedLeads', active: isUnassigned },
+                { id: 'shortcutDuplicates', active: onlyDuplicatesFilter }
             ];
             shortcuts.forEach(s => {
                 const el = document.getElementById(s.id);
                 if (!el) return;
                 el.setAttribute('aria-pressed', s.active ? 'true' : 'false');
+                const extraLayout = s.id === 'shortcutDuplicates' ? ' inline-flex items-center gap-1' : '';
                 if (s.active) {
-                    el.className = 'crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-semibold transition-all bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs';
+                    el.className = 'crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-semibold transition-all bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs' + extraLayout;
                 } else {
-                    el.className = 'crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-medium transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+                    el.className = 'crm-shortcut-btn px-2.5 py-1 rounded-[3px] text-xs font-medium transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' + extraLayout;
                 }
             });
         }
@@ -2951,7 +3002,7 @@
                 });
             }
 
-            const hasAnyFilter = chips.length > 0;
+            const hasAnyFilter = chips.length > 0 || onlyDuplicatesFilter;
             if (resetBtn) {
                 resetBtn.disabled = !hasAnyFilter;
             }
@@ -2985,7 +3036,9 @@
         }
 
         function applyFilters() {
-            const search = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const rawSearch = (document.getElementById('searchInput')?.value || '').trim();
+            const search = normalizeKey(rawSearch);
+            const searchDigits = normalizePhoneKeyBR(rawSearch);
             const startDateVal = document.getElementById('startDateFilter')?.value || '';
             const endDateVal = document.getElementById('endDateFilter')?.value || '';
             const dateRef = document.getElementById('dateReferenceFilter')?.value || 'entrada';
@@ -3020,11 +3073,22 @@
                     return false;
                 }
 
-                // 1. Busca por nome do cliente/aluno
+                // 1. Busca por nome do cliente/aluno, telefone ou e-mail (sem acento)
                 if (search) {
-                    const clientName = (p.responsavel || p.nome || p.empresa || '').toLowerCase();
-                    const phoneStr = (p.telefone || '').toLowerCase();
-                    if (!clientName.includes(search) && !phoneStr.includes(search)) {
+                    const clientName = normalizeKey(p.responsavel || p.nome || p.empresa || '');
+                    const emailStr = normalizeKey(p.email || '');
+                    const phoneStr = normalizeKey(p.telefone || '');
+                    const phoneNorm = normalizePhoneKeyBR(p.telefone);
+                    const matchesText = clientName.includes(search) || emailStr.includes(search) || phoneStr.includes(search);
+                    const matchesPhoneDigits = searchDigits.length >= 3 && phoneNorm.includes(searchDigits);
+                    if (!matchesText && !matchesPhoneDigits) {
+                        return false;
+                    }
+                }
+
+                // Atalho Duplicados (mesmo telefone em 2+ cards ativos)
+                if (onlyDuplicatesFilter) {
+                    if (!duplicatePhoneKeySet.has(normalizePhoneKeyBR(p.telefone))) {
                         return false;
                     }
                 }
@@ -3152,6 +3216,7 @@
                 endDateInput.value = '';
                 endDateInput.removeAttribute('min');
             }
+            onlyDuplicatesFilter = false;
             Object.keys(filterState).forEach(k => filterState[k].clear());
             document.querySelectorAll('[data-filter-checkbox]').forEach(cb => { cb.checked = false; });
             applyFilters();
@@ -5747,13 +5812,15 @@
                 });
             }
 
-            // Atalhos por responsável (preservam os demais filtros e sincronizam com o campo de responsáveis)
+            // Atalhos por responsável / duplicados
             const shortcutAll = document.getElementById('shortcutAllLeads');
             const shortcutMine = document.getElementById('shortcutMyLeads');
             const shortcutUnassigned = document.getElementById('shortcutUnassignedLeads');
+            const shortcutDuplicates = document.getElementById('shortcutDuplicates');
 
             if (shortcutAll) {
                 shortcutAll.addEventListener('click', () => {
+                    onlyDuplicatesFilter = false;
                     filterState.responsaveis.clear();
                     syncCheckboxesForFilterKey('responsaveis');
                     applyFilters();
@@ -5761,6 +5828,7 @@
             }
             if (shortcutMine) {
                 shortcutMine.addEventListener('click', () => {
+                    onlyDuplicatesFilter = false;
                     const meKey = getCurrentUserOwnerFilterKey();
                     filterState.responsaveis.clear();
                     filterState.responsaveis.add(meKey);
@@ -5771,9 +5839,16 @@
             }
             if (shortcutUnassigned) {
                 shortcutUnassigned.addEventListener('click', () => {
+                    onlyDuplicatesFilter = false;
                     filterState.responsaveis.clear();
                     filterState.responsaveis.add('__SEM_RESPONSAVEL__');
                     syncCheckboxesForFilterKey('responsaveis');
+                    applyFilters();
+                });
+            }
+            if (shortcutDuplicates) {
+                shortcutDuplicates.addEventListener('click', () => {
+                    onlyDuplicatesFilter = !onlyDuplicatesFilter;
                     applyFilters();
                 });
             }

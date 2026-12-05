@@ -21,6 +21,7 @@ const {
 const { createPagarmeOrder, getPagarmeOrder, syncPagarmeSalesStatus, createPagarmeSubscription, cancelPagarmeSubscription } = require('./pagarme.js');
 const { syncEvoToOlist, syncEvoToOlistScheduled, getStudentPurchases } = require('./olist.js');
 const { getActiveStudentsFromUnit, getProspectsFromUnit } = require('./evo.js');
+const { canonicalPhoneKey, findExistingLeadByPhone, normalizeStatusKey } = require('./lead-utils.js');
 const db = admin.firestore();
 
 exports.syncEvoToOlist = syncEvoToOlist;
@@ -4198,14 +4199,12 @@ exports.whapiWebhook = functions.https.onRequest(async (req, res) => {
                     });
                 };
 
-                // Find and update or create
-                const prospectsSnapshot = await db.collection('prospects').where('telefone', '==', cleanPhone).limit(1).get();
-                const leadsSnapshot = await db.collection('leads').where('telefone', '==', cleanPhone).limit(1).get();
+                // Find and update or create without duplicating across prospects/leads
+                const existingMatch = await findExistingLeadByPhone(db, cleanPhone);
 
-                if (!prospectsSnapshot.empty) {
-                    await updateDocLog('prospects', prospectsSnapshot.docs[0].id);
-                } else if (!leadsSnapshot.empty) {
-                    await updateDocLog('leads', leadsSnapshot.docs[0].id);
+                if (existingMatch) {
+                    await updateDocLog(existingMatch.collection, existingMatch.id);
+                } else {
                     // Detecta unidade do anúncio, mensagem ou DDD
                     let botOffUnit = '';
                     const detectedBotOff = detectUnitFromTextGlobal((metaHeadline || '') + ' ' + messageText);
@@ -4216,13 +4215,17 @@ exports.whapiWebhook = functions.https.onRequest(async (req, res) => {
                         if (dddBotOff && dddBotOff.unidade) botOffUnit = dddBotOff.unidade;
                     }
 
+                    const botOffOrigin = isMetaReferral ? 'Meta Ads WhatsApp (Bot Off)' : 'WhatsApp Inbound (Bot Off)';
                     // Create new prospect even if bot disabled, so we don't lose the lead
                     const newProspect = {
                         responsavel: prospectTitle,
                         telefone: cleanPhone,
+                        telefoneNormalizado: canonicalPhoneKey(cleanPhone),
                         status: 'Novo',
                         prioridade: 3,
-                        origemLead: isMetaReferral ? 'Meta Ads WhatsApp (Bot Off)' : 'WhatsApp Inbound (Bot Off)',
+                        origemLead: botOffOrigin,
+                        'origem do lead': botOffOrigin,
+                        origem: botOffOrigin,
                         observacoes: `Mensagem recebida com bot desligado: ${messageText}${metaHeadline ? `\nAnúncio Meta: ${metaHeadline}` : ''}`,
                         ticketEstimado: 0,
                         unidade: botOffUnit,
@@ -4244,7 +4247,8 @@ exports.whapiWebhook = functions.https.onRequest(async (req, res) => {
                             db,
                             eventName: 'Lead',
                             prospectId: addedDoc.id,
-                            prospectData: { ...newProspect, ctwaClid }
+                            prospectData: { ...newProspect, ctwaClid },
+                            collectionName: 'prospects'
                         }).catch(e => console.error('[whapiWebhook] Erro ao enviar CAPI Lead (bot off):', e));
                     }
 
@@ -4589,12 +4593,16 @@ exports.whapiWebhook = functions.https.onRequest(async (req, res) => {
                     if (dddInbound && dddInbound.unidade) inboundUnit = dddInbound.unidade;
                 }
 
+                const inboundOrigin = isMetaReferral ? 'Meta Ads WhatsApp' : 'WhatsApp Inbound';
                 const newProspect = {
                     responsavel: prospectTitle,
                     telefone: cleanPhone,
+                    telefoneNormalizado: canonicalPhoneKey(cleanPhone),
                     status: 'Novo',
                     prioridade: 3,
-                    origemLead: isMetaReferral ? 'Meta Ads WhatsApp' : 'WhatsApp Inbound',
+                    origemLead: inboundOrigin,
+                    'origem do lead': inboundOrigin,
+                    origem: inboundOrigin,
                     setor: '',
                     email: '',
                     cpf: '',
@@ -6096,72 +6104,96 @@ exports.registerDailyMotivation = require('./whatsapp.js').registerDailyMotivati
 exports.testUnitNotification = require('./whatsapp.js').testUnitNotification;
 
 /**
- * Trigger de Firestore para disparar eventos de conversão no Meta CAPI quando o status do prospect muda
+ * Handler compartilhado para disparar eventos de conversão no Meta CAPI quando um card em 'prospects' ou 'leads' muda de status
  */
+async function handleCrmStatusChange(collectionName, docId, beforeData, afterData) {
+    if (!afterData) return null; // Documento deletado
+
+    const prevNorm = normalizeStatusKey(beforeData ? beforeData.status : '');
+    const newNorm = normalizeStatusKey(afterData.status);
+
+    // Se o status normalizado não mudou e o documento já existia, ignora
+    if (prevNorm === newNorm && beforeData) return null;
+
+    console.log(`[handleCrmStatusChange] ${collectionName}/${docId} alterou status de "${beforeData?.status || null}" para "${afterData.status || null}"`);
+
+    const originNorm = normalizeStatusKey(afterData.origemLead || afterData['origem do lead'] || afterData.origem || '');
+
+    // Evento 1: Lead criado (novo card originado de Meta Ads / ctwaClid)
+    if (!beforeData && (newNorm === 'novo' || !newNorm)) {
+        if (afterData.ctwaClid || afterData.metaAdId || (Array.isArray(afterData.tags) && afterData.tags.includes('Meta Ads')) || originNorm.includes('meta')) {
+            await sendMetaCapiEvent({
+                db,
+                eventName: 'Lead',
+                prospectId: docId,
+                prospectData: afterData,
+                collectionName
+            });
+        }
+    }
+
+    // Evento 2: Status alterado para Agendado / Aula experimental
+    const wasScheduled = prevNorm.includes('agendad') || prevNorm.includes('experimental');
+    const isScheduled = newNorm.includes('agendad') || newNorm.includes('experimental');
+    if (isScheduled && !wasScheduled) {
+        await sendMetaCapiEvent({
+            db,
+            eventName: 'Schedule',
+            prospectId: docId,
+            prospectData: afterData,
+            collectionName
+        });
+    }
+
+    // Evento 3: Status alterado para Matrícula / Matriculado / Ganha
+    const wasEnrolled = prevNorm.includes('matricula') || prevNorm === 'ganha';
+    const isEnrolled = newNorm.includes('matricula') || newNorm === 'ganha';
+    if (isEnrolled && !wasEnrolled) {
+        await sendMetaCapiEvent({
+            db,
+            eventName: 'CompleteRegistration',
+            prospectId: docId,
+            prospectData: afterData,
+            collectionName
+        });
+
+        const ticketVal = parseFloat(afterData.ticketEstimado || afterData.valorMatricula || 0);
+        await sendMetaCapiEvent({
+            db,
+            eventName: 'Purchase',
+            prospectId: docId,
+            prospectData: afterData,
+            collectionName,
+            customData: {
+                value: ticketVal > 0 ? ticketVal : 199.00,
+                currency: 'BRL'
+            }
+        });
+    }
+
+    return null;
+}
+
 exports.onProspectStatusChanged = functions.firestore
     .document('prospects/{prospectId}')
     .onWrite(async (change, context) => {
-        const prospectId = context.params.prospectId;
-        const beforeData = change.before.exists ? change.before.data() : null;
-        const afterData = change.after.exists ? change.after.data() : null;
+        return handleCrmStatusChange(
+            'prospects',
+            context.params.prospectId,
+            change.before.exists ? change.before.data() : null,
+            change.after.exists ? change.after.data() : null
+        );
+    });
 
-        if (!afterData) return null; // Prospect deletado
-
-        const prevStatus = beforeData ? beforeData.status : null;
-        const newStatus = afterData.status;
-
-        // Se o status não mudou e o documento já existia, ignora
-        if (prevStatus === newStatus && beforeData) return null;
-
-        console.log(`[onProspectStatusChanged] Prospect ${prospectId} alterou status de "${prevStatus}" para "${newStatus}"`);
-
-        // Evento 1: Lead criado (se for novo e possuir ctwaClid ou tag Meta Ads)
-        if (!beforeData && (newStatus === 'Novo' || !newStatus)) {
-            if (afterData.ctwaClid || afterData.metaAdId || (afterData.tags && afterData.tags.includes('Meta Ads'))) {
-                await sendMetaCapiEvent({
-                    db,
-                    eventName: 'Lead',
-                    prospectId,
-                    prospectData: afterData
-                });
-            }
-        }
-
-        // Evento 2: Status alterado para Agendado / Aula Agendada
-        if (newStatus && (newStatus.toLowerCase().includes('agendad') || newStatus === 'Agendado')) {
-            await sendMetaCapiEvent({
-                db,
-                eventName: 'Schedule',
-                prospectId,
-                prospectData: afterData
-            });
-        }
-
-        // Evento 3: Status alterado para Matriculado / Ganha
-        if (newStatus && (newStatus.toLowerCase().includes('matricula') || newStatus === 'Matriculado' || newStatus === 'Ganha')) {
-            // Envia CompleteRegistration
-            await sendMetaCapiEvent({
-                db,
-                eventName: 'CompleteRegistration',
-                prospectId,
-                prospectData: afterData
-            });
-
-            // Envia Purchase com valor do ticket estimado ou da matrícula
-            const ticketVal = parseFloat(afterData.ticketEstimado || afterData.valorMatricula || 0);
-            await sendMetaCapiEvent({
-                db,
-                eventName: 'Purchase',
-                prospectId,
-                prospectData: afterData,
-                customData: {
-                    value: ticketVal > 0 ? ticketVal : 199.00,
-                    currency: 'BRL'
-                }
-            });
-        }
-
-        return null;
+exports.onLeadStatusChanged = functions.firestore
+    .document('leads/{leadId}')
+    .onWrite(async (change, context) => {
+        return handleCrmStatusChange(
+            'leads',
+            context.params.leadId,
+            change.before.exists ? change.before.data() : null,
+            change.after.exists ? change.after.data() : null
+        );
     });
 
 /**
@@ -6177,8 +6209,10 @@ exports.triggerMetaCapiManual = functions.https.onCall(async (data, context) => 
         throw new functions.https.HttpsError('invalid-argument', 'Os campos prospectId e eventName são obrigatórios.');
     }
 
+    let foundCollection = 'prospects';
     let docSnap = await db.collection('prospects').doc(prospectId).get();
     if (!docSnap.exists) {
+        foundCollection = 'leads';
         docSnap = await db.collection('leads').doc(prospectId).get();
     }
     if (!docSnap.exists) {
@@ -6191,7 +6225,8 @@ exports.triggerMetaCapiManual = functions.https.onCall(async (data, context) => 
         eventName,
         prospectId,
         prospectData,
-        testEventCode
+        testEventCode,
+        collectionName: foundCollection
     });
 
     return result;
@@ -6280,13 +6315,17 @@ exports.metaLeadWebhook = functions.https.onRequest(async (req, res) => {
                                     }
 
                                     // Salvar no Firestore
+                                    const metaNativeOrigin = 'Meta Lead Ads (Formulário Nativo)';
                                     const newProspect = {
                                         responsavel: fullName,
                                         telefone: cleanPhone,
+                                        telefoneNormalizado: canonicalPhoneKey(cleanPhone),
                                         email: email,
                                         status: 'Novo',
                                         prioridade: 4, // Alta prioridade por vir de formulário nativo do anúncio
-                                        origemLead: 'Meta Lead Ads (Formulário Nativo)',
+                                        origemLead: metaNativeOrigin,
+                                        'origem do lead': metaNativeOrigin,
+                                        origem: metaNativeOrigin,
                                         observacoes: `Lead recebido via Formulário Nativo Meta Ads (Form ID: ${formId}, Ad ID: ${adId})`,
                                         ticketEstimado: 0,
                                         unidade: unit,

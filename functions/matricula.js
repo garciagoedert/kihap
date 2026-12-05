@@ -84,7 +84,10 @@ async function processMatriculaCheckout(data) {
             dataNascimento: alunoDataNascimento || null,
             status: 'Novo', // Entra na primeira coluna do Kanban
             ticketEstimado: priceReais,
+            origem: 'Site - Matrícula Online',
+            origemLead: 'Site - Matrícula Online',
             'origem do lead': 'Site - Matrícula Online',
+            telefoneNormalizado: responsavelTelefone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''),
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });

@@ -105,6 +105,15 @@ async function populateUnitsDropdown() {
 }
 
 // --- Lógica do Formulário ---
+function normalizePhoneBR(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) {
+        return digits.slice(2);
+    }
+    return digits;
+}
+
 const leadForm = document.getElementById('lead-form');
 const formStatus = document.getElementById('form-status');
 
@@ -118,11 +127,15 @@ if (leadForm) {
         submitBtn.classList.add('opacity-50');
         formStatus.textContent = '';
 
+        const telefoneVal = document.getElementById('telefone').value;
         const data = {
             nome: document.getElementById('nome').value,
             email: document.getElementById('email').value,
-            telefone: document.getElementById('telefone').value,
+            telefone: telefoneVal,
+            telefoneNormalizado: normalizePhoneBR(telefoneVal),
             unidade: document.getElementById('unidade').value,
+            origem: 'Site',
+            origemLead: 'Site',
             'origem do lead': 'Site',
             status: 'Novo',
             createdAt: serverTimestamp()
@@ -222,7 +235,10 @@ if (cursoLeadForm) {
             nome: document.getElementById('curso-nome').value,
             email: document.getElementById('curso-email').value,
             telefone: cursoTel,
+            telefoneNormalizado: normalizePhoneBR(cursoTel),
             unidade: cursoUnit,
+            origem: 'Curso Mente Faixa Preta',
+            origemLead: 'Curso Mente Faixa Preta',
             'origem do lead': 'Curso Mente Faixa Preta',
             tags: ['Mente Faixa Preta'],
             status: 'Novo',
@@ -279,7 +295,10 @@ if (academyLeadForm) {
             nome: document.getElementById('academy-nome').value,
             email: document.getElementById('academy-email').value,
             telefone: academyTel,
+            telefoneNormalizado: normalizePhoneBR(academyTel),
             unidade: academyUnit,
+            origem: 'Academy',
+            origemLead: 'Academy',
             'origem do lead': 'Academy',
             debug_source: 'Academy Form',
             status: 'Novo',

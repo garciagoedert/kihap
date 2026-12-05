@@ -1667,22 +1667,32 @@ const kobeTools = [{
 
 async function getProspectsSummary() {
     try {
-        const prospectsRef = collection(db, 'prospects');
-        const q = query(prospectsRef, limit(150));
-        const snapshot = await getDocs(q);
-        const count = snapshot.size;
-        
+        const [prospectsSnap, leadsSnap] = await Promise.all([
+            getDocs(query(collection(db, 'prospects'), limit(500))),
+            getDocs(query(collection(db, 'leads'), limit(500)))
+        ]);
+
+        let count = 0;
         const stats = {};
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            const phase = data.phase || data.status || 'Não Definido';
+        const seenIds = new Set();
+
+        const collectDoc = (docSnap, isProspectCol) => {
+            if (seenIds.has(docSnap.id)) return;
+            const data = docSnap.data();
+            if (isProspectCol && data.pagina && data.pagina !== 'Prospecção') return;
+            seenIds.add(docSnap.id);
+            count++;
+            const phase = data.phase || data.status || 'Novo';
             stats[phase] = (stats[phase] || 0) + 1;
-        });
+        };
+
+        prospectsSnap.forEach(docSnap => collectDoc(docSnap, true));
+        leadsSnap.forEach(docSnap => collectDoc(docSnap, false));
 
         return {
             total: count,
             fases: stats,
-            message: `Temos um total de ${count} prospects cadastrados na base (amostra de 150).`
+            message: `Temos um total de ${count} leads/prospects ativos cadastrados no CRM.`
         };
     } catch (e) {
         console.error("Erro ao buscar resumo de prospects:", e);
@@ -1749,47 +1759,59 @@ async function searchProspects(args) {
     const { query: searchQuery } = args;
     if (!searchQuery) return { error: "Query não fornecida para busca." };
     try {
+        const normalizeStr = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         const prospectsRef = collection(db, 'prospects');
-        const lowerQuery = searchQuery.trim().toLowerCase();
+        const leadsRef = collection(db, 'leads');
+        const lowerQuery = normalizeStr(searchQuery);
         const cleanQuery = searchQuery.replace(/\D/g, '');
         
         const queryPromises = [];
         
         // 1. Busca por CPF exato ou formatado
         if (cleanQuery.length === 11 || cleanQuery.length === 14) {
-            queryPromises.push(getDocs(query(prospectsRef, where('cpf', '==', cleanQuery))));
+            queryPromises.push(getDocs(query(prospectsRef, where('cpf', '==', cleanQuery))).then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(getDocs(query(leadsRef, where('cpf', '==', cleanQuery))).then(snap => ({ col: 'leads', snap })));
             if (cleanQuery.length === 11) {
                 const formattedCpf = `${cleanQuery.slice(0,3)}.${cleanQuery.slice(3,6)}.${cleanQuery.slice(6,9)}-${cleanQuery.slice(9)}`;
-                queryPromises.push(getDocs(query(prospectsRef, where('cpf', '==', formattedCpf))));
+                queryPromises.push(getDocs(query(prospectsRef, where('cpf', '==', formattedCpf))).then(snap => ({ col: 'prospects', snap })));
+                queryPromises.push(getDocs(query(leadsRef, where('cpf', '==', formattedCpf))).then(snap => ({ col: 'leads', snap })));
             }
         }
         
         // 2. Busca por e-mail exato
         if (lowerQuery.includes('@')) {
-            queryPromises.push(getDocs(query(prospectsRef, where('email', '==', searchQuery.trim()))));
-            queryPromises.push(getDocs(query(prospectsRef, where('email', '==', lowerQuery))));
+            queryPromises.push(getDocs(query(prospectsRef, where('email', '==', searchQuery.trim()))).then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(getDocs(query(prospectsRef, where('email', '==', lowerQuery))).then(snap => ({ col: 'prospects', snap })));
+            queryPromises.push(getDocs(query(leadsRef, where('email', '==', searchQuery.trim()))).then(snap => ({ col: 'leads', snap })));
+            queryPromises.push(getDocs(query(leadsRef, where('email', '==', lowerQuery))).then(snap => ({ col: 'leads', snap })));
         }
         
-        // 3. Busca geral com limite maior (ex: 1000)
-        queryPromises.push(getDocs(query(prospectsRef, limit(1000))));
+        // 3. Busca geral em prospects e leads em paralelo
+        queryPromises.push(getDocs(query(prospectsRef, limit(1000))).then(snap => ({ col: 'prospects', snap })));
+        queryPromises.push(getDocs(query(leadsRef, limit(1000))).then(snap => ({ col: 'leads', snap })));
         
         const snapshots = await Promise.all(queryPromises);
         const resultsMap = new Map();
         
-        snapshots.forEach(snapshot => {
-            snapshot.forEach(doc => {
-                resultsMap.set(doc.id, { id: doc.id, ...doc.data() });
+        snapshots.forEach(({ col, snap }) => {
+            snap.forEach(docSnap => {
+                const data = docSnap.data();
+                if (col === 'prospects' && data.pagina && data.pagina !== 'Prospecção') return;
+                if (!resultsMap.has(docSnap.id)) {
+                    resultsMap.set(docSnap.id, { id: docSnap.id, col, ...data });
+                }
             });
         });
         
         const results = [];
         resultsMap.forEach((data, id) => {
-            const company = (data.empresa || '').toLowerCase();
-            const resp = (data.responsavel || '').toLowerCase();
-            const email = (data.email || '').toLowerCase();
-            const phone = (data.telefone || '').toLowerCase();
-            const sector = (data.setor || '').toLowerCase();
-            const cpf = (data.cpf || '').toLowerCase();
+            const company = normalizeStr(data.empresa);
+            const resp = normalizeStr(data.responsavel || data.nome);
+            const email = normalizeStr(data.email);
+            const phone = normalizeStr(data.telefone);
+            const sector = normalizeStr(data.setor || data.programaInteresse);
+            const unit = normalizeStr(data.unidade);
+            const cpf = normalizeStr(data.cpf);
             
             const cleanCpfInDb = cpf.replace(/\D/g, '');
             const cleanPhoneInDb = phone.replace(/\D/g, '');
@@ -1798,17 +1820,21 @@ async function searchProspects(args) {
             const matchesResp = resp.includes(lowerQuery);
             const matchesEmail = email.includes(lowerQuery);
             const matchesSector = sector.includes(lowerQuery);
+            const matchesUnit = unit.includes(lowerQuery);
             const matchesCpf = cpf.includes(lowerQuery) || (cleanQuery.length >= 4 && cleanCpfInDb.includes(cleanQuery));
             const matchesPhone = phone.includes(lowerQuery) || (cleanQuery.length >= 4 && cleanPhoneInDb.includes(cleanQuery));
             
-            if (matchesCompany || matchesResp || matchesEmail || matchesSector || matchesCpf || matchesPhone) {
+            if (matchesCompany || matchesResp || matchesEmail || matchesSector || matchesUnit || matchesCpf || matchesPhone) {
                 results.push({
                     id: id,
-                    empresa: data.empresa || 'Sem Empresa',
-                    responsavel: data.responsavel || 'Sem Responsável',
+                    colecao: data.col,
+                    empresa: data.empresa || '',
+                    responsavel: data.responsavel || data.nome || 'Sem Nome',
+                    unidade: data.unidade || '',
+                    origemLead: data.origemLead || data['origem do lead'] || data.origem || '',
                     email: data.email || '',
                     telefone: data.telefone || '',
-                    fase: data.phase || data.status || 'Contato Inicial',
+                    fase: data.phase || data.status || 'Novo',
                     prioridade: data.prioridade || 'Média'
                 });
             }
@@ -1818,7 +1844,7 @@ async function searchProspects(args) {
             query: searchQuery,
             results: results.slice(0, 15),
             countFound: results.length,
-            message: `Busca concluída. Encontramos ${results.length} prospects.`
+            message: `Busca concluída. Encontramos ${results.length} leads/prospects.`
         };
     } catch (e) {
         console.error("Erro ao buscar prospects:", e);
@@ -1830,10 +1856,14 @@ async function getProspectDetails(args) {
     const { prospectId } = args;
     if (!prospectId) return { error: "prospectId não fornecido." };
     try {
-        const docRef = doc(db, 'prospects', prospectId);
-        const docSnap = await getDoc(docRef);
+        let collectionName = 'prospects';
+        let docSnap = await getDoc(doc(db, 'prospects', prospectId));
         if (!docSnap.exists()) {
-            return { error: `Prospect com ID ${prospectId} não encontrado.` };
+            collectionName = 'leads';
+            docSnap = await getDoc(doc(db, 'leads', prospectId));
+        }
+        if (!docSnap.exists()) {
+            return { error: `Lead/Prospect com ID ${prospectId} não encontrado.` };
         }
         
         const data = docSnap.data();
@@ -1846,14 +1876,16 @@ async function getProspectDetails(args) {
         
         return {
             id: docSnap.id,
-            empresa: data.empresa || 'Sem Empresa',
-            responsavel: data.responsavel || 'Sem Responsável',
-            setor: data.setor || '',
+            colecao: collectionName,
+            empresa: data.empresa || '',
+            responsavel: data.responsavel || data.nome || 'Sem Nome',
+            unidade: data.unidade || '',
+            setor: data.setor || data.programaInteresse || '',
             telefone: data.telefone || '',
             email: data.email || '',
             prioridade: data.prioridade || 'Média',
             ticketEstimado: data.ticketEstimado || '',
-            origemLead: data.origemLead || '',
+            origemLead: data.origemLead || data['origem do lead'] || data.origem || '',
             cpf: data.cpf || '',
             cnpj: data.cnpj || '',
             endereco: data.endereco || '',
@@ -1861,7 +1893,7 @@ async function getProspectDetails(args) {
             siteAtual: data.siteAtual || '',
             observacoes: data.observacoes || '',
             contactLog: logs,
-            fase: data.phase || data.status || 'Contato Inicial'
+            fase: data.phase || data.status || 'Novo'
         };
     } catch (e) {
         console.error("Erro ao buscar detalhes do prospect:", e);

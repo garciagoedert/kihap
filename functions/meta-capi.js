@@ -47,8 +47,9 @@ function parseName(fullName) {
  * @param {Object} [params.customData] - Dados customizados adicionais (currency, value, content_name)
  * @param {string} [params.eventId] - ID único para deduplicação (default: prospectId_eventName)
  * @param {string} [params.testEventCode] - Código de teste do Meta Events Manager (ex: TEST12345)
+ * @param {string} [params.collectionName='prospects'] - Coleção Firestore do documento ('prospects' ou 'leads')
  */
-async function sendMetaCapiEvent({ db, eventName, prospectId, prospectData = {}, customData = {}, eventId, testEventCode }) {
+async function sendMetaCapiEvent({ db, eventName, prospectId, prospectData = {}, customData = {}, eventId, testEventCode, collectionName = 'prospects' }) {
     try {
         // 1. Buscar credenciais no Firestore (public_config/miles)
         let pixelId = process.env.META_PIXEL_ID;
@@ -157,14 +158,16 @@ async function sendMetaCapiEvent({ db, eventName, prospectId, prospectData = {},
 
             const arrayUnion = db.constructor ? require('firebase-admin').firestore.FieldValue.arrayUnion : null;
 
-            await db.collection('prospects').doc(prospectId).update({
+            const targetCollection = collectionName === 'leads' ? 'leads' : 'prospects';
+            await db.collection(targetCollection).doc(prospectId).update({
                 capiLastEvent: eventName,
                 capiSyncedAt: new Date(),
                 ...(arrayUnion ? { capiLog: arrayUnion(logEntry) } : {})
-            }).catch(e => console.warn('[Meta CAPI] Erro ao atualizar status CAPI no prospect:', e.message));
+            }).catch(e => console.warn(`[Meta CAPI] Erro ao atualizar status CAPI em ${targetCollection}:`, e.message));
 
             await db.collection('meta_capi_logs').add({
                 prospectId,
+                collectionName: targetCollection,
                 eventName,
                 eventId: finalEventId,
                 payloadSent: payload,
@@ -182,6 +185,7 @@ async function sendMetaCapiEvent({ db, eventName, prospectId, prospectData = {},
         if (db && prospectId) {
             await db.collection('meta_capi_logs').add({
                 prospectId,
+                collectionName: collectionName === 'leads' ? 'leads' : 'prospects',
                 eventName,
                 error: errorDetails,
                 createdAt: new Date()
