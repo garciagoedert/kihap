@@ -53,30 +53,118 @@ function normalizeUnitNamesList(rawList) {
 }
 
 /**
- * Verifica se a unidade de um aluno corresponde a alguma das unidades selecionadas.
+ * Normaliza nome/slug de unidade removendo acentos, hifens, prefixos da rede e sufixos entre parênteses.
  */
-function matchesSelectedUnits(userUnitRaw, unitNames = [], unitName = '') {
-    let normalizedTargets = [];
-    if (Array.isArray(unitNames) && unitNames.length > 0) {
-        normalizedTargets = unitNames
-            .map(u => String(u || '').trim().toLowerCase())
-            .filter(u => u && u !== 'all');
-    } else if (unitName && String(unitName).trim().toLowerCase() !== 'all') {
-        normalizedTargets = [String(unitName).trim().toLowerCase()];
+function normalizeUnitCanonical(raw) {
+    if (raw === null || raw === undefined) return '';
+    let str = String(raw)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[-_/.,]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (!str) return '';
+
+    const withoutParens = str.replace(/\(([^)]*)\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (withoutParens) str = withoutParens;
+
+    str = str
+        .replace(/^(?:kihap|unidade|escola|atadf)\s+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    return str;
+}
+
+/**
+ * Extrai todos os possíveis identificadores/nomes de unidade presentes no documento do usuário.
+ */
+function extractUserUnitCandidates(user = {}) {
+    if (!user || typeof user !== 'object') return [];
+    const list = [];
+    const pushVal = (val) => {
+        if (val === null || val === undefined) return;
+        const trimmed = String(val).trim();
+        if (trimmed) list.push(trimmed);
+    };
+
+    pushVal(user.unidade);
+    pushVal(user.unit);
+    pushVal(user.unitName);
+    pushVal(user.unitId);
+    pushVal(user.unidadeId);
+    pushVal(user.branchName);
+    if (Array.isArray(user.unidades)) {
+        user.unidades.forEach(pushVal);
     }
+
+    return list;
+}
+
+/**
+ * Retorna a unidade principal legível de um usuário para relatórios e métricas.
+ */
+function formatUserPrimaryUnit(user = {}) {
+    return String(
+        user?.unidade ||
+        user?.unit ||
+        user?.unitName ||
+        user?.branchName ||
+        user?.unitId ||
+        user?.unidadeId ||
+        'Sem Unidade'
+    ).trim() || 'Sem Unidade';
+}
+
+/**
+ * Verifica se a unidade de um aluno (string, array ou doc de usuário) corresponde às unidades selecionadas.
+ */
+function matchesSelectedUnits(userUnitOrUser, unitNames = [], unitName = '') {
+    let rawTargets = [];
+    if (Array.isArray(unitNames) && unitNames.length > 0) {
+        rawTargets = unitNames;
+    } else if (unitName && String(unitName).trim().toLowerCase() !== 'all') {
+        rawTargets = String(unitName).split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    const normalizedTargets = rawTargets
+        .map(u => normalizeUnitCanonical(u))
+        .filter(u => u && u !== 'all');
 
     if (normalizedTargets.length === 0) {
         return true;
     }
 
-    const userUnit = String(userUnitRaw || '').trim().toLowerCase();
-    if (!userUnit) {
+    let candidates = [];
+    if (typeof userUnitOrUser === 'string') {
+        candidates = [userUnitOrUser];
+    } else if (Array.isArray(userUnitOrUser)) {
+        candidates = userUnitOrUser;
+    } else if (userUnitOrUser && typeof userUnitOrUser === 'object') {
+        candidates = extractUserUnitCandidates(userUnitOrUser);
+    }
+
+    const normalizedCandidates = candidates
+        .map(c => normalizeUnitCanonical(c))
+        .filter(Boolean);
+
+    if (normalizedCandidates.length === 0) {
         return false;
     }
 
-    return normalizedTargets.some(
-        normUnit => userUnit === normUnit || userUnit.includes(normUnit) || normUnit.includes(userUnit)
-    );
+    return normalizedCandidates.some(cand => {
+        const candCompact = cand.replace(/\s+/g, '');
+        return normalizedTargets.some(target => {
+            if (cand === target) return true;
+            const targetCompact = target.replace(/\s+/g, '');
+            if (candCompact === targetCompact) return true;
+            const paddedCand = ` ${cand} `;
+            const paddedTarget = ` ${target} `;
+            return paddedCand.includes(paddedTarget) || paddedTarget.includes(paddedCand);
+        });
+    });
 }
 
 /**
@@ -480,12 +568,50 @@ async function executePushDispatch({
         if (effectiveUnitNames.length === 0) {
             snap.forEach(d => recipients.push({ id: d.id, ...d.data() }));
         } else {
+            const usersMissingUnitWithEvo = [];
             snap.forEach(d => {
                 const u = d.data();
-                if (matchesSelectedUnits(u.unidade || u.unit || u.unitName, effectiveUnitNames, unitName)) {
-                    recipients.push({ id: d.id, ...u });
+                const candidates = extractUserUnitCandidates(u);
+                if (candidates.length > 0) {
+                    if (matchesSelectedUnits(candidates, effectiveUnitNames, unitName)) {
+                        recipients.push({ id: d.id, ...u });
+                    }
+                    return;
+                }
+
+                const hasAnyToken =
+                    (Array.isArray(u.pushTokens) && u.pushTokens.length > 0) ||
+                    Boolean(u.pushToken) ||
+                    (Array.isArray(u.fcmTokens) && u.fcmTokens.length > 0) ||
+                    Boolean(u.fcmToken);
+
+                if (hasAnyToken && u.evoMemberId) {
+                    usersMissingUnitWithEvo.push({ id: d.id, ...u });
                 }
             });
+
+            // Fallback via evo_students apenas para usuários com token que não possuíam unidade no perfil users
+            if (usersMissingUnitWithEvo.length > 0) {
+                const evoRefs = Array.from(new Set(
+                    usersMissingUnitWithEvo.map(u => String(u.evoMemberId).trim()).filter(Boolean)
+                )).map(id => db.collection('evo_students').doc(id));
+
+                const evoByMemberId = new Map();
+                for (let i = 0; i < evoRefs.length; i += 100) {
+                    const chunk = evoRefs.slice(i, i + 100);
+                    const evoSnaps = await db.getAll(...chunk);
+                    evoSnaps.forEach(s => {
+                        if (s.exists) evoByMemberId.set(s.id, s.data());
+                    });
+                }
+
+                for (const u of usersMissingUnitWithEvo) {
+                    const evoDoc = evoByMemberId.get(String(u.evoMemberId).trim());
+                    if (evoDoc && matchesSelectedUnits(evoDoc, effectiveUnitNames, unitName)) {
+                        recipients.push(u);
+                    }
+                }
+            }
         }
     } else {
         // 'all'
@@ -1204,7 +1330,7 @@ exports.getPushStats = functions.https.onCall(async (data, context) => {
             if (count > 0) {
                 totalUsersWithTokens++;
                 totalDevices += count;
-                const unit = String(u.unidade || u.unit || u.unitName || 'Sem Unidade').trim();
+                const unit = formatUserPrimaryUnit(u);
                 byUnit[unit] = (byUnit[unit] || 0) + count;
             }
         });
@@ -1415,7 +1541,8 @@ exports.trackPushEngagement = functions
             if (userSnap.exists) {
                 const u = userSnap.data() || {};
                 userName = String(u.name || u.nome || userName).trim();
-                userUnit = String(u.unidade || u.unit || u.unitName || userUnit).trim();
+                userUnit = formatUserPrimaryUnit(u);
+                if (userUnit === 'Sem Unidade') userUnit = String(userUnit || 'Sem Unidade').trim();
                 userEmail = String(u.email || userEmail).trim();
             }
         } catch (userErr) {
