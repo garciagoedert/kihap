@@ -294,6 +294,15 @@ service cloud.firestore {
         isValidOptionalStr(request.resource.data, 'deliveredBy', 128);
     }
 
+    function isValidCheckinUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkinStatus', 'checkinTimestamp', 'checkinBy', 'checkinByName']) &&
+        'checkinStatus' in request.resource.data &&
+        request.resource.data.checkinStatus in ['realizado', 'pendente'] &&
+        (!('checkinTimestamp' in request.resource.data) || request.resource.data.checkinTimestamp == null || request.resource.data.checkinTimestamp == request.time) &&
+        isValidOptionalStr(request.resource.data, 'checkinBy', 128) &&
+        isValidOptionalStr(request.resource.data, 'checkinByName', 160);
+    }
+
     // Regra para as Contas do Mercado Pago Marketplace
     match /mercadopagoAccounts/{accountId} {
       allow read: if request.auth != null && (
@@ -615,7 +624,8 @@ service cloud.firestore {
     match /inscricoesFaixaPreta/{inscriptionId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null; // Qualquer usuário logado pode criar (venda manual)
-      allow update, delete: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true; // Apenas admins podem modificar ou apagar
+      allow update: if hasUserFlag('isAdmin') || (isStaff() && isValidCheckinUpdate());
+      allow delete: if hasUserFlag('isAdmin'); // Apenas admins podem apagar
     }
 
     // Regra para a coleção de Produtos da Loja

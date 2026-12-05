@@ -15,7 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <!-- Permissões de Rede Universais (CSP) para Web e Mobile -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; worker-src 'self' blob: https:; child-src 'self' blob: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
     
     <title>Kihap - Check-in de Ingressos</title>
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
@@ -72,7 +72,7 @@
                         </div>
 
                         <div id="scanner-container" class="relative rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-gray-900 overflow-hidden shadow-inner flex items-center justify-center min-h-[260px]">
-                            <video id="scanner-video" class="w-full h-full object-cover"></video>
+                            <video id="scanner-video" class="w-full h-full object-cover" playsinline muted autoplay></video>
                         </div>
 
                         <p id="scanner-status" class="text-center text-xs font-medium text-gray-500 dark:text-gray-400 mt-3">
@@ -99,13 +99,20 @@
                         <form id="manual-search-form" class="flex gap-2">
                             <div class="relative flex-1">
                                 <i class="fas fa-user-tag absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input type="text" id="search-input" placeholder="Nome, E-mail, CPF ou ID da Compra..." class="w-full pl-10 pr-4 py-2.5 text-sm text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-gray-400">
+                                <input type="text" id="search-input" placeholder="Nome, E-mail, CPF, Cadeira (ex: A12) ou ID..." class="w-full pl-10 pr-4 py-2.5 text-sm text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-gray-400">
                             </div>
                             <button type="submit" aria-label="Buscar" title="Buscar" class="px-5 py-2.5 font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all flex items-center gap-2">
                                 <i class="fas fa-search"></i>
                                 <span class="hidden sm:inline">Buscar</span>
                             </button>
                         </form>
+                        <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <span id="cache-status" class="truncate">Carregando base de ingressos...</span>
+                            <button type="button" id="btn-refresh-cache" class="inline-flex items-center gap-1.5 font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0">
+                                <i class="fas fa-sync-alt text-[11px]"></i>
+                                Atualizar base
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Result Card -->
