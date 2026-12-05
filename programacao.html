@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Programação Final de Ano 2026 &amp; Janeiro 2027 — Kihap</title>
-    <meta name="description" content="Programação oficial de Final de Ano 2026 e Janeiro 2027 nas unidades Kihap. Em breve mais informações sobre horários e retorno das turmas.">
+    <meta name="description" content="Programação oficial de Final de Ano 2026 e Janeiro 2027 da Kihap. Inscrições abertas em Brasília para Colônia de Férias, Intensivos e Fun Friday. Florianópolis e Dourados em breve.">
     <meta name="theme-color" content="#F8F7F4">
 
     <link rel="canonical" href="https://kihap.com.br/programacao">
@@ -15,7 +15,7 @@
     <meta property="og:locale" content="pt_BR">
     <meta property="og:site_name" content="Kihap">
     <meta property="og:title" content="Programação Final de Ano 2026 &amp; Janeiro 2027 — Kihap">
-    <meta property="og:description" content="Em breve divulgaremos os horários especiais de encerramento de 2026 e janeiro de 2027 de cada unidade Kihap.">
+    <meta property="og:description" content="Confira datas, horários e links de inscrição para a programação de dezembro de 2026 e janeiro de 2027 em Brasília. Florianópolis e Dourados em breve.">
     <meta property="og:url" content="https://kihap.com.br/programacao">
     <meta property="og:image" content="https://kihap.com.br/assets/favicon.jpg">
 
@@ -34,6 +34,18 @@
             font-weight: 900;
             font-style: normal;
             font-display: swap;
+        }
+
+        @property --fade-start {
+            syntax: "<length>";
+            inherits: false;
+            initial-value: 0px;
+        }
+
+        @property --fade-end {
+            syntax: "<length>";
+            inherits: false;
+            initial-value: 0px;
         }
 
         :root {
@@ -59,6 +71,7 @@
             --ink-footer: #9CA3AF;
 
             --border-ui: #8C857A;
+            --border-subtle: #D6D0C6;
             --border-footer: #757066;
 
             --font-display: 'Neue Machina', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -73,6 +86,13 @@
 
         html {
             background-color: var(--bg-canvas);
+            scroll-behavior: smooth;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
         }
 
         body {
@@ -99,9 +119,26 @@
             color: inherit;
         }
 
+        button {
+            font: inherit;
+            color: inherit;
+        }
+
         :focus-visible {
             outline: 3px solid var(--brand-amber);
             outline-offset: 3px;
+        }
+
+        .sr-only {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
         }
 
         .skip-link {
@@ -156,20 +193,20 @@
         /* Hero inspirado na abertura da Home */
         .hero-banner {
             position: relative;
-            min-block-size: clamp(32rem, 74dvb, 44rem);
+            min-block-size: clamp(29rem, 64dvb, 40rem);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             background-color: var(--ink-primary);
             background-image:
                 linear-gradient(to top, rgba(17, 17, 17, 0.94) 0%, rgba(17, 17, 17, 0.56) 54%, rgba(17, 17, 17, 0.24) 100%),
-                linear-gradient(to right, rgba(17, 17, 17, 0.86) 0%, rgba(17, 17, 17, 0.36) 58%, transparent 100%),
+                linear-gradient(to right, rgba(17, 17, 17, 0.88) 0%, rgba(17, 17, 17, 0.36) 60%, transparent 100%),
                 url('/imgs/novofundoheroback.png');
             background-size: cover;
             background-position: 62% 18%;
             background-repeat: no-repeat;
             color: var(--ink-on-dark);
-            padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(3rem, 2rem + 4vw, 5rem);
+            padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(2.75rem, 2rem + 3.5vw, 4.5rem);
         }
 
         @media (min-width: 56rem) {
@@ -193,7 +230,7 @@
 
         .hero-shell {
             container-type: inline-size;
-            padding-block-start: clamp(3rem, 2rem + 4vw, 5.5rem);
+            padding-block-start: clamp(2.5rem, 1.75rem + 3.5vw, 4.75rem);
         }
 
         .hero-content {
@@ -210,7 +247,7 @@
             gap: 0.5rem;
             padding-block: 0.375rem;
             padding-inline: 0.875rem;
-            background-color: rgba(17, 17, 17, 0.72);
+            background-color: rgba(17, 17, 17, 0.76);
             border: 1.5px solid var(--brand-gold);
             border-radius: 9999px;
             color: var(--brand-gold);
@@ -218,7 +255,7 @@
             font-weight: 900;
             font-size: 0.8125rem;
             line-height: 1.2;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
         }
 
@@ -229,7 +266,7 @@
         }
 
         .hero-title {
-            font-size: clamp(1.875rem, 1.05rem + 3.7vw, 4.5rem);
+            font-size: clamp(1.875rem, 1.05rem + 3.7vw, 4.25rem);
             line-height: 1.02;
             letter-spacing: -0.02em;
             text-transform: uppercase;
@@ -245,8 +282,8 @@
             font-weight: 400;
             font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
             line-height: 1.55;
-            color: rgba(248, 247, 244, 0.9);
-            max-inline-size: 50ch;
+            color: rgba(248, 247, 244, 0.92);
+            max-inline-size: 52ch;
         }
 
         .hero-actions {
@@ -261,18 +298,19 @@
             justify-content: center;
             gap: 0.625rem;
             inline-size: 100%;
-            min-block-size: 3.25rem;
-            padding-block: 0.875rem;
-            padding-inline: 1.75rem;
+            min-block-size: 3rem;
+            padding-block: 0.8125rem;
+            padding-inline: 1.5rem;
             border: 1.5px solid transparent;
-            border-radius: 1rem;
+            border-radius: 0.875rem;
             font-family: var(--font-display);
             font-weight: 900;
             font-size: 0.875rem;
             line-height: 1.25;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
             text-decoration: none;
+            cursor: pointer;
             transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
         }
 
@@ -290,13 +328,13 @@
             background: linear-gradient(135deg, var(--brand-amber) 0%, var(--brand-amber-bright) 100%);
             border-color: var(--brand-amber);
             color: var(--ink-primary);
-            box-shadow: 0 4px 16px rgba(255, 152, 0, 0.28);
+            box-shadow: 0 4px 16px rgba(255, 152, 0, 0.24);
         }
 
         .btn--primary:hover {
             background: var(--brand-amber-hover);
             border-color: var(--brand-amber-hover);
-            box-shadow: 0 8px 24px rgba(255, 152, 0, 0.36);
+            box-shadow: 0 8px 24px rgba(255, 152, 0, 0.34);
         }
 
         .btn--outline {
@@ -316,21 +354,21 @@
             }
         }
 
-        /* Seção Unidades — Modo Claro Kihap (#F8F7F4) */
-        .units-section {
+        /* Seção Programação — Modo Claro Kihap (#F8F7F4) */
+        .schedule-section {
             background-color: var(--bg-canvas);
-            padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+            padding-block: clamp(3rem, 2.25rem + 3.5vw, 5.25rem);
         }
 
-        .units-shell {
+        .schedule-shell {
             container-type: inline-size;
         }
 
         .section-head {
             text-align: center;
-            max-inline-size: 42rem;
+            max-inline-size: 46rem;
             margin-inline: auto;
-            margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+            margin-block-end: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
             display: flex;
             flex-direction: column;
             gap: 0.75rem;
@@ -351,14 +389,430 @@
             font-size: 1rem;
             line-height: 1.6;
             color: var(--ink-secondary);
-            max-inline-size: 54ch;
+            max-inline-size: 56ch;
             margin-inline: auto;
         }
 
-        .units-grid {
+        /* Abas de Cidades — Modern Web Guidance (tabs) */
+        .city-tabs {
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        .city-tablist-wrap {
+            border-block-end: 1.5px solid var(--border-subtle);
+        }
+
+        .city-tablist {
+            display: flex;
+            align-items: stretch;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            scroll-snap-type: inline proximity;
+            scroll-padding-inline: 3rem;
+            --fade-size: 2.5rem;
+            --fade-dir: right;
+            --fade-start-pos: 0;
+            --fade-end-pos: 100%;
+            mask:
+                linear-gradient(black, black) no-clip subtract,
+                linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+                linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+            animation: reveal-fade-start linear both, hide-fade-end linear both;
+            animation-timeline: scroll(self inline);
+            animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+        }
+
+        .city-tablist::-webkit-scrollbar {
+            display: none;
+        }
+
+        @keyframes reveal-fade-start {
+            to {
+                --fade-start: var(--fade-size);
+            }
+        }
+
+        @keyframes hide-fade-end {
+            from {
+                --fade-end: var(--fade-size);
+            }
+        }
+
+        .city-tab {
+            position: relative;
+            flex: none;
+            scroll-snap-align: start;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.625rem;
+            min-block-size: 3rem;
+            padding-block: 0.875rem;
+            padding-inline: 1.25rem;
+            border: 0;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.9375rem;
+            line-height: 1.2;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .city-tab:hover {
+            color: var(--ink-primary);
+        }
+
+        .city-tab[aria-selected="true"] {
+            color: var(--ink-primary);
+        }
+
+        .city-tab[aria-selected="true"]::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 3px solid var(--brand-amber);
+        }
+
+        .city-tab__badge {
+            display: inline-flex;
+            align-items: center;
+            padding-block: 0.1875rem;
+            padding-inline: 0.5625rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--ink-secondary);
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            letter-spacing: 0.02em;
+            text-transform: none;
+        }
+
+        .city-tab[aria-selected="true"] .city-tab__badge {
+            background-color: var(--bg-tint);
+            border-color: var(--brand-amber);
+            color: var(--brand-accent-text);
+        }
+
+        /* Painéis compartilham a mesma célula sem padding/borda no elemento role="tabpanel" */
+        .tab-panels {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: start;
+        }
+
+        .tab-panel {
+            grid-area: 1 / 1;
+            min-inline-size: 0;
+        }
+
+        .tab-panel:not([hidden]) {
+            position: relative;
+            z-index: 1;
+        }
+
+        .tab-panel[hidden],
+        .unit-group[hidden] {
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .tab-panel-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Filtro por unidade em Brasília */
+        .filter-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 0.875rem;
+            padding-block: 1.125rem;
+            padding-inline: 1.25rem;
+            background-color: var(--bg-surface);
+            border: 1.5px solid var(--border-ui);
+            border-radius: 1.125rem;
+            box-shadow: 0 2px 8px rgba(17, 17, 17, 0.03);
+        }
+
+        .filter-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem 1rem;
+        }
+
+        .filter-label {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.8125rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .filter-summary {
+            font-size: 0.875rem;
+            color: var(--ink-secondary);
+            font-weight: 500;
+        }
+
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4375rem;
+            min-block-size: 2.5rem;
+            padding-block: 0.4375rem;
+            padding-inline: 0.875rem;
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 9999px;
+            background-color: var(--bg-canvas);
+            color: var(--ink-secondary);
+            font-family: var(--font-body);
+            font-weight: 600;
+            font-size: 0.875rem;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .filter-chip:hover {
+            border-color: var(--brand-amber);
+            color: var(--ink-primary);
+            background-color: var(--bg-tint);
+        }
+
+        .filter-chip__check {
+            inline-size: 0.875rem;
+            block-size: 0.875rem;
+            flex-shrink: 0;
+            display: none;
+        }
+
+        .filter-chip[aria-pressed="true"] {
+            background-color: var(--ink-primary);
+            border-color: var(--ink-primary);
+            color: var(--brand-gold);
+        }
+
+        .filter-chip[aria-pressed="true"] .filter-chip__check {
+            display: block;
+        }
+
+        /* Grupos por Unidade */
+        .unit-groups {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .unit-group-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 1.125rem;
+            padding-block-end: 2.25rem;
+        }
+
+        .unit-group:last-child .unit-group-inner {
+            padding-block-end: 0;
+        }
+
+        .unit-group-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.5rem 1rem;
+            padding-block-end: 0.625rem;
+            border-block-end: 1.5px solid var(--border-subtle);
+        }
+
+        .unit-group-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .unit-group-title {
+            font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .unit-group-sub {
+            font-size: 0.9375rem;
+            color: var(--ink-secondary);
+        }
+
+        .unit-group-count {
+            display: inline-flex;
+            align-items: center;
+            padding-block: 0.25rem;
+            padding-inline: 0.75rem;
+            border-radius: 9999px;
+            background-color: var(--bg-tint);
+            border: 1px solid var(--border-subtle);
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--brand-accent-text);
+        }
+
+        /* Grid de cards com container queries + subgrid */
+        .events-grid-shell {
+            container-type: inline-size;
+        }
+
+        .events-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 1.75rem;
+            gap: 1.25rem;
+        }
+
+        .event-card {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 1rem;
+            padding: 1.375rem;
+            background-color: var(--bg-surface);
+            border: 1.5px solid var(--border-ui);
+            border-radius: 1.125rem;
+            box-shadow: 0 2px 8px rgba(17, 17, 17, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--brand-amber);
+            box-shadow: 0 12px 24px -6px rgba(255, 152, 0, 0.16), 0 4px 10px -2px rgba(17, 17, 17, 0.06);
+        }
+
+        .event-card__header {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.625rem;
+        }
+
+        .period-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding-block: 0.25rem;
+            padding-inline: 0.6875rem;
+            border-radius: 9999px;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+        }
+
+        .period-badge--dec {
+            background-color: var(--bg-tint);
+            border: 1px solid var(--brand-amber);
+            color: var(--brand-accent-text);
+        }
+
+        .period-badge--jan {
+            background-color: var(--ink-primary);
+            border: 1px solid var(--ink-primary);
+            color: var(--brand-gold);
+        }
+
+        .event-card__title {
+            font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+            line-height: 1.2;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+        }
+
+        .event-meta {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.625rem;
+            padding-block: 0.875rem;
+            border-block: 1px solid var(--border-subtle);
+        }
+
+        .event-meta__row {
+            display: grid;
+            grid-template-columns: 1.125rem auto 1fr;
+            align-items: baseline;
+            gap: 0.5rem;
+            font-size: 0.9375rem;
+            line-height: 1.45;
+        }
+
+        .event-meta__icon {
+            inline-size: 1rem;
+            block-size: 1rem;
+            color: var(--brand-accent-display);
+            align-self: center;
+        }
+
+        .event-meta__row dt {
+            font-weight: 700;
+            color: var(--ink-secondary);
+        }
+
+        .event-meta__row dd {
+            margin: 0;
+            font-weight: 600;
+            color: var(--ink-primary);
+        }
+
+        .event-card__footer {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .event-card__cta {
+            inline-size: 100%;
+        }
+
+        @container (min-inline-size: 42rem) {
+            .events-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .event-card {
+                grid-row: span 3;
+                grid-template-rows: subgrid;
+            }
+        }
+
+        @container (min-inline-size: 62rem) {
+            .events-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        /* Cards de Cidades "Em breve" (Florianópolis e Dourados) */
+        .soon-card-wrap {
+            max-inline-size: 36rem;
         }
 
         .unit-card {
@@ -369,13 +823,6 @@
             border-radius: 1.25rem;
             overflow: clip;
             box-shadow: 0 2px 8px rgba(17, 17, 17, 0.04);
-            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-        }
-
-        .unit-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--brand-amber);
-            box-shadow: 0 14px 28px -6px rgba(255, 152, 0, 0.16), 0 6px 12px -3px rgba(17, 17, 17, 0.06);
         }
 
         .unit-media {
@@ -439,13 +886,25 @@
         .unit-body {
             padding-block: 1.375rem;
             padding-inline: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
         }
 
         .unit-copy {
             font-size: 0.9375rem;
             line-height: 1.6;
             color: var(--ink-secondary);
-            max-inline-size: 46ch;
+        }
+
+        .soon-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .soon-links .btn {
+            inline-size: auto;
         }
 
         .unit-foot {
@@ -463,19 +922,6 @@
             letter-spacing: 0.1em;
             text-transform: uppercase;
             color: var(--brand-accent-text);
-        }
-
-        @container (min-inline-size: 56rem) {
-            .units-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .unit-card {
-                grid-row: span 3;
-                grid-template-rows: auto 1fr auto;
-                grid-template-rows: subgrid;
-                row-gap: 0;
-            }
         }
 
         /* Seção Aviso — Fundo Branco Limpo (#FFFFFF) */
@@ -688,7 +1134,7 @@
                 .reveal-on-scroll {
                     animation: kihap-reveal linear both;
                     animation-timeline: view();
-                    animation-range: entry 0% entry 28%;
+                    animation-range: entry 0% entry 24%;
                 }
             }
         }
@@ -712,6 +1158,7 @@
                 --ink-on-dark: CanvasText;
                 --ink-footer: CanvasText;
                 --border-ui: CanvasText;
+                --border-subtle: CanvasText;
                 --border-footer: CanvasText;
             }
 
@@ -720,8 +1167,14 @@
                 border-block-end: 2px solid CanvasText;
             }
 
+            .filter-panel,
+            .filter-chip,
+            .event-card,
             .unit-card,
             .unit-foot,
+            .period-badge,
+            .unit-group-count,
+            .city-tab__badge,
             .cta-section,
             .hero-pill,
             .btn,
@@ -731,6 +1184,11 @@
                 border-color: CanvasText;
             }
 
+            .city-tab[aria-selected="true"]::after {
+                border-block-end-color: Highlight;
+            }
+
+            .filter-chip[aria-pressed="true"],
             .btn--primary {
                 forced-color-adjust: none;
                 background: Highlight;
@@ -763,10 +1221,10 @@
                 <div class="hero-content">
                     <div class="hero-pill">
                         <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9"></circle>
-                            <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                            <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
                         </svg>
-                        <span>Em breve</span>
+                        <span>Inscrições abertas &bull; Brasília</span>
                     </div>
 
                     <h1 id="titulo-principal" class="hero-title">
@@ -776,14 +1234,14 @@
                     </h1>
 
                     <p class="hero-lead">
-                        Em breve divulgaremos aqui os horários especiais de encerramento de 2026 e janeiro de 2027 de cada unidade.
+                        Confira os horários especiais de Colônia de Férias, Intensivos e Fun Friday e faça a inscrição direto pela sua unidade.
                     </p>
 
                     <div class="hero-actions">
-                        <a href="/app" class="btn btn--primary">
-                            <span>Acompanhar pelo App Kihap</span>
+                        <a href="#programacao" class="btn btn--primary">
+                            <span>Ver programação</span>
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                                <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round"></path>
+                                <path d="M12 5v14m0 0l-6-6m6 6l6-6" stroke-linecap="round" stroke-linejoin="round"></path>
                             </svg>
                         </a>
                     </div>
@@ -791,87 +1249,778 @@
             </div>
         </section>
 
-        <!-- Unidades em modo claro (inspirado em Nossas Unidades na Home) -->
-        <section class="units-section" aria-labelledby="sec-unidades">
-            <div class="container units-shell">
+        <!-- Programação por Cidade e Unidade -->
+        <section id="programacao" class="schedule-section" aria-labelledby="sec-unidades">
+            <div class="container schedule-shell">
                 <header class="section-head">
                     <h2 id="sec-unidades" class="section-title">
                         Programação por <span class="accent-display">Unidade</span>
                     </h2>
                     <p class="section-subtitle">
-                        As datas específicas de cada unidade serão publicadas aqui em breve.
+                        Escolha sua cidade e filtre pela unidade desejada para conferir datas, horários, faixa etária e link de inscrição.
                     </p>
                 </header>
 
-                <div class="units-grid">
-                    <article class="unit-card reveal-on-scroll" data-state="DF">
-                        <header class="unit-media">
-                            <img src="/imgs/unidades/asasul.jpg" alt="Unidade Kihap Brasília" class="unit-media__img">
-                            <div class="unit-media__scrim" aria-hidden="true"></div>
-                            <div class="unit-media__caption">
-                                <span class="unit-state">Distrito Federal</span>
-                                <h3 class="unit-city">Brasília</h3>
-                            </div>
-                        </header>
-                        <div class="unit-body">
-                            <p class="unit-copy">
-                                Asa Sul, Sudoeste, Lago Sul, Jardim Botânico, Noroeste e Pontos de Ensino (Escola Eleva, Kingdom Kids e Kingdom School).
-                            </p>
+                <div class="city-tabs">
+                    <div class="city-tablist-wrap">
+                        <div class="city-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Cidades">
+                            <button type="button" role="tab" id="tab-brasilia" class="city-tab" aria-selected="true" focusgroupstart tabindex="0">
+                                <span>Brasília</span>
+                                <span class="city-tab__badge">12 atividades</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-florianopolis" class="city-tab" aria-selected="false" tabindex="-1">
+                                <span>Florianópolis</span>
+                                <span class="city-tab__badge">Em breve</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-dourados" class="city-tab" aria-selected="false" tabindex="-1">
+                                <span>Dourados</span>
+                                <span class="city-tab__badge">Em breve</span>
+                            </button>
                         </div>
-                        <footer class="unit-foot">
-                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"></circle>
-                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
-                            </svg>
-                            <span>Em breve</span>
-                        </footer>
-                    </article>
+                    </div>
 
-                    <article class="unit-card reveal-on-scroll" data-state="SC">
-                        <header class="unit-media">
-                            <img src="/imgs/unidades/centro.jpg" alt="Unidade Kihap Florianópolis" class="unit-media__img">
-                            <div class="unit-media__scrim" aria-hidden="true"></div>
-                            <div class="unit-media__caption">
-                                <span class="unit-state">Santa Catarina</span>
-                                <h3 class="unit-city">Florianópolis</h3>
-                            </div>
-                        </header>
-                        <div class="unit-body">
-                            <p class="unit-copy">
-                                Centro, Coqueiros e Santa Mônica.
-                            </p>
-                        </div>
-                        <footer class="unit-foot">
-                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"></circle>
-                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
-                            </svg>
-                            <span>Em breve</span>
-                        </footer>
-                    </article>
+                    <div class="tab-panels">
+                        <!-- Painel Brasília -->
+                        <div id="panel-brasilia" class="tab-panel" role="tabpanel" aria-labelledby="tab-brasilia">
+                            <div class="tab-panel-inner">
+                                <div class="filter-panel">
+                                    <div class="filter-header">
+                                        <span class="filter-label">Filtrar por unidade em Brasília</span>
+                                        <p id="brasilia-filter-summary" class="filter-summary" aria-live="polite">
+                                            Exibindo todas as 6 unidades (12 atividades)
+                                        </p>
+                                    </div>
+                                    <div class="filter-chips" role="group" aria-label="Filtrar por unidade em Brasília">
+                                        <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Todas (12)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="asa-sul" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Asa Sul (4)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="sudoeste" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Sudoeste (3)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="lago-sul" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Lago Sul (1)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="jardim-botanico" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Jardim Botânico (1)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="noroeste" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Noroeste (1)</span>
+                                        </button>
+                                        <button type="button" class="filter-chip" data-filter="pontos-de-ensino" aria-pressed="false">
+                                            <svg class="filter-chip__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            <span>Pontos de Ensino (2)</span>
+                                        </button>
+                                    </div>
+                                </div>
 
-                    <article class="unit-card reveal-on-scroll" data-state="MS">
-                        <header class="unit-media">
-                            <img src="/imgs/unidades/dourados.jpg" alt="Unidade Kihap Dourados" class="unit-media__img">
-                            <div class="unit-media__scrim" aria-hidden="true"></div>
-                            <div class="unit-media__caption">
-                                <span class="unit-state">Mato Grosso do Sul</span>
-                                <h3 class="unit-city">Dourados</h3>
+                                <div class="unit-groups">
+                                    <!-- Asa Sul -->
+                                    <section class="unit-group" data-unit="asa-sul" data-unit-name="Asa Sul" data-count="4" aria-labelledby="unit-asa-sul">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-asa-sul" class="unit-group-title">Asa Sul</h3>
+                                                </div>
+                                                <span class="unit-group-count">4 atividades</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--dec">Dezembro 2026</span>
+                                                            <h4 class="event-card__title">Colônia de Férias</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>07/12 a 18/12</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 18h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 03 a 12 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/1/site/ARfNAkl5L3IIr2%5BPLUS%5DPn8L2kw%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Colônia de Férias, Asa Sul, 07/12 a 18/12</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Colônia de Férias</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 18h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 03 a 12 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/1/site/ARfNAkl5L3IIr2%5BPLUS%5DPn8L2kw%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Colônia de Férias, Asa Sul, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo Academy</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>08h às 09h30</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Academys</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/1/site/Cd4JeCgs3ISxzAirS%5BBAR%5D0HpA%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo Academy, Asa Sul, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo Performance</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>19h30 às 21h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>08 anos acima</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/1/site/ARfNAkl5L3IIr2%5BPLUS%5DPn8L2kw%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo Performance, Asa Sul, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <!-- Sudoeste -->
+                                    <section class="unit-group" data-unit="sudoeste" data-unit-name="Sudoeste" data-count="3" aria-labelledby="unit-sudoeste">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-sudoeste" class="unit-group-title">Sudoeste</h3>
+                                                </div>
+                                                <span class="unit-group-count">3 atividades</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo de Faixas Pretas</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>18h30 às 20h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Faixas VP e Pretas</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/2/site/M5WSm7pWweayMtLSEfDxsA%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo de Faixas Pretas, Sudoeste, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Fun Friday</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>15/01, 22/01 e 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>09h às 11h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 04 a 06 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/2/site/M5WSm7pWweayMtLSEfDxsA%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Fun Friday, Sudoeste, 15/01, 22/01 e 29/01, 09h às 11h</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Fun Friday</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>15/01, 22/01 e 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>15h às 17h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 07 a 12 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/2/site/M5WSm7pWweayMtLSEfDxsA%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Fun Friday, Sudoeste, 15/01, 22/01 e 29/01, 15h às 17h</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <!-- Lago Sul -->
+                                    <section class="unit-group" data-unit="lago-sul" data-unit-name="Lago Sul" data-count="1" aria-labelledby="unit-lago-sul">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-lago-sul" class="unit-group-title">Lago Sul</h3>
+                                                </div>
+                                                <span class="unit-group-count">1 atividade</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo Performance</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>17h às 18h30</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>08 anos acima</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/3/site/ZQ55TrziRCYGsFbLyP5nOA%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo Performance, Lago Sul, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <!-- Jardim Botânico -->
+                                    <section class="unit-group" data-unit="jardim-botanico" data-unit-name="Jardim Botânico" data-count="1" aria-labelledby="unit-jardim-botanico">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-jardim-botanico" class="unit-group-title">Jardim Botânico</h3>
+                                                </div>
+                                                <span class="unit-group-count">1 atividade</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo Performance</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 15h30</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>08 anos acima</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/6/site/JsvtzG2U8DtJBd1JPfbtfQ%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo Performance, Jardim Botânico, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <!-- Noroeste -->
+                                    <section class="unit-group" data-unit="noroeste" data-unit-name="Noroeste" data-count="1" aria-labelledby="unit-noroeste">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-noroeste" class="unit-group-title">Noroeste</h3>
+                                                </div>
+                                                <span class="unit-group-count">1 atividade</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Intensivo Performance</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>11/01 a 29/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 15h30</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>08 anos acima</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://evo-totem.w12app.com.br/atadf/11/site/JpsuoihfQ329xqSfzTgP1A%5BEQUAL%5D%5BEQUAL%5D" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Intensivo Performance, Noroeste, 11/01 a 29/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <!-- Pontos de Ensino -->
+                                    <section class="unit-group" data-unit="pontos-de-ensino" data-unit-name="Pontos de Ensino" data-count="2" aria-labelledby="unit-pontos-de-ensino">
+                                        <div class="unit-group-inner">
+                                            <header class="unit-group-head">
+                                                <div class="unit-group-title-wrap">
+                                                    <h3 id="unit-pontos-de-ensino" class="unit-group-title">Pontos de Ensino</h3>
+                                                    <p class="unit-group-sub">Escola Eleva, Kingdom Kids e Kingdom School</p>
+                                                </div>
+                                                <span class="unit-group-count">2 atividades</span>
+                                            </header>
+
+                                            <div class="events-grid-shell">
+                                                <div class="events-grid">
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--dec">Dezembro 2026</span>
+                                                            <h4 class="event-card__title">Colônia de Férias</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>14/12 a 18/12</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 16h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 04 a 12 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://forms.gle/BskeJAdCku3sBgtv8" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Colônia de Férias, Pontos de Ensino, 14/12 a 18/12</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+
+                                                    <article class="event-card">
+                                                        <header class="event-card__header">
+                                                            <span class="period-badge period-badge--jan">Janeiro 2027</span>
+                                                            <h4 class="event-card__title">Colônia de Férias</h4>
+                                                        </header>
+                                                        <dl class="event-meta">
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                                                    <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Data:</dt>
+                                                                <dd>18/01 a 22/01</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                                    <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                                                </svg>
+                                                                <dt>Horário:</dt>
+                                                                <dd>14h às 16h</dd>
+                                                            </div>
+                                                            <div class="event-meta__row">
+                                                                <svg class="event-meta__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                                                    <circle cx="9" cy="7" r="4"></circle>
+                                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                                                </svg>
+                                                                <dt>Público:</dt>
+                                                                <dd>Crianças de 04 a 12 anos</dd>
+                                                            </div>
+                                                        </dl>
+                                                        <footer class="event-card__footer">
+                                                            <a href="https://forms.gle/BskeJAdCku3sBgtv8" target="_blank" rel="noopener noreferrer" class="btn btn--primary event-card__cta">
+                                                                <span>Inscrever-se<span class="sr-only"> — Colônia de Férias, Pontos de Ensino, 18/01 a 22/01</span></span>
+                                                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                                    <path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+                                                                </svg>
+                                                            </a>
+                                                        </footer>
+                                                    </article>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+                                </div>
                             </div>
-                        </header>
-                        <div class="unit-body">
-                            <p class="unit-copy">
-                                Jardim América.
-                            </p>
                         </div>
-                        <footer class="unit-foot">
-                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"></circle>
-                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
-                            </svg>
-                            <span>Em breve</span>
-                        </footer>
-                    </article>
+
+                        <!-- Painel Florianópolis -->
+                        <div id="panel-florianopolis" class="tab-panel" role="tabpanel" aria-labelledby="tab-florianopolis" hidden="until-found">
+                            <div class="tab-panel-inner">
+                                <div class="soon-card-wrap">
+                                    <article class="unit-card">
+                                        <header class="unit-media">
+                                            <img src="/imgs/unidades/centro.jpg" alt="Unidade Kihap Florianópolis" class="unit-media__img">
+                                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                                            <div class="unit-media__caption">
+                                                <span class="unit-state">Santa Catarina</span>
+                                                <h3 class="unit-city">Florianópolis</h3>
+                                            </div>
+                                        </header>
+                                        <div class="unit-body">
+                                            <p class="unit-copy">
+                                                Unidades <strong>Centro, Coqueiros e Santa Mônica</strong>. Os horários especiais de dezembro de 2026 e janeiro de 2027 serão publicados aqui em breve.
+                                            </p>
+                                            <div class="soon-links">
+                                                <a href="/app" class="btn btn--primary">Acompanhar no App Kihap</a>
+                                                <a href="https://www.instagram.com/kihap.martialarts/" target="_blank" rel="noopener noreferrer" class="btn btn--outline">@kihap.martialarts</a>
+                                            </div>
+                                        </div>
+                                        <footer class="unit-foot">
+                                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9"></circle>
+                                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                            </svg>
+                                            <span>Em breve</span>
+                                        </footer>
+                                    </article>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Painel Dourados -->
+                        <div id="panel-dourados" class="tab-panel" role="tabpanel" aria-labelledby="tab-dourados" hidden="until-found">
+                            <div class="tab-panel-inner">
+                                <div class="soon-card-wrap">
+                                    <article class="unit-card">
+                                        <header class="unit-media">
+                                            <img src="/imgs/unidades/dourados.jpg" alt="Unidade Kihap Dourados" class="unit-media__img">
+                                            <div class="unit-media__scrim" aria-hidden="true"></div>
+                                            <div class="unit-media__caption">
+                                                <span class="unit-state">Mato Grosso do Sul</span>
+                                                <h3 class="unit-city">Dourados</h3>
+                                            </div>
+                                        </header>
+                                        <div class="unit-body">
+                                            <p class="unit-copy">
+                                                Unidade <strong>Jardim América</strong>. Os horários especiais de dezembro de 2026 e janeiro de 2027 serão publicados aqui em breve.
+                                            </p>
+                                            <div class="soon-links">
+                                                <a href="/app" class="btn btn--primary">Acompanhar no App Kihap</a>
+                                                <a href="https://www.instagram.com/kihap.martialarts/" target="_blank" rel="noopener noreferrer" class="btn btn--outline">@kihap.martialarts</a>
+                                            </div>
+                                        </div>
+                                        <footer class="unit-foot">
+                                            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9"></circle>
+                                                <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+                                            </svg>
+                                            <span>Em breve</span>
+                                        </footer>
+                                    </article>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -880,9 +2029,9 @@
         <section class="cta-section" aria-labelledby="sec-canais">
             <div class="container cta-shell">
                 <div class="cta-inner reveal-on-scroll">
-                    <h2 id="sec-canais" class="section-title">Receba o aviso assim que sair</h2>
+                    <h2 id="sec-canais" class="section-title">Acompanhe avisos e novas cidades</h2>
                     <p class="section-subtitle">
-                        Assim que a programação for liberada, avisaremos pelo App Kihap e no nosso Instagram.
+                        Novidades sobre turmas, lembretes e a liberação da programação de Florianópolis e Dourados também serão avisados pelo App Kihap e no nosso Instagram.
                     </p>
                     <div class="cta-actions">
                         <a href="/app" class="btn btn--primary">
@@ -966,6 +2115,128 @@
             <p>&copy; 2026 Kihap Martial Arts. Todos os direitos reservados.</p>
         </div>
     </footer>
+
+    <script>
+        (() => {
+            const tablist = document.querySelector('.city-tablist');
+            const tabs = Array.from(document.querySelectorAll('.city-tab'));
+            const panels = Array.from(document.querySelectorAll('.tab-panel'));
+            const panelContainer = document.querySelector('.tab-panels');
+
+            const panelMap = new Map(
+                panels.map((panel) => [panel.getAttribute('aria-labelledby'), panel])
+            );
+
+            function selectCityTab(nextTab, { focus = false } = {}) {
+                if (!nextTab) return;
+
+                for (const tab of tabs) {
+                    const isSelected = tab === nextTab;
+                    tab.setAttribute('aria-selected', String(isSelected));
+                    tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+                    tab.toggleAttribute('focusgroupstart', isSelected);
+
+                    const panel = panelMap.get(tab.id);
+                    if (panel) {
+                        if (isSelected) {
+                            panel.removeAttribute('hidden');
+                        } else {
+                            panel.hidden = 'until-found';
+                        }
+                    }
+                }
+
+                nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+                if (focus) {
+                    nextTab.focus();
+                }
+            }
+
+            for (const tab of tabs) {
+                tab.addEventListener('click', () => {
+                    selectCityTab(tab);
+                });
+            }
+
+            if (tablist) {
+                tablist.addEventListener('keydown', (event) => {
+                    const currentIndex = tabs.indexOf(document.activeElement);
+                    if (currentIndex === -1) return;
+
+                    let targetIndex = null;
+                    if (event.key === 'ArrowRight') {
+                        targetIndex = (currentIndex + 1) % tabs.length;
+                    } else if (event.key === 'ArrowLeft') {
+                        targetIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+                    } else if (event.key === 'Home') {
+                        targetIndex = 0;
+                    } else if (event.key === 'End') {
+                        targetIndex = tabs.length - 1;
+                    }
+
+                    if (targetIndex !== null) {
+                        event.preventDefault();
+                        selectCityTab(tabs[targetIndex], { focus: true });
+                    }
+                });
+            }
+
+            const filterButtons = Array.from(document.querySelectorAll('.filter-chip'));
+            const unitGroups = Array.from(document.querySelectorAll('.unit-group'));
+            const filterSummary = document.getElementById('brasilia-filter-summary');
+
+            function applyUnitFilter(unitKey) {
+                for (const button of filterButtons) {
+                    button.setAttribute('aria-pressed', String(button.dataset.filter === unitKey));
+                }
+
+                let matchedGroup = null;
+                for (const group of unitGroups) {
+                    const visible = unitKey === 'all' || group.dataset.unit === unitKey;
+                    if (visible) {
+                        group.removeAttribute('hidden');
+                        matchedGroup = group;
+                    } else {
+                        group.hidden = 'until-found';
+                    }
+                }
+
+                if (filterSummary) {
+                    if (unitKey === 'all') {
+                        filterSummary.textContent = 'Exibindo todas as 6 unidades (12 atividades)';
+                    } else if (matchedGroup) {
+                        const count = Number(matchedGroup.dataset.count || 0);
+                        const label = count === 1 ? '1 atividade' : `${count} atividades`;
+                        filterSummary.textContent = `Exibindo ${matchedGroup.dataset.unitName} (${label})`;
+                    }
+                }
+            }
+
+            for (const button of filterButtons) {
+                button.addEventListener('click', () => {
+                    applyUnitFilter(button.dataset.filter || 'all');
+                });
+            }
+
+            if (panelContainer) {
+                panelContainer.addEventListener('beforematch', (event) => {
+                    const matchedPanel = event.target.closest('.tab-panel');
+                    if (matchedPanel) {
+                        const tab = tabs.find((item) => item.id === matchedPanel.getAttribute('aria-labelledby'));
+                        if (tab) {
+                            selectCityTab(tab);
+                        }
+                    }
+
+                    const matchedUnit = event.target.closest('.unit-group');
+                    if (matchedUnit && matchedUnit.hasAttribute('hidden')) {
+                        applyUnitFilter('all');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>
