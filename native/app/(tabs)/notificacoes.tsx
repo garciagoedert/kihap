@@ -21,6 +21,13 @@ import {
   publishAchievementIfPublic,
 } from '../../src/utils/engagement';
 import { getPhysicalTestScore, subscribeUserPhysicalTests } from '../../src/utils/physicalTests';
+import {
+  buildWidgetPayload,
+  computeClassScheduleSnapshot,
+  performClassCheckin,
+  updateStudentStreak,
+} from '../../src/services/widgetSync';
+import { syncKihapWidget } from '../../modules/kihap-widget';
 
 const WORKOUT_FOCUS_TAGS = ['Chutes', 'Formas', 'Luta', 'Condicionamento', 'Foco'];
 
@@ -245,114 +252,15 @@ export default function NotificacoesScreen() {
 
   const updateStreak = async (sId: string | number) => {
     if (!user) return;
-    const userRef = doc(db, 'users', user.uid);
     try {
-      const instancesCol = collection(db, 'classInstances');
-      const qNum = query(instancesCol, where('presentStudents', 'array-contains', Number(sId)));
-      const qStr = query(instancesCol, where('presentStudents', 'array-contains', sId.toString()));
-
-      const [snapNum, snapStr] = await Promise.all([getDocs(qNum), getDocs(qStr)]);
-      const uniqueDates = new Set<string>();
-      snapNum.forEach(d => { if (d.data().date) uniqueDates.add(d.data().date); });
-      snapStr.forEach(d => { if (d.data().date) uniqueDates.add(d.data().date); });
-
-      const sortedDates = Array.from(uniqueDates).sort();
-      let currentStreak = 0;
-      let longestStreak = 0;
-      let lastAttendanceDate = null;
-
-      if (sortedDates.length > 0) {
-        let current = 0;
-        let longest = 0;
-        let prevDateStr = null;
-        let shieldsPool = Number(userData?.streakShields || 0);
-        const existingShielded = new Set<string>(
-          Array.isArray(userData?.shieldedDates) ? userData.shieldedDates : []
-        );
-        const newlyShielded: string[] = [];
-
-        for (const dateStr of sortedDates) {
-          if (!prevDateStr) {
-            current = 1;
-          } else {
-            const prev = new Date(prevDateStr + 'T12:00:00');
-            const curr = new Date(dateStr + 'T12:00:00');
-            const diffTime = Math.abs(curr.getTime() - prev.getTime());
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            if (diffDays <= 5) {
-              current += 1;
-            } else if (diffDays <= 10 && existingShielded.has(dateStr)) {
-              current += 1;
-            } else if (diffDays <= 10 && shieldsPool > 0) {
-              shieldsPool -= 1;
-              newlyShielded.push(dateStr);
-              current += 1;
-            } else {
-              current = 1;
-            }
-          }
-          if (current > longest) longest = current;
-          prevDateStr = dateStr;
-        }
-
-        const lastDateStr = sortedDates[sortedDates.length - 1];
-        const lastDate = new Date(lastDateStr + 'T12:00:00');
-        const todayStr = getLocalDateStr(new Date());
-        const todayDate = new Date(todayStr + 'T12:00:00');
-        const diffTimeToday = todayDate.getTime() - lastDate.getTime();
-        const diffDaysToday = Math.floor(diffTimeToday / (1000 * 60 * 60 * 24));
-
-        currentStreak = current;
-        if (diffDaysToday > 5) {
-          if (diffDaysToday <= 10 && existingShielded.has(todayStr)) {
-            // Protegido previamente pelo escudo
-          } else if (diffDaysToday <= 10 && shieldsPool > 0) {
-            shieldsPool -= 1;
-            newlyShielded.push(todayStr);
-          } else {
-            currentStreak = 0;
-          }
-        }
-        longestStreak = longest;
-        lastAttendanceDate = lastDateStr;
-
-        const streakUpdates: any = {
-          currentStreak,
-          longestStreak,
-          lastAttendanceDate,
-        };
-        if (newlyShielded.length > 0) {
-          streakUpdates.streakShields = shieldsPool;
-          streakUpdates.shieldedDates = arrayUnion(...newlyShielded);
-        }
-
-        await updateDoc(userRef, streakUpdates);
-
-        if ([5, 10, 20, 30, 50, 100].includes(currentStreak)) {
-          publishAchievementIfPublic(user, userData, {
-            type: 'streak_milestone',
-            title: 'Marco de Ofensiva!',
-            subtitle: `Completou ${currentStreak} aulas em sequência com a chama acesa!`,
-            icon: '🔥',
-            metricValue: `${currentStreak} dias`,
-            dedupeKey: `streak_${currentStreak}`,
-          });
-        }
-        return;
-      }
-
-      await updateDoc(userRef, {
-        currentStreak,
-        longestStreak,
-        lastAttendanceDate
-      });
+      await updateStudentStreak(user, userData, sId);
     } catch (err) {
       console.error("Error updating streak in notificacoes:", err);
     }
   };
 
   const handleCheckinClass = async (targetClass: any) => {
-    if (!studentId) {
+    if (!studentId || !user) {
       Alert.alert('Atenção', 'Seu cadastro não possui identificador de aluno (EvoMemberId) configurado.');
       return;
     }
@@ -363,27 +271,7 @@ export default function NotificacoesScreen() {
 
     setCheckinSubmitting(true);
     try {
-      const dateString = getLocalDateStr(new Date());
-      const instanceId = `${targetClass.id}_${dateString}`;
-      const instanceRef = doc(db, 'classInstances', instanceId);
-
-      const instanceDoc = await getDoc(instanceRef);
-      const studentIdToSave = studentId.toString();
-
-      if (instanceDoc.exists()) {
-        await updateDoc(instanceRef, {
-          presentStudents: arrayUnion(studentIdToSave)
-        });
-      } else {
-        await setDoc(instanceRef, {
-          templateId: targetClass.id,
-          date: dateString,
-          unitId: effectiveUnit,
-          presentStudents: [studentIdToSave]
-        });
-      }
-
-      await updateStreak(studentId);
+      await performClassCheckin(user, userData, targetClass, effectiveUnit, classTemplates);
 
       Alert.alert(
         'Check-in Confirmado! 🔥',
@@ -962,6 +850,24 @@ export default function NotificacoesScreen() {
   const activeClassToDisplay = isCheckedInToday 
     ? (attendedClassTemplate || currentSelectedTodayClass) 
     : (currentSelectedTodayClass || upcomingNextClass);
+
+  // Keep widget snapshot synchronized when schedule/instances change on the Ofensivas tab
+  useEffect(() => {
+    if (activeSubTab !== 'ofensivas' || templatesLoading || !user || !userData) return;
+    const now = new Date();
+    const snapshot = computeClassScheduleSnapshot(classTemplates, todayInstances, studentId ?? null, now);
+    const payload = buildWidgetPayload(user, userData, effectiveUnit, snapshot, now);
+    syncKihapWidget(payload);
+  }, [
+    activeSubTab,
+    templatesLoading,
+    user,
+    userData,
+    effectiveUnit,
+    classTemplates,
+    todayInstances,
+    studentId,
+  ]);
 
   const renderOfensivaSubSelector = () => (
     <View className="mb-4">

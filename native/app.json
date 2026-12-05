@@ -3,7 +3,7 @@
     "name": "Kihap",
     "slug": "kihap",
     "owner": "kihap",
-    "version": "5.4",
+    "version": "5.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "native",
@@ -12,9 +12,13 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.kihap.app",
-      "buildNumber": "55",
+      "appleTeamId": "V3V35QPH9K",
+      "buildNumber": "56",
       "entitlements": {
-        "aps-environment": "development"
+        "aps-environment": "development",
+        "com.apple.security.application-groups": [
+          "group.com.kihap.app"
+        ]
       },
       "infoPlist": {
         "UIBackgroundModes": [
@@ -24,7 +28,7 @@
     },
     "android": {
       "package": "com.kihap.app",
-      "versionCode": 55,
+      "versionCode": 56,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#eab308",
@@ -82,7 +86,11 @@
         {
           "photosPermission": "Permita que o Kihap acesse suas fotos para alterar a imagem de perfil."
         }
-      ]
+      ],
+      "@bacons/apple-targets",
+      "./plugins/withAndroidWidget",
+      "./plugins/withAndroidReleaseSigning",
+      "./plugins/withIosBuildNumberSync"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -11,7 +11,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { httpsCallable } from 'firebase/functions';
 import { functions, db } from '../src/services/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { formatKitSelectionLines } from '../src/utils/pricing';
 
 export default function CheckoutScreen() {
@@ -20,6 +20,9 @@ export default function CheckoutScreen() {
   
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [primarySaleId, setPrimarySaleId] = useState<string | null>(null);
+  const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [units, setUnits] = useState<string[]>([]);
   const [paymentSettings, setPaymentSettings] = useState<{ pixDiscountEnabled?: boolean; pixDiscountPercentage?: number }>({});
   const [paymentMethod, setPaymentMethod] = useState<'pix' | 'credit_card'>('pix');
@@ -48,6 +51,22 @@ export default function CheckoutScreen() {
   // Reserva de assentos: Timer de 15 minutos
   const hasSeatReservation = items.some((item: any) => item.hasSeatMap || (item.selectedSeats && item.selectedSeats.length > 0));
   const [timeLeft, setTimeLeft] = useState(15 * 60);
+
+  useEffect(() => {
+    if (!success || !primarySaleId || paymentConfirmed) return;
+    const unsub = onSnapshot(
+      doc(db, 'inscricoesFaixaPreta', primarySaleId),
+      (snap) => {
+        if (snap.exists() && snap.data()?.paymentStatus === 'paid') {
+          setPaymentConfirmed(true);
+        }
+      },
+      (err) => {
+        console.warn('[Checkout] Listener de confirmação de pagamento falhou:', err?.message || err);
+      }
+    );
+    return () => unsub();
+  }, [success, primarySaleId, paymentConfirmed]);
 
   useEffect(() => {
     if (!hasSeatReservation) return;
@@ -205,12 +224,16 @@ export default function CheckoutScreen() {
       const data = await response.json();
       
       if (isFree && data.status === 'success') {
+        setPaymentConfirmed(true);
         setSuccess(true);
         clearCart();
         // Redirect home after a delay
         setTimeout(() => router.replace('/(tabs)'), 3000);
       } else if (data.checkoutUrl) {
         setPaymentUrl(data.checkoutUrl);
+        setPaymentProvider(data.provider || null);
+        setPrimarySaleId(Array.isArray(data.saleIds) && data.saleIds.length > 0 ? data.saleIds[0] : null);
+        setPaymentConfirmed(false);
         setSuccess(true);
         clearCart();
         
@@ -232,18 +255,27 @@ export default function CheckoutScreen() {
   };
 
   if (success) {
+    const gatewayLabel = paymentProvider === 'cielo' ? 'a Cielo' : paymentProvider === 'mercadopago' ? 'o Mercado Pago' : 'o ambiente de pagamento seguro';
     return (
       <View className="flex-1 bg-white dark:bg-[#050505] items-center justify-center p-10">
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <View className="w-24 h-24 rounded-full bg-blue-500/10 items-center justify-center mb-8">
-          <CheckCircle2 size={60} color="#014fa4" />
+        <View className={`w-24 h-24 rounded-full items-center justify-center mb-8 ${paymentConfirmed ? 'bg-emerald-500/15' : 'bg-blue-500/10'}`}>
+          {paymentConfirmed ? (
+            <CheckCircle2 size={60} color="#10b981" />
+          ) : (
+            <Clock size={56} color="#014fa4" />
+          )}
         </View>
-        <Text className="text-3xl font-black text-gray-900 dark:text-white text-center uppercase tracking-tighter">Pedido Gerado!</Text>
+        <Text className="text-3xl font-black text-gray-900 dark:text-white text-center uppercase tracking-tighter">
+          {paymentConfirmed ? 'Compra Confirmada!' : 'Pedido Gerado!'}
+        </Text>
         <Text className="text-gray-400 text-center mt-4 mb-10 leading-relaxed">
-          Seu pedido foi registrado. Agora você será redirecionado para o Mercado Pago para concluir o pagamento.
+          {paymentConfirmed
+            ? 'Seu pagamento foi aprovado com sucesso! Enviamos a confirmação e os detalhes do seu pedido por e-mail.'
+            : `Seu pedido foi registrado. Conclua o pagamento n${gatewayLabel} — assim que o pagamento for confirmado, esta tela atualizará automaticamente.`}
         </Text>
         
-        {paymentUrl && (
+        {!paymentConfirmed && paymentUrl && (
           <TouchableOpacity 
             onPress={() => Linking.openURL(paymentUrl)}
             className="bg-[#014fa4] py-4 px-8 rounded-2xl w-full items-center mb-4"
@@ -254,9 +286,9 @@ export default function CheckoutScreen() {
 
         <TouchableOpacity 
           onPress={() => router.replace('/(tabs)')}
-          className="py-4 px-8 rounded-2xl w-full items-center border border-gray-100 dark:border-white/10"
+          className={`py-4 px-8 rounded-2xl w-full items-center ${paymentConfirmed ? 'bg-[#014fa4]' : 'border border-gray-100 dark:border-white/10'}`}
         >
-          <Text className="text-gray-500 font-bold uppercase">Voltar para o Início</Text>
+          <Text className={paymentConfirmed ? 'text-white font-bold uppercase' : 'text-gray-500 font-bold uppercase'}>Voltar para o Início</Text>
         </TouchableOpacity>
       </View>
     );
@@ -569,7 +601,7 @@ export default function CheckoutScreen() {
           <View className="items-center mb-10">
             <View className="flex-row items-center bg-gray-100 dark:bg-white/5 px-4 py-2 rounded-full">
               <Lock size={12} color="#999" />
-              <Text className="ml-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pagamento Seguro via Mercado Pago</Text>
+              <Text className="ml-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pagamento 100% Seguro</Text>
             </View>
           </View>
         </View>

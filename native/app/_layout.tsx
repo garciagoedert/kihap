@@ -22,11 +22,12 @@ import { useRouter, useSegments } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
 import { registerForPushNotificationsAsync, clearNotificationBadgeAsync, trackPushNotificationEngagement } from '../src/services/notifications';
+import { syncWidgetFromFirestore, clearKihapWidgetData } from '../src/services/widgetSync';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 function RootLayoutNav() {
-  const { user, loading } = useAuth();
+  const { user, userData, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const handledNotificationIdsRef = useRef<Set<string>>(new Set());
@@ -66,16 +67,38 @@ function RootLayoutNav() {
     }
   }, [user?.uid]);
 
-  // Limpa o badge de notificações ao abrir ou retornar o app para primeiro plano
+  // Limpa o badge de notificações e sincroniza o widget ao abrir ou retornar para primeiro plano
   useEffect(() => {
     clearNotificationBadgeAsync();
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         clearNotificationBadgeAsync();
+        if (user && userData) {
+          syncWidgetFromFirestore(user, userData);
+        }
       }
     });
     return () => sub.remove();
-  }, []);
+  }, [user, userData]);
+
+  // Sincroniza dados compartilhados do widget no login, troca de perfil ou logout
+  useEffect(() => {
+    if (loading) return;
+    if (user && userData) {
+      syncWidgetFromFirestore(user, userData);
+    } else if (!user) {
+      clearKihapWidgetData();
+    }
+  }, [
+    loading,
+    user,
+    userData?.uid,
+    userData?.evoMemberId,
+    userData?.unitId,
+    userData?.unidadeId,
+    userData?.currentStreak,
+    userData?.lastAttendanceDate,
+  ]);
 
   // Listener para quando o usuário toca na notificação recebida (inclui abertura a frio)
   useEffect(() => {
@@ -155,6 +178,7 @@ function RootLayoutNav() {
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="pedidos" options={{ headerShown: false }} />
       <Stack.Screen name="atividades" options={{ headerShown: false }} />
+      <Stack.Screen name="checkin" options={{ headerShown: false }} />
       <Stack.Screen name="littles" options={{ headerShown: false }} />
       <Stack.Screen name="missoes" options={{ headerShown: false }} />
       <Stack.Screen name="clube-coins" options={{ headerShown: false }} />

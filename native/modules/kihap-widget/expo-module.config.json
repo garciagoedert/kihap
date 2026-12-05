@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["KihapWidgetModule"]
+  },
+  "android": {
+    "modules": ["com.kihap.widget.KihapWidgetModule"]
+  }
+}
