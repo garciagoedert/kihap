@@ -74,7 +74,7 @@ function getEvoApiClient(unitId, apiVersion = 'v2') {
 
 /**
  * Busca alunos ativos de uma unidade específica.
- * Usada internamente e por outras funções (como a integração Olist).
+ * Usada internamente e por outras funções.
  */
 async function getActiveStudentsFromUnit(unitId) {
     const apiClientV2 = getEvoApiClient(unitId, 'v2');

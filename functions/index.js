@@ -19,13 +19,9 @@ const {
     queryCieloSalesByMerchantOrderId
 } = require('./cielo.js');
 const { createPagarmeOrder, getPagarmeOrder, syncPagarmeSalesStatus, createPagarmeSubscription, cancelPagarmeSubscription } = require('./pagarme.js');
-const { syncEvoToOlist, syncEvoToOlistScheduled, getStudentPurchases } = require('./olist.js');
 const { getActiveStudentsFromUnit, getProspectsFromUnit } = require('./evo.js');
 const { canonicalPhoneKey, findExistingLeadByPhone, normalizeStatusKey } = require('./lead-utils.js');
 const db = admin.firestore();
-
-exports.syncEvoToOlist = syncEvoToOlist;
-exports.syncEvoToOlistScheduled = syncEvoToOlistScheduled;
 const { getSwitchProfileToken } = require('./switch-profile.js');
 exports.getSwitchProfileToken = getSwitchProfileToken;
 
@@ -90,26 +86,6 @@ exports.lockSeats = functions.https.onRequest(lockSeatsHandler);
 exports.releaseSeats = functions.https.onRequest(releaseSeatsHandler);
 exports.getSeatsStatus = functions.https.onRequest(getSeatsStatusHandler);
 exports.adminToggleSeat = functions.https.onRequest(adminToggleSeatHandler);
-
-exports.getStudentPurchases = functions.https.onCall(async (data, context) => {
-    // Verifica autenticação
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'O usuário deve estar autenticado.');
-    }
-
-    const { cpf } = data;
-    if (!cpf) {
-        throw new functions.https.HttpsError('invalid-argument', 'O CPF é obrigatório.');
-    }
-
-    try {
-        const purchases = await getStudentPurchases(cpf);
-        return { purchases };
-    } catch (error) {
-        console.error("Erro ao buscar compras:", error);
-        throw new functions.https.HttpsError('internal', 'Erro ao buscar histórico de compras.');
-    }
-});
 
 exports.syncPagarmeSalesStatus = functions.https.onCall(async (data, context) => {
     // Opcional: Adicionar verificação de autenticação para garantir que apenas administradores possam chamar
