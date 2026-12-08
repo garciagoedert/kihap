@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (titleEl) {
                 badge = document.createElement('span');
                 badge.id = badgeId;
-                badge.className = 'hidden ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-black uppercase';
+                badge.className = 'hidden ml-1 px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-[9px] font-black uppercase';
                 badge.textContent = 'ENCERRADO';
                 titleEl.appendChild(badge);
             }
@@ -216,35 +216,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (state.registrationClosed) {
             btnModeFull.disabled = true;
-            btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border border-red-900/40 bg-gray-900/60 text-left opacity-60 cursor-not-allowed transition-all';
-            if (iconModeFull) iconModeFull.className = 'fas fa-ban text-red-400 text-sm shrink-0';
+            btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#FCA5A5] bg-[#FEF2F2] text-left opacity-70 cursor-not-allowed transition-all';
+            if (iconModeFull) iconModeFull.className = 'fas fa-ban text-[#B91C1C] text-sm shrink-0';
             if (fullClosedBadge) fullClosedBadge.classList.remove('hidden');
         } else {
             btnModeFull.disabled = false;
             if (fullClosedBadge) fullClosedBadge.classList.add('hidden');
             if (targetMode === 'full') {
-                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all cursor-pointer';
-                if (iconModeFull) iconModeFull.className = 'fas fa-check-circle text-amber-400 text-sm shrink-0';
+                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] text-left transition-all cursor-pointer';
+                if (iconModeFull) iconModeFull.className = 'fas fa-check-circle text-[#C26200] text-sm shrink-0';
             } else {
-                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
-                if (iconModeFull) iconModeFull.className = 'far fa-circle text-gray-500 text-sm shrink-0';
+                btnModeFull.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#D6D0C6] bg-white text-left hover:border-[#8C857A] transition-all cursor-pointer';
+                if (iconModeFull) iconModeFull.className = 'far fa-circle text-[#8C857A] text-sm shrink-0';
             }
         }
 
         if (state.seatsClosed) {
             btnModeExtra.disabled = true;
-            btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border border-red-900/40 bg-gray-900/60 text-left opacity-60 cursor-not-allowed transition-all';
-            if (iconModeExtra) iconModeExtra.className = 'fas fa-ban text-red-400 text-sm shrink-0';
+            btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#FCA5A5] bg-[#FEF2F2] text-left opacity-70 cursor-not-allowed transition-all';
+            if (iconModeExtra) iconModeExtra.className = 'fas fa-ban text-[#B91C1C] text-sm shrink-0';
             if (extraClosedBadge) extraClosedBadge.classList.remove('hidden');
         } else {
             btnModeExtra.disabled = false;
             if (extraClosedBadge) extraClosedBadge.classList.add('hidden');
             if (targetMode === 'extra_only') {
-                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition-all cursor-pointer';
-                if (iconModeExtra) iconModeExtra.className = 'fas fa-check-circle text-emerald-400 text-sm shrink-0';
+                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#15803D] bg-[#ECFDF5] text-left transition-all cursor-pointer';
+                if (iconModeExtra) iconModeExtra.className = 'fas fa-check-circle text-[#15803D] text-sm shrink-0';
             } else {
-                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer';
-                if (iconModeExtra) iconModeExtra.className = 'far fa-circle text-gray-500 text-sm shrink-0';
+                btnModeExtra.className = 'min-w-0 w-full p-3.5 rounded-xl border-2 border-[#D6D0C6] bg-white text-left hover:border-[#8C857A] transition-all cursor-pointer';
+                if (iconModeExtra) iconModeExtra.className = 'far fa-circle text-[#8C857A] text-sm shrink-0';
             }
         }
 
@@ -296,13 +296,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (webClosingStatusBanner) {
             if (state.fullyClosed || allClosed) {
-                webClosingStatusBanner.className = 'p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-400 flex items-center gap-2';
+                webClosingStatusBanner.className = 'p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2';
                 webClosingStatusBanner.innerHTML = `<i class="fas fa-ban shrink-0"></i><span>As vendas para ${targetName} foram encerradas.</span>`;
             } else if (state.registrationClosed && !state.seatsClosed) {
-                webClosingStatusBanner.className = 'p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs font-bold text-amber-300 flex items-center gap-2';
+                webClosingStatusBanner.className = 'p-3 bg-[#FFF8EE] border border-[#F5C57A] rounded-xl text-xs font-bold text-[#B45309] flex items-center gap-2';
                 webClosingStatusBanner.innerHTML = `<i class="fas fa-info-circle shrink-0"></i><span>As inscrições de alunos para ${targetName} foram encerradas. Apenas a compra de cadeiras/ingressos extras segue disponível.</span>`;
             } else if (!state.registrationClosed && state.seatsClosed) {
-                webClosingStatusBanner.className = 'p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-bold text-rose-300 flex items-center gap-2';
+                webClosingStatusBanner.className = 'p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2';
                 webClosingStatusBanner.innerHTML = `<i class="fas fa-chair shrink-0"></i><span>A venda de assentos/cadeiras extras para ${targetName} foi encerrada. A inscrição do aluno segue disponível.</span>`;
             } else {
                 webClosingStatusBanner.className = 'hidden';
@@ -312,10 +312,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (webSeatMapClosedBanner) {
             if (state.fullyClosed || allClosed) {
-                webSeatMapClosedBanner.className = 'p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-300 flex items-center gap-2';
+                webSeatMapClosedBanner.className = 'p-3.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2';
                 webSeatMapClosedBanner.innerHTML = `<i class="fas fa-ban shrink-0"></i><span>As vendas para ${targetName} foram encerradas.</span>`;
             } else if (state.seatsClosed) {
-                webSeatMapClosedBanner.className = 'p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-bold text-rose-300 flex items-center gap-2';
+                webSeatMapClosedBanner.className = 'p-3.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2';
                 webSeatMapClosedBanner.innerHTML = `<i class="fas fa-chair shrink-0"></i><span>A venda de assentos/cadeiras extras para ${targetName} foi encerrada. Você ainda pode concluir a inscrição do aluno abaixo.</span>`;
             } else {
                 webSeatMapClosedBanner.className = 'hidden';
@@ -501,9 +501,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const fetchProduct = async (id) => {
         if (!id) {
             productLoading.innerHTML = `
-                <div class="text-center">
-                    <p class="text-2xl text-red-500 mb-4">ID do produto não encontrado na URL.</p>
-                    <a href="/store.html" class="bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-yellow-600 transition">Voltar para a Loja</a>
+                <div class="store-surface-card max-w-lg mx-auto p-8 text-center space-y-4">
+                    <p class="text-xl font-extrabold text-[#B91C1C]">ID do produto não encontrado na URL.</p>
+                    <a href="/store.html" class="store-cta-btn inline-block py-3 px-6 rounded-xl">Voltar para a Loja</a>
                 </div>`;
             return;
         }
@@ -520,10 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (!isAvailable || hasExpired) {
                     productLoading.innerHTML = `
-                        <div class="text-center">
-                            <h1 class="text-4xl font-bold mb-4">${isOutOfStock ? 'Produto Esgotado' : 'Produto Indisponível'}</h1>
-                            <p class="text-lg text-gray-400 mb-8">${isOutOfStock ? 'Este produto está temporariamente sem estoque.' : 'Este produto não está mais disponível para compra.'}</p>
-                            <a href="/store.html" class="bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-yellow-600 transition">Voltar para a Loja</a>
+                        <div class="store-surface-card max-w-lg mx-auto p-8 text-center space-y-4">
+                            <h1 class="store-section-title text-[#111111]">${isOutOfStock ? 'Produto Esgotado' : 'Produto Indisponível'}</h1>
+                            <p class="text-base text-[#4A453E]">${isOutOfStock ? 'Este produto está temporariamente sem estoque.' : 'Este produto não está mais disponível para compra.'}</p>
+                            <a href="/store.html" class="store-cta-btn inline-block py-3 px-6 rounded-xl">Voltar para a Loja</a>
                         </div>`;
                     productContent.classList.add('hidden');
                     productLoading.classList.remove('hidden');
@@ -536,17 +536,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 productLoading.innerHTML = `
-                    <div class="text-center">
-                        <p class="text-2xl text-red-500 mb-4">Produto não encontrado.</p>
-                        <a href="/store.html" class="bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-yellow-600 transition">Voltar para a Loja</a>
+                    <div class="store-surface-card max-w-lg mx-auto p-8 text-center space-y-4">
+                        <p class="text-xl font-extrabold text-[#B91C1C]">Produto não encontrado.</p>
+                        <a href="/store.html" class="store-cta-btn inline-block py-3 px-6 rounded-xl">Voltar para a Loja</a>
                     </div>`;
             }
         } catch (error) {
             console.error("Error fetching product:", error);
             productLoading.innerHTML = `
-                <div class="text-center">
-                    <p class="text-2xl text-red-500 mb-4">Erro ao carregar o produto.</p>
-                    <a href="/store.html" class="bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-yellow-600 transition">Voltar para a Loja</a>
+                <div class="store-surface-card max-w-lg mx-auto p-8 text-center space-y-4">
+                    <p class="text-xl font-extrabold text-[#B91C1C]">Erro ao carregar o produto.</p>
+                    <a href="/store.html" class="store-cta-btn inline-block py-3 px-6 rounded-xl">Voltar para a Loja</a>
                 </div>`;
         }
     };
@@ -622,15 +622,15 @@ document.addEventListener('DOMContentLoaded', () => {
             showVideoBtn.addEventListener('click', () => {
                 productImageDisplay.classList.add('hidden');
                 videoContainer.classList.remove('hidden');
-                showVideoBtn.classList.add('bg-red-500', 'text-white');
-                showPhotoBtn.classList.remove('bg-amber-500', 'text-black');
+                showVideoBtn.className = 'px-4 py-2 bg-[#B91C1C] text-white border border-[#991B1B] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all';
+                showPhotoBtn.className = 'px-4 py-2 bg-white text-[#4A453E] border border-[#D6D0C6] hover:border-[#FF9800] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all';
             });
 
             showPhotoBtn.addEventListener('click', () => {
                 videoContainer.classList.add('hidden');
                 productImageDisplay.classList.remove('hidden');
-                showPhotoBtn.classList.add('bg-amber-500', 'text-black');
-                showVideoBtn.classList.remove('bg-red-500', 'text-white');
+                showPhotoBtn.className = 'px-4 py-2 bg-[#FF9800] text-[#111111] border border-[#C26200] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all';
+                showVideoBtn.className = 'px-4 py-2 bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] hover:bg-[#FEE2E2] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all';
             });
         }
 
@@ -652,14 +652,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (totalQty <= 0) {
                 isProductOutOfStock = true;
-                productStockDisplay.innerHTML = `<span class="text-red-400 font-bold">Esgotado</span>`;
+                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] rounded-full';
+                productStockDisplay.innerHTML = `<span class="font-bold">Esgotado</span>`;
                 if (payButton) {
                     payButton.disabled = true;
                     payButton.textContent = 'Produto Esgotado';
                 }
             } else if (totalQty <= 10) {
-                productStockDisplay.innerHTML = `<span class="text-amber-400 font-bold"><i class="fas fa-fire mr-1"></i> Últimas ${totalQty} unidade(s)!</span>`;
+                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-full';
+                productStockDisplay.innerHTML = `<span class="font-bold"><i class="fas fa-fire mr-1" aria-hidden="true"></i> Últimas ${totalQty} unidade(s)!</span>`;
             } else {
+                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-full';
                 productStockDisplay.textContent = `${totalQty} em estoque`;
             }
         } else {
@@ -749,22 +752,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const isClosed = locState.fullyClosed;
             const isSelected = !isClosed && selectedLocation && selectedLocation.id === loc.id;
             if (isClosed) {
-                btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all bg-gray-900/70 text-gray-500 border border-red-900/40 cursor-not-allowed opacity-75 inline-flex items-center gap-1.5';
+                btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all bg-[#F2EFEA] text-[#665F56] border border-[#FCA5A5] cursor-not-allowed opacity-75 inline-flex items-center gap-1.5';
                 btn.disabled = true;
                 btn.title = `As vendas para ${loc.name} foram encerradas`;
-                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> <span>${loc.name}</span> <span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-black">ENCERRADO</span>`;
+                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1" aria-hidden="true"></i> <span>${loc.name}</span> <span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-[9px] font-black">ENCERRADO</span>`;
             } else {
-                btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5 ${
+                btn.className = `px-4 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5 ${
                     isSelected
-                        ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
-                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                        ? 'bg-[#FF9800] text-[#111111] border-2 border-[#C26200] shadow-sm'
+                        : 'bg-white text-[#111111] border border-[#D6D0C6] hover:border-[#FF9800] hover:bg-[#FFF8EE]'
                 }`;
                 const partialBadge = (locState.registrationClosed && !locState.seatsClosed)
-                    ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/20 text-black' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'} text-[9px] font-black">SÓ ASSENTOS</span>`
+                    ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/15 text-[#111111]' : 'bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A]'} text-[9px] font-black">SÓ ASSENTOS</span>`
                     : ((!locState.registrationClosed && locState.seatsClosed)
-                        ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/20 text-black' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'} text-[9px] font-black">SÓ INSCRIÇÃO</span>`
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded ${isSelected ? 'bg-black/15 text-[#111111]' : 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5]'} text-[9px] font-black">SÓ INSCRIÇÃO</span>`
                         : '');
-                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> <span>${loc.name}</span>${partialBadge}`;
+                btn.innerHTML = `<i class="fas fa-map-marker-alt mr-1" aria-hidden="true"></i> <span>${loc.name}</span>${partialBadge}`;
                 btn.addEventListener('click', () => {
                     if (selectedLocation && selectedLocation.id === loc.id) return;
                     selectedLocation = loc;
@@ -781,7 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!closedBanner) {
                 closedBanner = document.createElement('div');
                 closedBanner.id = closedBannerId;
-                closedBanner.className = 'mt-2 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs font-bold text-red-400 flex items-center gap-2';
+                closedBanner.className = 'mt-2 p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2';
                 webLocationsContainer.appendChild(closedBanner);
             }
             closedBanner.innerHTML = '<i class="fas fa-ban"></i> <span>As vendas para todos os locais deste evento foram encerradas.</span>';
@@ -878,8 +881,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (otherSessions.length >= 2) {
             const allBtn = document.createElement('button');
             allBtn.type = 'button';
-            allBtn.className = 'px-3.5 py-2 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white transition-all flex items-center gap-1.5 shadow cursor-pointer';
-            allBtn.innerHTML = '<i class="fas fa-layer-group"></i> <span>Todas as sessões</span>';
+            allBtn.className = 'px-3.5 py-2 rounded-xl font-bold text-xs bg-[#4338CA] hover:bg-[#3730A3] text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer';
+            allBtn.innerHTML = '<i class="fas fa-layer-group" aria-hidden="true"></i> <span>Todas as sessões</span>';
             allBtn.addEventListener('click', () => replicateSeatsToSessions(otherSessions));
             webReplicateSeatsButtons.appendChild(allBtn);
         }
@@ -887,8 +890,8 @@ document.addEventListener('DOMContentLoaded', () => {
         otherSessions.forEach((targetSess) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'px-3.5 py-2 rounded-xl font-bold text-xs bg-gray-900 hover:bg-gray-800 text-indigo-300 border border-indigo-500/40 transition-all flex items-center gap-1.5 cursor-pointer';
-            btn.innerHTML = `<i class="fas fa-copy"></i> <span>${targetSess.label || targetSess.name || 'Outra sessão'}</span>`;
+            btn.className = 'px-3.5 py-2 rounded-xl font-bold text-xs bg-white hover:bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] transition-all flex items-center gap-1.5 cursor-pointer';
+            btn.innerHTML = `<i class="fas fa-copy" aria-hidden="true"></i> <span>${targetSess.label || targetSess.name || 'Outra sessão'}</span>`;
             btn.addEventListener('click', () => replicateSeatsToSessions([targetSess]));
             webReplicateSeatsButtons.appendChild(btn);
         });
@@ -904,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targets.length === 0) return;
 
         if (webReplicateFeedback) {
-            webReplicateFeedback.className = 'text-xs font-medium text-indigo-300 mt-1';
+            webReplicateFeedback.className = 'text-xs font-semibold text-[#4338CA] mt-1';
             webReplicateFeedback.textContent = 'Verificando disponibilidade nas sessões...';
             webReplicateFeedback.classList.remove('hidden');
         }
@@ -974,14 +977,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     .join(' | ');
 
                 if (webReplicateFeedback) {
-                    webReplicateFeedback.className = 'text-xs font-bold text-amber-300 mt-1';
+                    webReplicateFeedback.className = 'text-xs font-bold text-[#B45309] mt-1';
                     webReplicateFeedback.textContent = `Cadeira(s) já ocupada(s) em ${conflictText}. Escolha outra cadeira disponível neste mapa sem custo adicional.`;
                     webReplicateFeedback.classList.remove('hidden');
                 }
                 alert(`Algumas cadeiras já estão ocupadas em outra sessão (${conflictText}).\n\nAbrimos essa sessão no mapa para você escolher outra cadeira disponível sem custo adicional.`);
             } else if (copiedCount > 0) {
                 if (webReplicateFeedback) {
-                    webReplicateFeedback.className = 'text-xs font-bold text-emerald-300 mt-1';
+                    webReplicateFeedback.className = 'text-xs font-bold text-[#15803D] mt-1';
                     webReplicateFeedback.textContent = 'Cadeiras replicadas com sucesso sem cobrança adicional!';
                     webReplicateFeedback.classList.remove('hidden');
                 }
@@ -997,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             console.error('Erro ao replicar cadeiras na web:', err);
             if (webReplicateFeedback) {
-                webReplicateFeedback.className = 'text-xs font-bold text-red-400 mt-1';
+                webReplicateFeedback.className = 'text-xs font-bold text-[#B91C1C] mt-1';
                 webReplicateFeedback.textContent = 'Erro ao verificar disponibilidade na outra sessão.';
                 webReplicateFeedback.classList.remove('hidden');
             }
@@ -1015,23 +1018,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = document.createElement('button');
             btn.type = 'button';
             const countBadge = count > 0
-                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${isSelected ? 'bg-black/20 text-black' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${count}</span>`
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${isSelected ? 'bg-black/15 text-[#111111]' : 'bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A]'}">${count}</span>`
                 : '';
 
             if (useGrid) {
                 btn.className = `w-full min-w-0 px-3 py-2.5 rounded-xl font-bold text-[11px] uppercase tracking-wide transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${
                     isSelected
-                        ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
-                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                        ? 'bg-[#FF9800] text-[#111111] border-2 border-[#C26200] shadow-sm'
+                        : 'bg-white text-[#111111] hover:bg-[#FFF8EE] border border-[#D6D0C6]'
                 }`;
-                btn.innerHTML = `<span class="flex items-center gap-2 min-w-0"><i class="fas fa-calendar-day shrink-0"></i><span class="leading-snug break-words">${sess.label || sess.name || 'Sessão'}</span></span>${countBadge}`;
+                btn.innerHTML = `<span class="flex items-center gap-2 min-w-0"><i class="fas fa-calendar-day shrink-0" aria-hidden="true"></i><span class="leading-snug break-words">${sess.label || sess.name || 'Sessão'}</span></span>${countBadge}`;
             } else {
                 btn.className = `px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                     isSelected
-                        ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
-                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700'
+                        ? 'bg-[#FF9800] text-[#111111] border-2 border-[#C26200] shadow-sm'
+                        : 'bg-white text-[#111111] hover:bg-[#FFF8EE] border border-[#D6D0C6]'
                 }`;
-                btn.innerHTML = `<i class="fas fa-calendar-day mr-1"></i> <span>${sess.label || sess.name || 'Sessão'}</span> ${countBadge}`;
+                btn.innerHTML = `<i class="fas fa-calendar-day mr-1" aria-hidden="true"></i> <span>${sess.label || sess.name || 'Sessão'}</span> ${countBadge}`;
             }
 
             btn.addEventListener('click', () => {
@@ -1125,28 +1128,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (seatSalesClosed) {
                 if (status === 'booked') {
-                    btnClass += 'bg-red-950/60 text-red-500 border border-red-900 cursor-not-allowed opacity-50';
+                    btnClass += 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] cursor-not-allowed opacity-70';
                 } else if (status === 'disabled') {
-                    btnClass += 'bg-gray-900 text-gray-700 border border-dashed border-gray-800 cursor-not-allowed opacity-30';
+                    btnClass += 'bg-[#F2EFEA] text-[#9CA3AF] border border-dashed border-[#D6D0C6] cursor-not-allowed opacity-50';
                 } else {
-                    btnClass += 'bg-gray-900 text-gray-600 border border-gray-800 cursor-not-allowed opacity-40';
+                    btnClass += 'bg-[#F2EFEA] text-[#8C857A] border border-[#D6D0C6] cursor-not-allowed opacity-60';
                 }
                 seatBtn.disabled = true;
             } else if (status === 'selected') {
-                btnClass += 'bg-amber-500 text-black border-2 border-amber-300 font-black shadow-lg shadow-amber-500/30 scale-105';
+                btnClass += 'bg-[#FF9800] text-[#111111] border-2 border-[#C26200] font-black shadow-md scale-105';
             } else if (status === 'locked_by_me') {
-                btnClass += 'bg-purple-600 text-white border border-purple-400 font-bold';
+                btnClass += 'bg-[#6D28D9] text-white border border-[#5B21B6] font-bold shadow-sm';
             } else if (status === 'locked') {
-                btnClass += 'bg-purple-950/60 text-purple-400 border border-purple-800/80 cursor-not-allowed opacity-60';
+                btnClass += 'bg-[#F5F3FF] text-[#6D28D9] border border-[#C4B5FD] cursor-not-allowed opacity-80';
                 seatBtn.disabled = true;
             } else if (status === 'booked') {
-                btnClass += 'bg-red-950/60 text-red-500 border border-red-900 cursor-not-allowed opacity-50';
+                btnClass += 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] cursor-not-allowed opacity-75';
                 seatBtn.disabled = true;
             } else if (status === 'disabled') {
-                btnClass += 'bg-gray-900 text-gray-700 border border-dashed border-gray-800 cursor-not-allowed opacity-30';
+                btnClass += 'bg-[#F2EFEA] text-[#9CA3AF] border border-dashed border-[#D6D0C6] cursor-not-allowed opacity-55';
                 seatBtn.disabled = true;
             } else {
-                btnClass += 'bg-gray-800 text-gray-300 border border-gray-700 hover:border-amber-400 hover:bg-gray-700 hover:text-white cursor-pointer';
+                btnClass += 'bg-white text-[#111111] border border-[#8C857A] hover:border-[#FF9800] hover:bg-[#FFF7ED] cursor-pointer';
             }
 
             seatBtn.className = btnClass;
@@ -1174,7 +1177,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const topSectorDiv = document.createElement('div');
                 topSectorDiv.className = 'flex flex-col items-center';
                 topSectorDiv.innerHTML = `
-                    <div class="px-2.5 py-0.5 mb-1.5 bg-indigo-500/10 border border-indigo-500/30 rounded-lg text-[10px] font-black text-indigo-400 uppercase tracking-wider flex items-center gap-1">
+                    <div class="px-2.5 py-0.5 mb-1.5 bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg text-[10px] font-black text-[#4338CA] uppercase tracking-wider flex items-center gap-1">
                         <i class="fas fa-arrow-up text-[8px]"></i> Setor Superior / Norte
                     </div>
                 `;
@@ -1186,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     rDiv.className = 'flex items-center gap-1 justify-center';
 
                     const lblLeft = document.createElement('span');
-                    lblLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                    lblLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                     lblLeft.textContent = rowLetter;
                     rDiv.appendChild(lblLeft);
 
@@ -1196,7 +1199,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     const lblRight = document.createElement('span');
-                    lblRight.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                    lblRight.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                     lblRight.textContent = rowLetter;
                     rDiv.appendChild(lblRight);
 
@@ -1214,7 +1217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const leftSectorDiv = document.createElement('div');
             leftSectorDiv.className = 'flex flex-col items-center shrink-0';
             leftSectorDiv.innerHTML = `
-                <div class="h-5 px-2 mb-1 bg-amber-500/10 border border-amber-500/30 rounded-lg text-[10px] font-black text-amber-400 uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                <div class="h-5 px-2 mb-1 bg-[#FFF4E0] border border-[#F5C57A] rounded-lg text-[10px] font-black text-[#B45309] uppercase tracking-wider flex items-center gap-1 shadow-sm">
                     <i class="fas fa-arrow-left text-[8px]"></i> Oeste
                 </div>
             `;
@@ -1226,7 +1229,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rDiv.className = 'flex items-center gap-1 justify-end';
 
                 const lbl = document.createElement('span');
-                lbl.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                lbl.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 lbl.textContent = rowLetter;
                 rDiv.appendChild(lbl);
 
@@ -1242,17 +1245,17 @@ document.addEventListener('DOMContentLoaded', () => {
             // 2b. Tatame Central (ocupa todo o vão entre Oeste e Leste e encosta rente ao Setor Sul)
             const hasMidRows = (rows - bottomRows - topRows) > 0;
             const arenaCenterTatame = document.createElement('div');
-            arenaCenterTatame.className = `flex-1 self-stretch ${hasMidRows ? 'mt-6' : 'min-h-[84px]'} min-w-[120px] flex flex-col items-center ${bottomRows > 0 ? 'justify-between' : 'justify-center'} py-4 px-3 bg-gradient-to-b from-amber-500/15 via-yellow-500/10 to-amber-500/15 border-2 border-dashed border-amber-500/60 rounded-2xl shadow-inner text-center select-none relative`;
+            arenaCenterTatame.className = `flex-1 self-stretch ${hasMidRows ? 'mt-6' : 'min-h-[84px]'} min-w-[120px] flex flex-col items-center ${bottomRows > 0 ? 'justify-between' : 'justify-center'} py-4 px-3 bg-gradient-to-b from-[#FFF7ED] via-[#FFFBEB] to-[#FFF7ED] border-2 border-dashed border-[#FF9800] rounded-2xl shadow-inner text-center select-none relative`;
             arenaCenterTatame.innerHTML = bottomRows > 0 ? `
                 <span></span>
-                <span class="font-black text-xs sm:text-sm text-amber-300 tracking-widest uppercase">
+                <span class="font-black text-xs sm:text-sm text-[#C26200] tracking-widest uppercase">
                     ${stageLabel}
                 </span>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[9px] font-black text-emerald-300 uppercase tracking-wider inline-flex items-center gap-1">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#86EFAC] text-[9px] font-black text-[#15803D] uppercase tracking-wider inline-flex items-center gap-1">
                     <i class="fas fa-arrow-down text-[8px]"></i> Frente do Tatame
                 </span>
             ` : `
-                <span class="font-black text-xs sm:text-sm text-amber-300 tracking-widest uppercase">
+                <span class="font-black text-xs sm:text-sm text-[#C26200] tracking-widest uppercase">
                     ${stageLabel}
                 </span>
             `;
@@ -1262,7 +1265,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rightSectorDiv = document.createElement('div');
             rightSectorDiv.className = 'flex flex-col items-center shrink-0';
             rightSectorDiv.innerHTML = `
-                <div class="h-5 px-2 mb-1 bg-blue-500/10 border border-blue-500/30 rounded-lg text-[10px] font-black text-blue-400 uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                <div class="h-5 px-2 mb-1 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg text-[10px] font-black text-[#1D4ED8] uppercase tracking-wider flex items-center gap-1 shadow-sm">
                     Leste <i class="fas fa-arrow-right text-[8px]"></i>
                 </div>
             `;
@@ -1279,7 +1282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const lbl = document.createElement('span');
-                lbl.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                lbl.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 lbl.textContent = rowLetter;
                 rDiv.appendChild(lbl);
 
@@ -1301,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rDiv.className = 'flex items-center gap-1 justify-center';
 
                 const lblLeft = document.createElement('span');
-                lblLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                lblLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 lblLeft.textContent = rowLetter;
                 rDiv.appendChild(lblLeft);
 
@@ -1311,7 +1314,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const lblRight = document.createElement('span');
-                lblRight.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                lblRight.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 lblRight.textContent = rowLetter;
                 rDiv.appendChild(lblRight);
 
@@ -1321,7 +1324,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const bottomBadgeDiv = document.createElement('div');
             bottomBadgeDiv.className = 'mt-1.5';
             bottomBadgeDiv.innerHTML = `
-                <div class="px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-[10px] font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                <div class="px-2.5 py-0.5 bg-[#ECFDF5] border border-[#86EFAC] rounded-lg text-[10px] font-black text-[#15803D] uppercase tracking-wider flex items-center gap-1 shadow-sm">
                     <i class="fas fa-arrow-up text-[8px]"></i> Setor Sul (Frontal ao Tatame)
                 </div>
             `;
@@ -1337,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rowDiv.className = 'flex items-center gap-1.5 sm:gap-2 justify-center';
 
                 const labelLeft = document.createElement('span');
-                labelLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                labelLeft.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 labelLeft.textContent = rowLetter;
                 rowDiv.appendChild(labelLeft);
 
@@ -1347,7 +1350,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const labelRight = document.createElement('span');
-                labelRight.className = 'w-5 shrink-0 text-center text-xs font-black text-gray-500 select-none';
+                labelRight.className = 'w-5 shrink-0 text-center text-xs font-black text-[#665F56] select-none';
                 labelRight.textContent = rowLetter;
                 rowDiv.appendChild(labelRight);
 
@@ -1422,13 +1425,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isFreeChip = Boolean(item.isMultiSessionFree);
                 const chip = document.createElement('span');
                 chip.className = isFreeChip
-                    ? 'px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-black flex items-center gap-1.5'
-                    : 'px-2.5 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-lg text-xs font-black flex items-center gap-1.5';
+                    ? 'px-2.5 py-1 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-lg text-xs font-black flex items-center gap-1.5'
+                    : 'px-2.5 py-1 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-lg text-xs font-black flex items-center gap-1.5';
                 const freeBadge = isFreeChip
-                    ? `<span class="px-1.5 py-0.5 bg-emerald-500/30 text-emerald-200 rounded text-[10px] font-black">Incluso • R$ 0</span>`
+                    ? `<span class="px-1.5 py-0.5 bg-[#DCFCE7] text-[#166534] rounded text-[10px] font-black">Incluso • R$ 0</span>`
                     : '';
-                const removeBtnClass = isFreeChip ? 'text-emerald-300 hover:text-white ml-0.5' : 'text-amber-300 hover:text-white ml-0.5';
-                chip.innerHTML = `<i class="fas fa-couch text-[10px]"></i> ${item.seatId} <span class="text-[10px] text-gray-400 font-normal">(${item.sessionName})</span> ${freeBadge} <button type="button" class="${removeBtnClass}" data-seat-remove="${item.seatId}">&times;</button>`;
+                const removeBtnClass = isFreeChip ? 'text-[#15803D] hover:text-[#111111] ml-0.5 font-bold' : 'text-[#B45309] hover:text-[#111111] ml-0.5 font-bold';
+                chip.innerHTML = `<i class="fas fa-couch text-[10px]" aria-hidden="true"></i> ${item.seatId} <span class="text-[10px] text-[#4A453E] font-normal">(${item.sessionName})</span> ${freeBadge} <button type="button" aria-label="Remover assento ${item.seatId}" class="${removeBtnClass}" data-seat-remove="${item.seatId}">&times;</button>`;
                 chip.querySelector('button').addEventListener('click', (e) => {
                     e.stopPropagation();
                     const group = selectedSeatsBySession[item.sessionId];
@@ -1472,16 +1475,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 querySnapshot.forEach(doc => {
                     const product = { id: doc.id, ...doc.data() };
                     const productElement = document.createElement('div');
-                    productElement.className = 'bg-gray-700 p-4 rounded-lg flex items-center justify-between';
+                    productElement.className = 'bg-[#F8F7F4] border border-[#D6D0C6] p-4 rounded-2xl flex items-center justify-between gap-4';
                     productElement.innerHTML = `
-                        <div class="flex items-center">
-                            <img src="${product.imageUrl || 'imgs/placeholder.jpg'}" alt="${product.name}" class="w-16 h-16 object-cover rounded-md mr-4">
-                            <div>
-                                <h4 class="font-bold">${product.name}</h4>
-                                <p class="text-yellow-400">${(product.price / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                        <div class="flex items-center min-w-0">
+                            <img src="${product.imageUrl || 'imgs/placeholder.jpg'}" alt="${product.name}" loading="lazy" class="w-16 h-16 object-cover rounded-xl mr-4 border border-[#E6E0D6] shrink-0">
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-[#111111] truncate">${product.name}</h4>
+                                <p class="text-[#C26200] font-black text-sm">${(product.price / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                         </div>
-                        <select data-product-id="${product.id}" data-product-price="${product.price}" class="recommended-product-quantity w-20 px-2 py-1 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                        <select data-product-id="${product.id}" data-product-price="${product.price}" aria-label="Quantidade de ${product.name}" class="recommended-product-quantity store-select !w-20 !min-block-size-[40px] !py-1.5 !px-2.5 font-bold text-sm">
                             <option value="0">0</option>
                             <option value="1">1</option>
                             <option value="2">2</option>
@@ -1549,12 +1552,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (numForms === 0) {
             formsContainer.innerHTML = `
-                <div class="p-6 rounded-2xl bg-gray-900/60 border border-gray-800 text-center space-y-2">
-                    <div class="w-12 h-12 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl">
-                        <i class="fas fa-couch"></i>
+                <div class="p-6 rounded-2xl bg-[#F8F7F4] border border-[#D6D0C6] text-center space-y-2">
+                    <div class="w-12 h-12 mx-auto rounded-full bg-[#ECFDF5] border border-[#86EFAC] flex items-center justify-center text-[#15803D] text-xl">
+                        <i class="fas fa-couch" aria-hidden="true"></i>
                     </div>
-                    <h4 class="font-bold text-white text-sm">Selecione suas cadeiras no mapa</h4>
-                    <p class="text-xs text-gray-400">Clique nas cadeiras disponíveis no mapa acima para reservar os ingressos dos acompanhantes.</p>
+                    <h4 class="font-bold text-[#111111] text-sm">Selecione suas cadeiras no mapa</h4>
+                    <p class="text-xs text-[#4A453E]">Clique nas cadeiras disponíveis no mapa acima para reservar os ingressos dos acompanhantes.</p>
                 </div>
             `;
             updateTotalPrice();
@@ -1586,17 +1589,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 let seatBadgeHtml = '';
                 if (seatItemForForm && !isGroupedMultiSession) {
                     const sessionInfo = seatItemForForm.sessionName ? ` - ${seatItemForForm.sessionName}` : '';
-                    seatBadgeHtml = ` <span class="px-2.5 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-lg text-xs font-black inline-flex items-center gap-1 ml-2"><i class="fas fa-couch"></i> Cadeira ${seatItemForForm.seatId}${sessionInfo}</span>`;
+                    seatBadgeHtml = ` <span class="px-2.5 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-lg text-xs font-black inline-flex items-center gap-1 ml-2"><i class="fas fa-couch" aria-hidden="true"></i> Cadeira ${seatItemForForm.seatId}${sessionInfo}</span>`;
                 }
                 const multiGroupBadge = isGroupedMultiSession
-                    ? ` <span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-black ml-1"><i class="fas fa-layer-group mr-1"></i> ${1 + linkedFree.length} sessões • Paga 1x</span>`
+                    ? ` <span class="px-2 py-0.5 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-lg text-xs font-black ml-1"><i class="fas fa-layer-group mr-1" aria-hidden="true"></i> ${1 + linkedFree.length} sessões • Paga 1x</span>`
                     : '';
                 if (isStudent) {
-                    formInstanceTitle.innerHTML = `Inscrição do Aluno <span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg text-xs font-bold ml-1">Aluno (Tatame)</span>`;
+                    formInstanceTitle.innerHTML = `Inscrição do Aluno <span class="px-2 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-lg text-xs font-bold ml-1">Aluno (Tatame)</span>`;
                 } else if (isExtraTicket) {
                     const priceFormatted = (effectiveExtraPrice / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                     const compNum = (hasExtraTicketMode && currentPurchaseMode === 'full') ? (i - 1) : i;
-                    formInstanceTitle.innerHTML = `Acompanhante <span class="form-instance-number">${compNum}</span> <span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-bold ml-1">Cadeira (${priceFormatted})</span>${multiGroupBadge}${seatBadgeHtml}`;
+                    formInstanceTitle.innerHTML = `Acompanhante <span class="form-instance-number">${compNum}</span> <span class="px-2 py-0.5 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-lg text-xs font-bold ml-1">Cadeira (${priceFormatted})</span>${multiGroupBadge}${seatBadgeHtml}`;
                 } else if (productData.priceType === 'kit') {
                     formInstanceTitle.innerHTML = `Detalhes do Item <span class="form-instance-number">${i}</span>${multiGroupBadge}${seatBadgeHtml}`;
                 } else {
@@ -1610,13 +1613,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const groupedRows = [seatItemForForm, ...linkedFree].map((s, sIdx) => {
                     const isFreeRow = Boolean(s.isMultiSessionFree);
                     const rowBadge = isFreeRow
-                        ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Incluso • R$ 0,00</span>`
-                        : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">${sIdx + 1}ª sessão</span>`;
+                        ? `<span class="px-2 py-0.5 rounded bg-[#DCFCE7] text-[#166534] text-[10px] font-black">Incluso • R$ 0,00</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-[#FFF4E0] text-[#B45309] text-[10px] font-black">${sIdx + 1}ª sessão</span>`;
                     return `
-                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-900/80 border ${isFreeRow ? 'border-emerald-500/30' : 'border-amber-500/30'}">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border ${isFreeRow ? 'border-[#86EFAC]' : 'border-[#F5C57A]'}">
                             <div class="text-xs">
-                                <span class="font-bold text-white">${s.sessionLabel || s.sessionName}</span>
-                                <span class="text-gray-400 ml-1">• Cadeira <strong class="${isFreeRow ? 'text-emerald-300' : 'text-amber-400'}">${s.seatId}</strong></span>
+                                <span class="font-bold text-[#111111]">${s.sessionLabel || s.sessionName}</span>
+                                <span class="text-[#4A453E] ml-1">• Cadeira <strong class="${isFreeRow ? 'text-[#15803D]' : 'text-[#C26200]'}">${s.seatId}</strong></span>
                             </div>
                             ${rowBadge}
                         </div>
@@ -1624,24 +1627,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 }).join('');
 
                 const multiGroupBox = document.createElement('div');
-                multiGroupBox.className = 'p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-2 mb-2';
+                multiGroupBox.className = 'p-3.5 bg-[#ECFDF5] border border-[#86EFAC] rounded-xl space-y-2 mb-2';
                 multiGroupBox.innerHTML = `
-                    <p class="text-[11px] font-black text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="fas fa-layer-group"></i> Sessões e cadeiras incluídas neste ingresso:
+                    <p class="text-[11px] font-black text-[#15803D] uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-layer-group" aria-hidden="true"></i> Sessões e cadeiras incluídas neste ingresso:
                     </p>
                     <div class="space-y-1.5">${groupedRows}</div>
-                    <p class="text-[11px] text-emerald-200/80">Todos os assentos acima valem para o mesmo participante/acompanhante pagando apenas 1x. Caso outra pessoa vá ocupar alguma sessão, você pode ajustar opcionalmente no checkout.</p>
+                    <p class="text-[11px] text-[#166534]">Todos os assentos acima valem para o mesmo participante/acompanhante pagando apenas 1x. Caso outra pessoa vá ocupar alguma sessão, você pode ajustar opcionalmente no checkout.</p>
                 `;
                 formInstance.querySelector('.grid').prepend(multiGroupBox);
             } else if (isExtraTicket) {
                 const companionNotice = document.createElement('div');
-                companionNotice.className = 'p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-400 flex items-center gap-2 mb-2';
-                companionNotice.innerHTML = `<i class="fas fa-ticket-alt text-base text-emerald-400"></i><span>Ingresso para familiar/convidado assistir da plateia. Cadeira: <strong>${seatItemForForm ? seatItemForForm.seatId : 'Selecione no mapa'}</strong>.</span>`;
+                companionNotice.className = 'p-3.5 bg-[#ECFDF5] border border-[#86EFAC] rounded-xl text-xs text-[#15803D] flex items-center gap-2 mb-2';
+                companionNotice.innerHTML = `<i class="fas fa-ticket-alt text-base text-[#15803D]" aria-hidden="true"></i><span>Ingresso para familiar/convidado assistir da plateia. Cadeira: <strong>${seatItemForForm ? seatItemForForm.seatId : 'Selecione no mapa'}</strong>.</span>`;
                 formInstance.querySelector('.grid').prepend(companionNotice);
             } else if (isStudent) {
                 const studentNotice = document.createElement('div');
-                studentNotice.className = 'p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-400 space-y-1.5 mb-2';
-                studentNotice.innerHTML = `<div class="flex items-center gap-2"><i class="fas fa-info-circle text-base text-amber-400 shrink-0"></i><span>Participação na graduação no tatame. Cadeiras na plateia são exclusivas para familiares e acompanhantes.</span></div><div class="pt-1 border-t border-amber-500/20 flex items-center gap-1.5 text-[11px] text-amber-300"><i class="fas fa-calendar-day shrink-0"></i><span>Sessão do Aluno: <strong id="web-student-session-text" class="text-white"></strong></span></div>`;
+                studentNotice.className = 'p-3 bg-[#FFF8EE] border border-[#F5C57A] rounded-xl text-xs text-[#B45309] space-y-1.5 mb-2';
+                studentNotice.innerHTML = `<div class="flex items-center gap-2"><i class="fas fa-info-circle text-base text-[#C26200] shrink-0" aria-hidden="true"></i><span>Participação na graduação no tatame. Cadeiras na plateia são exclusivas para familiares e acompanhantes.</span></div><div class="pt-1 border-t border-[#F5C57A]/60 flex items-center gap-1.5 text-[11px] text-[#4A453E]"><i class="fas fa-calendar-day shrink-0 text-[#C26200]" aria-hidden="true"></i><span>Sessão do Aluno: <strong id="web-student-session-text" class="text-[#111111]"></strong></span></div>`;
                 formInstance.querySelector('.grid').prepend(studentNotice);
                 const studentSessionEl = studentNotice.querySelector('#web-student-session-text');
                 if (studentSessionEl) {
@@ -1700,11 +1703,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const updateLabelStyles = () => {
                         if (radioInteira.checked) {
-                            labelInteira.className = 'ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border border-amber-500 bg-amber-500/10 cursor-pointer transition-all';
-                            labelMeia.className = 'ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border border-gray-700 bg-gray-900 cursor-pointer hover:border-gray-600 transition-all';
+                            labelInteira.className = 'ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] cursor-pointer transition-all';
+                            labelMeia.className = 'ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border-2 border-[#D6D0C6] bg-white cursor-pointer hover:border-[#8C857A] transition-all';
                         } else {
-                            labelInteira.className = 'ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border border-gray-700 bg-gray-900 cursor-pointer hover:border-gray-600 transition-all';
-                            labelMeia.className = 'ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border border-purple-500 bg-purple-500/10 cursor-pointer transition-all';
+                            labelInteira.className = 'ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border-2 border-[#D6D0C6] bg-white cursor-pointer hover:border-[#8C857A] transition-all';
+                            labelMeia.className = 'ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border-2 border-[#6D28D9] bg-[#F5F3FF] cursor-pointer transition-all';
                         }
                     };
 
@@ -1802,11 +1805,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     .replace(/"/g, '&quot;');
 
                 const summaryWrapper = document.createElement('div');
-                summaryWrapper.className = 'mb-4 p-3.5 rounded-xl bg-gray-800/70 border border-gray-700 space-y-2';
+                summaryWrapper.className = 'mb-4 p-3.5 rounded-xl bg-white border border-[#D6D0C6] space-y-2';
                 summaryWrapper.innerHTML = `
-                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-yellow-400 mb-1">
+                    <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-[#B45309] mb-1">
                         <span>O que está incluso neste Kit</span>
-                        <span class="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/30 text-[10px]">${productData.kitItems.length} ${productData.kitItems.length === 1 ? 'item' : 'itens'}</span>
+                        <span class="px-2 py-0.5 rounded bg-[#FFF4E0] border border-[#F5C57A] text-[10px]">${productData.kitItems.length} ${productData.kitItems.length === 1 ? 'item' : 'itens'}</span>
                     </div>
                 `;
 
@@ -1814,23 +1817,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     const qty = item.quantity && item.quantity > 1 ? item.quantity : 1;
                     const origTotal = (item.originalPrice || 0) * qty;
                     const origPriceHtml = origTotal > 0
-                        ? `<span class="text-xs text-gray-400 line-through">${(origTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>`
+                        ? `<span class="text-xs text-[#665F56] line-through">${(origTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>`
                         : '';
                     const badgeHtml = item.isGift
-                        ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded">BRINDE GRÁTIS</span>`
-                        : `<span class="text-[11px] font-semibold text-yellow-400">Incluso</span>`;
+                        ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-[#15803D] text-white rounded">BRINDE GRÁTIS</span>`
+                        : `<span class="text-[11px] font-bold text-[#B45309]">Incluso</span>`;
                     const thumbHtml = item.imageUrl
-                        ? `<img src="${escapeHtmlText(item.imageUrl)}" alt="" class="w-10 h-10 rounded-lg object-cover border border-gray-700 shrink-0">`
-                        : `<div class="w-10 h-10 rounded-lg bg-gray-700/60 flex items-center justify-center text-sm shrink-0"><i class="fas fa-box text-gray-400 text-xs"></i></div>`;
+                        ? `<img src="${escapeHtmlText(item.imageUrl)}" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#D6D0C6] shrink-0">`
+                        : `<div class="w-10 h-10 rounded-lg bg-[#F2EFEA] flex items-center justify-center text-sm shrink-0"><i class="fas fa-box text-[#665F56] text-xs"></i></div>`;
 
                     const card = document.createElement('div');
-                    card.className = `flex items-center justify-between gap-3 p-2.5 rounded-lg border ${item.isGift ? 'bg-emerald-950/30 border-emerald-700/50' : 'bg-gray-900/50 border-gray-700/60'}`;
+                    card.className = `flex items-center justify-between gap-3 p-2.5 rounded-lg border ${item.isGift ? 'bg-[#ECFDF5] border-[#86EFAC]' : 'bg-[#F8F7F4] border-[#E6E0D6]'}`;
                     card.innerHTML = `
                         <div class="flex items-center gap-2.5 min-w-0">
                             ${thumbHtml}
                             <div class="min-w-0">
-                                <p class="text-sm font-semibold text-white truncate">${qty > 1 ? `${qty}x ` : ''}${escapeHtmlText(item.name)}</p>
-                                ${Array.isArray(item.options) && item.options.length > 0 ? `<p class="text-[11px] text-gray-400">Opções: ${escapeHtmlText(item.options.join(', '))}</p>` : '<p class="text-[11px] text-gray-400">Tamanho único / padrão</p>'}
+                                <p class="text-sm font-bold text-[#111111] truncate">${qty > 1 ? `${qty}x ` : ''}${escapeHtmlText(item.name)}</p>
+                                ${Array.isArray(item.options) && item.options.length > 0 ? `<p class="text-[11px] text-[#4A453E]">Opções: ${escapeHtmlText(item.options.join(', '))}</p>` : '<p class="text-[11px] text-[#4A453E]">Tamanho único / padrão</p>'}
                             </div>
                         </div>
                         <div class="flex flex-col items-end shrink-0 gap-0.5">
@@ -1847,10 +1850,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!Array.isArray(item.options) || item.options.length === 0) return;
                     const itemDiv = document.createElement('div');
                     itemDiv.className = 'mb-3';
-                    const giftLabel = item.isGift ? ' <span class="text-emerald-400 text-xs font-bold">(Brinde)</span>' : '';
+                    const giftLabel = item.isGift ? ' <span class="text-[#15803D] text-xs font-bold">(Brinde)</span>' : '';
                     itemDiv.innerHTML = `
-                        <label for="kit-item-${i}-${index}" class="block text-sm font-semibold text-gray-300 mb-1">Selecione o tamanho/opção para: <span class="text-white">${escapeHtmlText(item.name)}</span>${giftLabel}</label>
-                        <select id="kit-item-${i}-${index}" name="kit-item-select" data-item-name="${escapeHtmlText(item.name)}" class="w-full px-4 py-3 opacity-90 rounded-lg bg-gray-800 border border-gray-600 text-white shadow-sm focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500" required>
+                        <label for="kit-item-${i}-${index}" class="block text-sm font-bold text-[#4A453E] mb-1">Selecione o tamanho/opção para: <span class="text-[#111111]">${escapeHtmlText(item.name)}</span>${giftLabel}</label>
+                        <select id="kit-item-${i}-${index}" name="kit-item-select" data-item-name="${escapeHtmlText(item.name)}" class="store-select text-sm font-medium" required>
                             <option value="" disabled selected>Escolha uma opção...</option>
                             ${item.options.map(opt => `<option value="${escapeHtmlText(opt)}">${escapeHtmlText(opt)}</option>`).join('')}
                         </select>
@@ -1870,13 +1873,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const priceFormatted = (addon.price / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                     const addonDiv = document.createElement('div');
                     addonDiv.innerHTML = `
-                        <label class="flex items-start space-x-3 p-3 rounded-lg border border-gray-700 bg-gray-800/50 hover:bg-gray-800 transition-colors cursor-pointer group">
+                        <label class="flex items-start space-x-3 p-3 rounded-xl border border-[#D6D0C6] bg-white hover:border-[#FF9800] hover:bg-[#FFF8EE] transition-colors cursor-pointer group">
                             <div class="flex items-center h-5 mt-1">
-                                <input type="checkbox" name="addon-checkbox-${i}" value="${index}" data-addon-name="${addon.name}" data-addon-price="${addon.price}" class="addon-checkbox w-5 h-5 text-yellow-500 bg-gray-900 border-gray-600 rounded focus:ring-yellow-500 focus:ring-offset-gray-800">
+                                <input type="checkbox" name="addon-checkbox-${i}" value="${index}" data-addon-name="${addon.name}" data-addon-price="${addon.price}" class="addon-checkbox w-5 h-5 rounded">
                             </div>
                             <div class="flex-1">
-                                <span class="block text-base font-medium text-gray-200 group-hover:text-white">${addon.name}</span>
-                                <span class="block text-sm text-yellow-500 font-semibold mt-0.5">+ ${priceFormatted}</span>
+                                <span class="block text-base font-semibold text-[#111111]">${addon.name}</span>
+                                <span class="block text-sm text-[#C26200] font-bold mt-0.5">+ ${priceFormatted}</span>
                             </div>
                         </label>
                     `;
@@ -1932,10 +1935,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (productStockDisplay && qty !== null) {
                             productStockDisplay.classList.remove('hidden');
                             if (qty <= 0) {
-                                productStockDisplay.innerHTML = `<span class="text-red-500 font-bold">🚫 Tamanho ${selected} esgotado</span>`;
+                                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] rounded-full';
+                                productStockDisplay.innerHTML = `<span class="font-bold">🚫 Tamanho ${selected} esgotado</span>`;
                             } else if (qty <= 5) {
-                                productStockDisplay.innerHTML = `<span class="text-red-400 font-bold">🔥 Últimas ${qty} unidade${qty === 1 ? '' : 's'} do tamanho ${selected}!</span>`;
+                                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-full';
+                                productStockDisplay.innerHTML = `<span class="font-bold">🔥 Últimas ${qty} unidade${qty === 1 ? '' : 's'} do tamanho ${selected}!</span>`;
                             } else {
+                                productStockDisplay.className = 'text-xs font-bold px-2.5 py-1 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-full';
                                 productStockDisplay.textContent = `${qty} unidades disponíveis no tamanho ${selected}`;
                             }
                         }
@@ -1949,6 +1955,7 @@ document.addEventListener('DOMContentLoaded', () => {
             formsContainer.appendChild(formClone);
         }
         
+        window.KihapStoreUI?.initFormA11y?.(formsContainer);
         updateTotalPrice();
     };
 
@@ -2064,7 +2071,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (productData.hasSeatMap && getAllSelectedSeats().length === 0 && currentPurchaseMode === 'extra_only') {
             const extraFormatted = ((effectiveExtraPrice || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            productPriceDisplay.innerHTML = `${extraFormatted} <span class="text-xs text-gray-400 font-normal">/ ingresso</span>`;
+            productPriceDisplay.innerHTML = `${extraFormatted} <span class="text-xs text-[#4A453E] font-medium">/ ingresso</span>`;
             return;
         }
 
@@ -2075,7 +2082,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const code = couponCodeInput.value.trim();
         if (!code) {
             couponStatus.textContent = 'Por favor, insira um código de cupom.';
-            couponStatus.className = 'mt-2 text-sm text-red-400';
+            couponStatus.className = 'mt-2 text-xs text-[#B91C1C] font-bold';
             return;
         }
 
@@ -2088,7 +2095,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (querySnapshot.empty) {
                 couponStatus.textContent = 'Cupom inválido.';
-                couponStatus.className = 'mt-2 text-sm text-red-400';
+                couponStatus.className = 'mt-2 text-xs text-[#B91C1C] font-bold';
                 appliedCoupon = null;
                 updateTotalPrice();
                 return;
@@ -2099,7 +2106,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (coupon.expiry && new Date(coupon.expiry) < new Date()) {
                 couponStatus.textContent = 'Cupom expirado.';
-                couponStatus.className = 'mt-2 text-sm text-red-400';
+                couponStatus.className = 'mt-2 text-xs text-[#B91C1C] font-bold';
                 appliedCoupon = null;
                 updateTotalPrice();
                 return;
@@ -2107,13 +2114,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             appliedCoupon = coupon;
             couponStatus.textContent = 'Cupom aplicado com sucesso!';
-            couponStatus.className = 'mt-2 text-sm text-green-400';
+            couponStatus.className = 'mt-2 text-xs text-[#15803D] font-bold';
             updateTotalPrice();
 
         } catch (error) {
             console.error('Error applying coupon:', error);
             couponStatus.textContent = 'Erro ao aplicar o cupom.';
-            couponStatus.className = 'mt-2 text-sm text-red-400';
+            couponStatus.className = 'mt-2 text-xs text-[#B91C1C] font-bold';
         }
     };
 
@@ -2187,7 +2194,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 formStatus.textContent = totalStock <= 0
                     ? 'Este produto está esgotado no estoque.'
                     : `Estoque insuficiente. Disponível: ${totalStock} unidade(s).`;
-                formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
+                formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
                 payButton.disabled = false;
                 return;
             }
@@ -2199,7 +2206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         formStatus.textContent = availSz <= 0
                             ? `O tamanho "${sz}" está esgotado.`
                             : `Estoque insuficiente para o tamanho "${sz}". Disponível: ${availSz} unidade(s).`;
-                        formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
+                        formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
                         payButton.disabled = false;
                         return;
                     }
@@ -2217,20 +2224,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (closingState.fullyClosed) {
                 formStatus.textContent = `As vendas para ${locLabel} foram encerradas.`;
-                formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
+                formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
                 payButton.disabled = true;
                 payButton.textContent = 'Vendas Encerradas';
                 return;
             }
             if (hasExtraTicketMode && currentPurchaseMode === 'full' && closingState.registrationClosed) {
                 formStatus.textContent = `As inscrições para ${locLabel} foram encerradas. Apenas cadeiras/ingressos extras estão disponíveis.`;
-                formStatus.className = 'mt-6 text-center text-lg text-amber-400 font-bold';
+                formStatus.className = 'mt-4 text-center text-sm text-[#B45309] font-bold';
                 payButton.disabled = false;
                 return;
             }
             if (closingState.seatsClosed && (currentPurchaseMode === 'extra_only' || all.length > 0)) {
                 formStatus.textContent = `A venda de assentos para ${locLabel} foi encerrada.`;
-                formStatus.className = 'mt-6 text-center text-lg text-rose-400 font-bold';
+                formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
                 payButton.disabled = false;
                 return;
             }
@@ -2240,7 +2247,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 formStatus.textContent = (currentPurchaseMode === 'extra_only')
                     ? 'Por favor, selecione pelo menos uma cadeira no mapa para os acompanhantes.'
                     : 'Por favor, selecione pelo menos uma cadeira no mapa de assentos acima.';
-                formStatus.className = 'mt-6 text-center text-lg text-amber-400 font-bold';
+                formStatus.className = 'mt-4 text-center text-sm text-[#B45309] font-bold';
                 payButton.disabled = false;
                 if (seatMapSection) {
                     seatMapSection.scrollIntoView({ behavior: 'smooth' });
@@ -2276,7 +2283,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (err) {
                     console.error('Lock Seats Error:', err);
                     formStatus.textContent = err.message || 'Erro ao reservar assentos.';
-                    formStatus.className = 'mt-6 text-center text-lg text-red-500 font-bold';
+                    formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
                     payButton.disabled = false;
                     return;
                 }
@@ -2532,7 +2539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             formStatus.textContent = 'Produto adicionado ao carrinho com sucesso!';
-            formStatus.className = 'mt-6 text-center text-lg text-green-500';
+            formStatus.className = 'mt-4 text-center text-sm text-[#15803D] font-bold';
             
             setTimeout(() => {
                 window.location.href = 'cart.html';
@@ -2541,7 +2548,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error('Cart Error:', error);
             formStatus.textContent = `Erro ao adicionar ao carrinho: ${error.message}`;
-            formStatus.className = 'mt-6 text-center text-lg text-red-500';
+            formStatus.className = 'mt-4 text-center text-sm text-[#B91C1C] font-bold';
             payButton.disabled = false;
         }
     };
@@ -2574,15 +2581,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const banner = document.createElement('div');
             banner.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4';
             banner.innerHTML = `
-                <a href="${nativeUrl}" class="flex items-center justify-between p-3.5 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-500/30 rounded-2xl text-white hover:border-amber-400 transition-all shadow-md">
+                <a href="${nativeUrl}" class="flex items-center justify-between p-3.5 bg-[#FFF8EE] border border-[#F5C57A] rounded-2xl text-[#111111] hover:border-[#FF9800] transition-all shadow-sm">
                     <div class="flex items-center gap-3">
-                        <img src="https://kihap.com.br/imgs/favicon.png" class="w-8 h-8 object-contain">
+                        <img src="https://kihap.com.br/imgs/favicon.png" alt="" class="w-8 h-8 object-contain">
                         <div>
-                            <div class="text-xs font-black text-amber-400 uppercase tracking-wider">Tem o App Kihap instalado?</div>
-                            <div class="text-xs text-gray-300">Toque aqui para abrir e comprar direto pelo aplicativo</div>
+                            <div class="text-xs font-black text-[#B45309] uppercase tracking-wider">Tem o App Kihap instalado?</div>
+                            <div class="text-xs text-[#4A453E]">Toque aqui para abrir e comprar direto pelo aplicativo</div>
                         </div>
                     </div>
-                    <span class="px-3 py-1.5 bg-amber-500 text-black text-xs font-black rounded-xl whitespace-nowrap ml-2">Abrir no App</span>
+                    <span class="px-3 py-1.5 bg-[#FF9800] text-[#111111] text-xs font-black rounded-xl whitespace-nowrap ml-2">Abrir no App</span>
                 </a>
             `;
             mainEl.prepend(banner);

@@ -2,86 +2,179 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
     <!-- Permissões de Rede Universais (CSP) para Web e Mobile -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
-    
-    
-    
-    
-    
-    
-    
+    <meta name="theme-color" content="#F8F7F4">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
     <title>Kihap - Carrinho de Compras</title>
 
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/store-theme.css">
 </head>
-<body class="antialiased bg-gray-900 text-gray-200">
+<body class="antialiased bg-[#F8F7F4] text-[#111111] min-h-screen flex flex-col justify-between">
 
-    <!-- Header -->
-    <div id="header-container"></div>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <main class="py-16">
-        <section class="container mx-auto px-6">
-            <h1 class="text-4xl md:text-5xl font-black uppercase text-center font-title mb-12">Seu Carrinho</h1>
+    <!-- Header Light Mode Kihap Store -->
+    <header class="store-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+            <a href="/" class="shrink-0 inline-flex items-center gap-2.5 rounded-xl py-1 pr-2" aria-label="Kihap — Página inicial">
+                <img src="/imgs/logo.png" alt="Kihap" width="112" height="28" class="h-6 sm:h-7 w-auto store-logo-dark">
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-[#111111] text-[#FACC15]">Store</span>
+            </a>
 
-            <div id="cart-empty" class="hidden text-center">
-                <p class="text-2xl text-gray-400 mb-8">Seu carrinho está vazio.</p>
-                <a href="/store.html" class="bg-yellow-500 text-black font-bold py-3 px-8 rounded-lg hover:bg-yellow-600 transition">Ir para a Loja</a>
+            <nav aria-label="Navegação da Store" class="hidden md:flex items-center gap-1">
+                <a href="/" class="store-nav-link">Início</a>
+                <a href="/store.html" class="store-nav-link">Loja</a>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="/cart.html" aria-current="page" class="relative inline-flex items-center justify-center gap-2 h-11 px-3.5 rounded-full bg-[#FFF8EE] border border-[#FF9800] text-[#111111] text-xs font-extrabold" aria-label="Carrinho de compras">
+                    <i class="fas fa-shopping-bag text-base text-[#C26200]" aria-hidden="true"></i>
+                    <span class="hidden sm:inline">Carrinho</span>
+                    <span id="store-header-cart-count" data-store-cart-count class="hidden min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#C26200] text-white text-[11px] font-extrabold flex items-center justify-center">0</span>
+                </a>
+
+                <button
+                    type="button"
+                    id="store-mobile-menu-btn"
+                    aria-label="Abrir menu de navegação"
+                    aria-expanded="false"
+                    aria-controls="store-mobile-dialog"
+                    class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] transition-colors"
+                >
+                    <i class="fas fa-bars text-base" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="conteudo" class="flex-grow py-10 sm:py-14">
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- Step Indicator -->
+            <nav aria-label="Etapas da compra" class="flex items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold mb-6">
+                <a href="/store.html" class="text-[#4A453E] hover:text-[#C26200] transition-colors">1. Loja</a>
+                <span class="text-[#8C857A]" aria-hidden="true">›</span>
+                <span aria-current="step" class="px-3 py-1 rounded-full bg-[#111111] text-[#FACC15] font-black">2. Carrinho</span>
+                <span class="text-[#8C857A]" aria-hidden="true">›</span>
+                <span class="text-[#665F56]">3. Pagamento</span>
+            </nav>
+
+            <h1 class="store-display-title text-center uppercase text-[#111111] mb-10">
+                Seu <span class="text-[#C26200]">Carrinho</span>
+            </h1>
+
+            <!-- Empty State -->
+            <div id="cart-empty" class="hidden max-w-lg mx-auto store-surface-card p-8 sm:p-10 text-center space-y-5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#FFF4E0] border border-[#F5C57A] flex items-center justify-center text-[#C26200] text-2xl">
+                    <i class="fas fa-shopping-bag" aria-hidden="true"></i>
+                </div>
+                <div class="space-y-1.5">
+                    <h2 class="text-xl font-black text-[#111111]">Seu carrinho está vazio</h2>
+                    <p class="text-sm text-[#4A453E]">Explore os uniformes, exames e eventos disponíveis na Kihap Store.</p>
+                </div>
+                <a href="/store.html" class="store-cta-btn inline-flex items-center justify-center gap-2 py-3.5 px-7 rounded-xl text-sm uppercase tracking-wider">
+                    <i class="fas fa-store" aria-hidden="true"></i> Ir para a Loja
+                </a>
             </div>
 
-            <div id="cart-content" class="hidden max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Cart Content -->
+            <div id="cart-content" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 <!-- Items list -->
-                <div class="lg:col-span-2 space-y-6" id="cart-items-container">
+                <div class="lg:col-span-2 space-y-4" id="cart-items-container">
                     <!-- Items rendered by JS -->
                 </div>
 
                 <!-- Order Summary -->
-                <div class="bg-gray-800 p-8 rounded-lg shadow-xl h-fit sticky top-24">
-                    <h2 class="text-2xl font-bold mb-6 border-b border-gray-700 pb-4">Resumo do Pedido</h2>
-                    
-                    <div class="flex justify-between items-center mb-4 text-gray-400">
+                <aside aria-labelledby="order-summary-heading" class="store-surface-card p-6 sm:p-8 h-fit lg:sticky lg:top-24 space-y-6 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FACC15] via-[#FF9800] to-[#C26200]" aria-hidden="true"></div>
+
+                    <h2 id="order-summary-heading" class="store-section-title text-[#111111] border-b border-[#E6E0D6] pb-4">
+                        Resumo do Pedido
+                    </h2>
+
+                    <div class="flex justify-between items-center text-sm text-[#4A453E]">
                         <span>Subtotal</span>
-                        <span id="cart-subtotal" class="font-semibold text-white">R$ 0,00</span>
+                        <span id="cart-subtotal" class="font-bold text-[#111111]">R$ 0,00</span>
                     </div>
 
-                    <div class="mb-6 border-b border-gray-700 pb-6">
-                        <label for="coupon-code" class="block text-sm font-medium text-gray-400 mb-1">Cupom de Desconto</label>
-                        <div class="flex items-center">
-                            <input type="text" id="coupon-code" placeholder="Insira seu cupom" class="w-full px-4 py-3 rounded-l-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                            <button type="button" id="apply-coupon-btn" class="bg-yellow-500 text-black font-bold py-3 px-4 rounded-r-lg hover:bg-yellow-600 transition">Aplicar</button>
+                    <div class="border-b border-[#E6E0D6] pb-5 space-y-2">
+                        <label for="coupon-code" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E]">Cupom de Desconto</label>
+                        <div class="flex items-stretch gap-2">
+                            <input
+                                type="text"
+                                id="coupon-code"
+                                name="coupon-code"
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="characters"
+                                spellcheck="false"
+                                placeholder="Insira seu cupom"
+                                class="store-input !font-mono !text-sm uppercase"
+                            >
+                            <button type="button" id="apply-coupon-btn" class="bg-[#111111] hover:bg-[#27272A] text-white font-extrabold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition-colors shrink-0">
+                                Aplicar
+                            </button>
                         </div>
-                        <p id="coupon-status" class="mt-2 text-sm"></p>
+                        <p id="coupon-status" aria-live="polite" class="mt-1.5 text-xs font-bold"></p>
                     </div>
 
-                    <div class="flex justify-between items-center mb-8">
-                        <span class="text-xl font-bold">Total</span>
-                        <span id="cart-total" class="text-3xl font-black text-yellow-500">R$ 0,00</span>
+                    <div class="flex justify-between items-baseline">
+                        <span class="text-lg font-extrabold text-[#111111]">Total</span>
+                        <span id="cart-total" class="text-3xl font-black text-[#C26200]">R$ 0,00</span>
                     </div>
 
                     <div class="space-y-3">
-                        <button id="checkout-btn" class="w-full bg-yellow-500 text-black font-bold py-4 px-8 rounded-lg hover:bg-yellow-600 transition text-lg flex justify-center items-center">
-                            <i class="fas fa-lock mr-2"></i> Finalizar Compra
+                        <button type="button" id="checkout-btn" class="store-cta-btn w-full py-4 px-6 rounded-xl text-base uppercase tracking-wider flex justify-center items-center gap-2">
+                            <i class="fas fa-lock" aria-hidden="true"></i> Finalizar Compra
                         </button>
-                        <a href="/store.html" class="w-full flex justify-center items-center bg-gray-700 text-white font-bold py-4 px-8 rounded-lg hover:bg-gray-600 transition text-lg">
-                            <i class="fas fa-arrow-left mr-2"></i> Continuar Comprando
+                        <a href="/store.html" class="w-full flex justify-center items-center gap-2 bg-white border border-[#D6D0C6] text-[#111111] font-bold py-3.5 px-6 rounded-xl hover:border-[#8C857A] hover:bg-[#F2EFEA] transition-colors text-sm">
+                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Continuar Comprando
                         </a>
                     </div>
-                    <p id="checkout-status" class="mt-4 text-center text-sm font-semibold"></p>
-                </div>
+                    <p id="checkout-status" aria-live="polite" class="text-center text-sm font-semibold"></p>
+                </aside>
             </div>
         </section>
     </main>
+
+    <!-- Native Mobile Menu Dialog -->
+    <dialog id="store-mobile-dialog" class="store-mobile-dialog" aria-labelledby="mobile-drawer-title">
+        <div class="p-6 flex flex-col justify-between h-full">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-4 border-b border-[#D6D0C6]">
+                    <div class="flex items-center gap-2">
+                        <img src="/imgs/logo.png" alt="Kihap" class="h-6 w-auto store-logo-dark">
+                        <span id="mobile-drawer-title" class="text-xs font-black uppercase tracking-widest text-[#C26200]">Store</span>
+                    </div>
+                    <button type="button" id="store-mobile-close-btn" class="w-10 h-10 rounded-xl bg-[#F2EFEA] text-[#111111] flex items-center justify-center hover:bg-[#E6E0D6] transition-colors" aria-label="Fechar menu">
+                        <i class="fas fa-times text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav aria-label="Menu móvel" class="flex flex-col space-y-1.5">
+                    <a href="/" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Início</a>
+                    <a href="/store.html" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Loja Oficial</a>
+                    <a href="/cart.html" class="px-4 py-3 rounded-xl font-extrabold text-[#111111] bg-[#FFF4E0] border border-[#F5C57A]">Meu Carrinho</a>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[#D6D0C6]">
+                <a href="/store.html" class="store-cta-btn w-full py-3.5 px-4 rounded-xl text-center text-sm uppercase tracking-wider block">
+                    Explorar Loja
+                </a>
+            </div>
+        </div>
+    </dialog>
 
     <!-- Footer -->
     <div id="footer-container"></div>
 
     <script src="js/script.js"></script>
-    <script type="module" src="js/cart.js"></script>
-    <script type="module" src="js/cart-page.js"></script>
+    <script type="module" src="js/store-ui.js"></script>
+    <script type="module" src="js/cart.js?v=4.0"></script>
+    <script type="module" src="js/cart-page.js?v=4.0"></script>
 </body>
 </html>

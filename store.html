@@ -2,89 +2,204 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
     <!-- Permissões de Rede Universais (CSP) para Web e Mobile -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
+    <meta name="theme-color" content="#F8F7F4">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
-    <title>Kihap - Loja Exclusiva no App</title>
+    <title>Kihap - Store Oficial</title>
+    <meta name="description" content="Loja oficial Kihap Martial Arts: uniformes, equipamentos, exames de faixa, eventos e ingressos.">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/store-theme.css">
 </head>
-<body class="antialiased bg-[#0a0f1d] text-gray-200 min-h-screen flex flex-col justify-between">
+<body class="antialiased min-h-screen flex flex-col justify-between bg-[#F8F7F4] text-[#111111]">
 
-    <!-- Header Padrão Kihap -->
-    <div id="header-container"></div>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <!-- Conteúdo Principal: Aviso de Loja Exclusiva no App -->
-    <main class="flex-grow flex items-center justify-center px-6 pt-32 pb-20">
-        <section class="max-w-2xl w-full bg-[#121929]/90 backdrop-blur-xl border border-yellow-500/20 rounded-3xl p-8 md:p-12 text-center shadow-2xl relative overflow-hidden" aria-labelledby="store-notice-heading">
-            <!-- Brilho Decorativo -->
-            <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+    <!-- Header Light Mode Kihap Store -->
+    <header class="store-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-3 sm:gap-6 py-3.5">
+                <!-- Logo Preta Kihap -->
+                <a href="/" class="shrink-0 inline-flex items-center gap-2.5 rounded-xl py-1 pr-2" aria-label="Kihap — Página inicial">
+                    <img src="/imgs/logo.png" alt="Kihap" width="112" height="28" class="h-6 sm:h-7 w-auto store-logo-dark">
+                    <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-[#111111] text-[#FACC15]">Store</span>
+                </a>
 
-            <!-- Ícone em Destaque -->
-            <div class="relative mx-auto mb-6 w-20 h-20 rounded-2xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 shadow-lg">
-                <i class="fas fa-mobile-screen-button text-4xl" aria-hidden="true"></i>
+                <!-- Busca Semântica -->
+                <search class="flex-1 max-w-xl">
+                    <form id="store-search-form" role="search" class="relative" onsubmit="return false;">
+                        <label for="store-search" class="visually-hidden">Buscar produtos na Kihap Store</label>
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#665F56]" aria-hidden="true">
+                            <i class="fas fa-search text-sm"></i>
+                        </span>
+                        <input
+                            type="search"
+                            id="store-search"
+                            name="q"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            enterkeyhint="search"
+                            placeholder="Buscar uniformes, eventos, equipamentos..."
+                            class="store-input !pl-10 !pr-4 !py-2.5 !min-block-size-[44px] !rounded-full !text-sm !border-[#D6D0C6] bg-white"
+                        >
+                    </form>
+                </search>
+
+                <!-- Navegação e Carrinho -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <nav aria-label="Navegação da Store" class="hidden lg:flex items-center gap-1">
+                        <a href="/" class="store-nav-link">Início</a>
+                        <a href="/store.html" class="store-nav-link" aria-current="page">Loja</a>
+                    </nav>
+
+                    <a href="/cart.html" class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] hover:bg-[#FFF8EE] transition-colors" aria-label="Carrinho de compras">
+                        <i class="fas fa-shopping-bag text-base" aria-hidden="true"></i>
+                        <span id="store-header-cart-count" data-store-cart-count class="hidden absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-[#C26200] text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-[#F8F7F4]">0</span>
+                    </a>
+
+                    <button
+                        type="button"
+                        id="store-mobile-menu-btn"
+                        aria-label="Abrir menu de navegação"
+                        aria-expanded="false"
+                        aria-controls="store-mobile-dialog"
+                        class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] transition-colors"
+                    >
+                        <i class="fas fa-bars text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- Badge -->
-            <p class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-xs font-extrabold uppercase tracking-widest mb-4">
-                <i class="fas fa-shield-halved" aria-hidden="true"></i> Comunicado Oficial
-            </p>
+            <!-- Barra de Categorias -->
+            <nav aria-label="Categorias da loja" id="category-filters" class="flex items-center gap-2 py-2.5 overflow-x-auto no-scrollbar border-t border-[#E6E0D6]">
+                <button type="button" class="category-chip px-3.5 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#111111] text-white whitespace-nowrap transition-all" data-category="all" aria-pressed="true">
+                    Todos
+                </button>
+            </nav>
+        </div>
+    </header>
 
-            <!-- Título Principal -->
-            <h1 id="store-notice-heading" class="text-3xl md:text-4xl font-black uppercase text-white font-title tracking-tight mb-4">
-                Loja Exclusiva no App Kihap
-            </h1>
+    <main id="conteudo" class="flex-grow py-8 sm:py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
 
-            <!-- Texto Explicativo -->
-            <p class="text-gray-300 text-base md:text-lg leading-relaxed mb-8">
-                Para oferecer mais segurança, praticidade e integração direta com a matrícula do aluno, todas as compras de <strong class="text-white">uniformes, equipamentos, exames de faixa, eventos e ingressos</strong> agora são realizadas exclusivamente pelo <strong class="text-yellow-400">Aplicativo Oficial Kihap</strong>.
-            </p>
-
-            <!-- Instruções Rápidas -->
-            <div class="bg-black/40 border border-white/10 rounded-2xl p-5 mb-8 text-left space-y-3 text-sm text-gray-300">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-yellow-500 mb-2">Como acessar a Kihap Store:</h2>
-                <ol class="space-y-2.5 list-decimal list-inside">
-                    <li>Baixe ou atualize o aplicativo <strong class="text-white">Kihap</strong> no seu celular (iOS ou Android).</li>
-                    <li>Faça login com o seu e-mail de aluno ou acesse a aba <strong class="text-white">Store</strong> no menu inferior.</li>
-                    <li>Escolha seus produtos ou ingressos e finalize sua compra com confirmação imediata.</li>
-                </ol>
-            </div>
-
-            <!-- Botões das Lojas de Aplicativos -->
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
-                <a href="https://apps.apple.com/br/app/kihap/id6761770657" target="_blank" rel="noopener noreferrer"
-                    class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg hover:scale-[1.02]">
-                    <i class="fab fa-apple text-2xl" aria-hidden="true"></i>
-                    <span class="text-left leading-tight">
-                        <span class="block text-[10px] uppercase tracking-wider font-semibold text-gray-600">Baixar na</span>
-                        <span class="block text-base font-black">App Store</span>
+            <!-- Cabeçalho Editorial Kihap -->
+            <section class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D6D0C6] pb-6" aria-labelledby="store-heading">
+                <div class="space-y-2 max-w-2xl">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF4E0] border border-[#F5C57A] text-[#B45309] text-xs font-extrabold uppercase tracking-wider">
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i> Produtos e Eventos Oficiais
                     </span>
-                </a>
+                    <h1 id="store-heading" class="store-display-title text-[#111111] uppercase">
+                        Kihap <span class="text-[#C26200]">Store</span>
+                    </h1>
+                    <p class="text-sm sm:text-base text-[#4A453E]">
+                        Uniformes homologados, equipamentos de treino, inscrições de graduação e ingressos para os eventos Kihap.
+                    </p>
+                </div>
 
-                <a href="https://play.google.com/store/apps/details?id=com.kihap.app" target="_blank" rel="noopener noreferrer"
-                    class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg hover:scale-[1.02]">
-                    <i class="fab fa-google-play text-xl" aria-hidden="true"></i>
-                    <span class="text-left leading-tight">
-                        <span class="block text-[10px] uppercase tracking-wider font-semibold text-black/70">Disponível no</span>
-                        <span class="block text-base font-black">Google Play</span>
-                    </span>
-                </a>
-            </div>
+                <!-- Links sutis do App -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-[#665F56] font-semibold mr-1">Também no App:</span>
+                    <a href="https://apps.apple.com/br/app/kihap/id6761770657" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#D6D0C6] text-[#111111] font-bold hover:border-[#FF9800] transition-colors">
+                        <i class="fab fa-apple text-sm" aria-hidden="true"></i> App Store
+                    </a>
+                    <a href="https://play.google.com/store/apps/details?id=com.kihap.app" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#D6D0C6] text-[#111111] font-bold hover:border-[#FF9800] transition-colors">
+                        <i class="fab fa-google-play text-xs text-[#C26200]" aria-hidden="true"></i> Google Play
+                    </a>
+                </div>
+            </section>
 
-            <!-- Voltar para o site -->
-            <div class="pt-4 border-t border-white/10">
-                <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-400 hover:text-yellow-400 transition-colors">
-                    <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Voltar para a Página Inicial
-                </a>
-            </div>
-        </section>
+            <!-- Banners Promocionais -->
+            <div id="banner-container" class="hidden"></div>
+
+            <!-- Grade de Produtos -->
+            <section aria-labelledby="catalog-section-title" class="space-y-5">
+                <div class="flex items-center justify-between gap-4 flex-wrap">
+                    <h2 id="catalog-section-title" class="store-section-title text-[#111111]">
+                        Catálogo Disponível
+                    </h2>
+                    <p id="store-results-count" class="text-xs sm:text-sm font-semibold text-[#665F56]" aria-live="polite">
+                        Carregando produtos...
+                    </p>
+                </div>
+
+                <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <!-- Skeleton inicial para evitar CLS -->
+                    <div class="bg-white border border-[#D6D0C6] rounded-2xl overflow-hidden animate-pulse">
+                        <div class="aspect-square bg-[#F2EFEA]"></div>
+                        <div class="p-4 space-y-2.5">
+                            <div class="h-4 bg-[#E6E0D6] rounded w-3/4"></div>
+                            <div class="h-3 bg-[#EFECE6] rounded w-full"></div>
+                            <div class="h-5 bg-[#E6E0D6] rounded w-1/2 mt-2"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-[#D6D0C6] rounded-2xl overflow-hidden animate-pulse">
+                        <div class="aspect-square bg-[#F2EFEA]"></div>
+                        <div class="p-4 space-y-2.5">
+                            <div class="h-4 bg-[#E6E0D6] rounded w-2/3"></div>
+                            <div class="h-3 bg-[#EFECE6] rounded w-full"></div>
+                            <div class="h-5 bg-[#E6E0D6] rounded w-1/2 mt-2"></div>
+                        </div>
+                    </div>
+                    <div class="hidden md:block bg-white border border-[#D6D0C6] rounded-2xl overflow-hidden animate-pulse">
+                        <div class="aspect-square bg-[#F2EFEA]"></div>
+                        <div class="p-4 space-y-2.5">
+                            <div class="h-4 bg-[#E6E0D6] rounded w-3/4"></div>
+                            <div class="h-3 bg-[#EFECE6] rounded w-full"></div>
+                            <div class="h-5 bg-[#E6E0D6] rounded w-1/2 mt-2"></div>
+                        </div>
+                    </div>
+                    <div class="hidden lg:block bg-white border border-[#D6D0C6] rounded-2xl overflow-hidden animate-pulse">
+                        <div class="aspect-square bg-[#F2EFEA]"></div>
+                        <div class="p-4 space-y-2.5">
+                            <div class="h-4 bg-[#E6E0D6] rounded w-3/4"></div>
+                            <div class="h-3 bg-[#EFECE6] rounded w-full"></div>
+                            <div class="h-5 bg-[#E6E0D6] rounded w-1/2 mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
+
+    <!-- Native Mobile Menu Dialog -->
+    <dialog id="store-mobile-dialog" class="store-mobile-dialog" aria-labelledby="mobile-drawer-title">
+        <div class="p-6 flex flex-col justify-between h-full">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-4 border-b border-[#D6D0C6]">
+                    <div class="flex items-center gap-2">
+                        <img src="/imgs/logo.png" alt="Kihap" class="h-6 w-auto store-logo-dark">
+                        <span id="mobile-drawer-title" class="text-xs font-black uppercase tracking-widest text-[#C26200]">Store</span>
+                    </div>
+                    <button type="button" id="store-mobile-close-btn" class="w-10 h-10 rounded-xl bg-[#F2EFEA] text-[#111111] flex items-center justify-center hover:bg-[#E6E0D6] transition-colors" aria-label="Fechar menu">
+                        <i class="fas fa-times text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav aria-label="Menu móvel" class="flex flex-col space-y-1.5">
+                    <a href="/" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Início</a>
+                    <a href="/store.html" class="px-4 py-3 rounded-xl font-extrabold text-[#111111] bg-[#FFF4E0] border border-[#F5C57A]">Loja Oficial</a>
+                    <a href="/cart.html" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Meu Carrinho</a>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[#D6D0C6]">
+                <a href="/artes-marciais.html" class="store-cta-btn w-full py-3.5 px-4 rounded-xl text-center text-sm uppercase tracking-wider block">
+                    Conhecer Programas
+                </a>
+            </div>
+        </div>
+    </dialog>
 
     <!-- Footer Padrão Kihap -->
     <div id="footer-container"></div>
 
     <script src="js/script.js"></script>
+    <script type="module" src="js/store-ui.js"></script>
+    <script type="module" src="js/cart.js?v=4.0"></script>
+    <script type="module" src="js/store.js?v=4.0"></script>
 </body>
 </html>

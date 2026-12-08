@@ -1,28 +1,27 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
     <!-- Permissões de Rede Universais (CSP) para Web e Mobile -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
-    
+    <meta name="theme-color" content="#F8F7F4">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
-    <title>Kihap - Loja Oficial</title>
+    <title>Kihap - Store Oficial</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
                         kihap: {
-                            gold: '#fbbf24',
-                            yellow: '#f59e0b',
-                            dark: '#0a0f1d',
-                            card: '#151d30',
-                            border: '#1e293b'
+                            gold: '#FACC15',
+                            amber: '#FF9800',
+                            canvas: '#F8F7F4',
+                            surface: '#FFFFFF',
+                            border: '#D6D0C6'
                         }
                     }
                 }
@@ -30,321 +29,302 @@
         }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
-    
-    <!-- Swiper CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css" />
     <link rel="stylesheet" href="css/style.css">
-    
+    <link rel="stylesheet" href="css/store-theme.css">
+
     <!-- Stripe.js CDN -->
     <script src="https://js.stripe.com/v3/"></script>
-    <style>
-        #seat-map-section {
-            container-type: inline-size;
-            container-name: seatmap;
-        }
-        .seat-pill-list {
-            display: flex;
-            flex-wrap: wrap;
-            flex-wrap: balance;
-            gap: 0.5rem;
-        }
-        .seat-sessions-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 0.5rem;
-        }
-        @container seatmap (min-width: 440px) {
-            .seat-sessions-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-        @container seatmap (min-width: 720px) {
-            .seat-sessions-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-        }
-        .seat-grid-scroll {
-            overflow-x: auto;
-            overscroll-behavior-x: contain;
-            scrollbar-gutter: stable;
-            -webkit-overflow-scrolling: touch;
-        }
-        .seat-grid-scroll::-webkit-scrollbar {
-            height: 8px;
-        }
-        .seat-grid-scroll::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.7);
-            border-radius: 9999px;
-        }
-        .seat-grid-scroll::-webkit-scrollbar-thumb {
-            background: rgba(245, 158, 11, 0.45);
-            border-radius: 9999px;
-        }
-        .seat-grid-scroll::-webkit-scrollbar-thumb:hover {
-            background: rgba(245, 158, 11, 0.75);
-        }
-        .seat-grid-inner {
-            width: max-content;
-            margin-inline: auto;
-            display: flex;
-            flex-direction: column;
-            align-items: safe center;
-            gap: 0.5rem;
-        }
-    </style>
 </head>
-<body class="antialiased bg-[#0b101d] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-amber-500 selection:text-black">
+<body class="antialiased bg-[#F8F7F4] text-[#111111] min-h-screen flex flex-col font-sans selection:bg-[#FACC15] selection:text-[#111111]">
 
-    <!-- Header -->
-    <div id="header-container"></div>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <main class="flex-grow pt-28 sm:pt-36 pb-20">
+    <!-- Header Light Mode Kihap Store -->
+    <header class="store-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+            <a href="/" class="shrink-0 inline-flex items-center gap-2.5 rounded-xl py-1 pr-2" aria-label="Kihap — Página inicial">
+                <img src="/imgs/logo.png" alt="Kihap" width="112" height="28" class="h-6 sm:h-7 w-auto store-logo-dark">
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-[#111111] text-[#FACC15]">Store</span>
+            </a>
+
+            <nav aria-label="Navegação da Store" class="hidden md:flex items-center gap-1">
+                <a href="/" class="store-nav-link">Início</a>
+                <a href="/store.html" class="store-nav-link" aria-current="page">Loja</a>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="/cart.html" class="relative inline-flex items-center justify-center gap-2 h-11 px-3.5 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] hover:bg-[#FFF8EE] transition-colors text-xs font-extrabold" aria-label="Carrinho de compras">
+                    <i class="fas fa-shopping-bag text-base" aria-hidden="true"></i>
+                    <span class="hidden sm:inline">Carrinho</span>
+                    <span id="store-header-cart-count" data-store-cart-count class="hidden min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#C26200] text-white text-[11px] font-extrabold flex items-center justify-center">0</span>
+                </a>
+
+                <button
+                    type="button"
+                    id="store-mobile-menu-btn"
+                    aria-label="Abrir menu de navegação"
+                    aria-expanded="false"
+                    aria-controls="store-mobile-dialog"
+                    class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] transition-colors"
+                >
+                    <i class="fas fa-bars text-base" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="conteudo" class="flex-grow pt-8 sm:pt-10 pb-20">
         <section id="product-main-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
+
             <!-- Product Loading Skeleton -->
             <div id="product-loading" class="py-20 text-center space-y-4">
-                <div class="inline-block p-4 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-amber-400">
-                    <i class="fas fa-circle-notch fa-spin text-3xl"></i>
+                <div class="inline-flex items-center justify-center w-14 h-14 bg-[#FFF4E0] rounded-2xl border border-[#F5C57A] text-[#C26200]">
+                    <i class="fas fa-circle-notch fa-spin text-2xl" aria-hidden="true"></i>
                 </div>
-                <p class="text-xl font-bold text-gray-300">Carregando produto Kihap...</p>
+                <p class="text-lg font-extrabold text-[#111111]">Carregando produto Kihap...</p>
             </div>
 
-            <!-- Main E-Commerce Product Layout (Amazon / Mercado Livre Inspired) -->
-            <div id="product-content" class="hidden space-y-8 animate-fadeIn">
-                
+            <!-- Main E-Commerce Product Layout -->
+            <div id="product-content" class="hidden space-y-6 sm:space-y-8">
+
                 <!-- Breadcrumbs Bar -->
                 <div class="flex">
-                    <nav class="flex items-center text-xs text-gray-400 gap-2 overflow-x-auto px-4 py-2.5 bg-[#121929]/80 backdrop-blur-md rounded-2xl border border-gray-800/90 shadow-md">
-                        <a href="/store.html" class="hover:text-amber-400 transition-colors flex items-center gap-1.5 font-semibold">
-                            <i class="fas fa-store text-amber-500"></i> Loja Kihap
+                    <nav aria-label="Breadcrumb" class="flex items-center text-xs text-[#4A453E] gap-2 overflow-x-auto px-4 py-2.5 bg-white rounded-full border border-[#D6D0C6] shadow-sm">
+                        <a href="/store.html" class="hover:text-[#C26200] transition-colors flex items-center gap-1.5 font-bold shrink-0">
+                            <i class="fas fa-store text-[#FF9800]" aria-hidden="true"></i> Loja Kihap
                         </a>
-                        <span class="text-gray-600">/</span>
-                        <span id="product-category-breadcrumb" class="hover:text-gray-300 font-medium">Artes Marciais</span>
-                        <span class="text-gray-600">/</span>
-                        <span id="product-name-breadcrumb" class="text-amber-400 font-bold truncate max-w-xs">Produto</span>
+                        <span class="text-[#8C857A]" aria-hidden="true">/</span>
+                        <span id="product-category-breadcrumb" class="font-semibold text-[#4A453E] shrink-0">Artes Marciais</span>
+                        <span class="text-[#8C857A]" aria-hidden="true">/</span>
+                        <span id="product-name-breadcrumb" class="text-[#C26200] font-extrabold truncate max-w-xs">Produto</span>
                     </nav>
                 </div>
 
                 <!-- Grid Layout (Gallery + Details on Left, Buy Box on Right) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    
-                    <!-- LEFT COLUMN: Media Gallery & Product Specs (Cols 1-7) -->
-                    <div id="product-left-col" class="lg:col-span-7 min-w-0 space-y-8">
-                        
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+                    <!-- LEFT COLUMN: Media Gallery, Specs & Seat Map -->
+                    <div id="product-left-col" class="lg:col-span-7 min-w-0 space-y-6 sm:space-y-8">
+
                         <!-- Main Product Media Gallery Card -->
-                        <div class="bg-[#121929] p-6 rounded-3xl border border-gray-800/80 shadow-2xl space-y-4 relative group">
-                            <div class="relative w-full overflow-hidden rounded-2xl bg-gray-900/60 border border-gray-800 min-h-[320px] sm:min-h-[420px] flex items-center justify-center p-4">
-                                <img id="product-image-display" src="" alt="Imagem do Produto" class="max-h-[380px] w-auto object-contain transition-all duration-300 group-hover:scale-105 rounded-xl hidden">
-                                
+                        <div class="store-surface-card p-5 sm:p-6 space-y-4 relative group">
+                            <div class="relative w-full overflow-hidden rounded-2xl bg-[#F2EFEA] border border-[#E6E0D6] min-h-[300px] sm:min-h-[420px] flex items-center justify-center p-4">
+                                <img
+                                    id="product-image-display"
+                                    src=""
+                                    alt="Imagem do Produto"
+                                    fetchpriority="high"
+                                    class="max-h-[380px] w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02] rounded-xl hidden"
+                                >
+
                                 <!-- Video Player Container (Dynamic YouTube Embed) -->
-                                <div id="product-video-container" class="hidden w-full aspect-video rounded-xl overflow-hidden shadow-lg border border-gray-800">
-                                    <iframe id="product-video-iframe" class="w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                <div id="product-video-container" class="hidden w-full aspect-video rounded-xl overflow-hidden shadow-md border border-[#D6D0C6]">
+                                    <iframe id="product-video-iframe" title="Vídeo do produto" class="w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                                 </div>
 
-                                <!-- Zoom Badges -->
+                                <!-- Official Product Badge -->
                                 <div class="absolute top-3 right-3 flex gap-2">
-                                    <span class="px-2.5 py-1 bg-black/60 backdrop-blur-md text-gray-300 rounded-lg text-[10px] font-bold border border-white/10 uppercase tracking-widest flex items-center gap-1">
-                                        <i class="fas fa-shield-alt text-amber-400"></i> Produto Oficial
+                                    <span class="px-3 py-1 bg-white/95 backdrop-blur-sm text-[#111111] rounded-full text-[10px] font-extrabold border border-[#D6D0C6] uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                                        <i class="fas fa-shield-alt text-[#C26200]" aria-hidden="true"></i> Produto Oficial
                                     </span>
                                 </div>
                             </div>
 
                             <!-- Media Tabs (Photos / Video toggle if video exists) -->
-                            <div id="media-thumbnails-bar" class="hidden flex items-center gap-3 overflow-x-auto pb-2 pt-1">
-                                <button type="button" id="show-photo-btn" class="px-3.5 py-2 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-                                    <i class="fas fa-image"></i> Foto Principal
+                            <div id="media-thumbnails-bar" class="hidden flex items-center gap-3 overflow-x-auto pb-1">
+                                <button type="button" id="show-photo-btn" class="px-4 py-2 bg-[#FF9800] text-[#111111] border border-[#C26200] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                                    <i class="fas fa-image" aria-hidden="true"></i> Foto Principal
                                 </button>
-                                <button type="button" id="show-video-btn" class="hidden px-3.5 py-2 bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-                                    <i class="fab fa-youtube"></i> Ver Vídeo
+                                <button type="button" id="show-video-btn" class="hidden px-4 py-2 bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] hover:bg-[#FEE2E2] rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                                    <i class="fab fa-youtube" aria-hidden="true"></i> Ver Vídeo
                                 </button>
                             </div>
                         </div>
 
                         <!-- Product Overview & Details Card -->
-                        <div class="bg-[#121929] p-6 sm:p-8 rounded-3xl border border-gray-800/80 shadow-xl space-y-6">
+                        <div class="store-surface-card p-6 sm:p-8 space-y-6">
                             <div class="space-y-3">
-                                <div class="flex items-center gap-2">
-                                    <span id="product-category-tag" class="px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-xl text-xs font-black uppercase tracking-wider">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="product-category-tag" class="px-3 py-1 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-full text-xs font-black uppercase tracking-wider">
                                         Artes Marciais
                                     </span>
-                                    <span id="product-sku-tag" class="hidden px-3 py-1 bg-gray-800 text-gray-400 border border-gray-700 rounded-xl text-xs font-mono">
+                                    <span id="product-sku-tag" class="hidden px-3 py-1 bg-[#F2EFEA] text-[#4A453E] border border-[#D6D0C6] rounded-full text-xs font-mono">
                                         SKU: -
                                     </span>
                                 </div>
 
-                                <h1 id="product-name-title" class="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-snug">
+                                <h1 id="product-name-title" class="store-display-title text-[#111111]">
                                     <!-- Nome do Produto -->
                                 </h1>
 
                                 <!-- Ratings & Social Proof -->
-                                <div class="flex flex-wrap items-center gap-3 text-xs text-gray-400 pt-1">
-                                    <div class="flex items-center text-amber-400 gap-1 font-bold">
-                                        <i class="fas fa-star"></i>
-                                        <i class="fas fa-star"></i>
-                                        <i class="fas fa-star"></i>
-                                        <i class="fas fa-star"></i>
-                                        <i class="fas fa-star"></i>
-                                        <span class="text-white ml-1 font-extrabold">5.0</span>
+                                <div class="flex flex-wrap items-center gap-3 text-xs text-[#4A453E] pt-1">
+                                    <div class="flex items-center text-[#C26200] gap-1 font-bold" aria-label="Avaliação 5.0 de 5">
+                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                        <span class="text-[#111111] ml-1 font-extrabold">5.0</span>
                                     </div>
-                                    <span>•</span>
-                                    <span class="text-emerald-400 font-semibold flex items-center gap-1">
-                                        <i class="fas fa-fire"></i> Mais de 100 vendidos
+                                    <span aria-hidden="true">•</span>
+                                    <span class="text-[#15803D] font-bold flex items-center gap-1">
+                                        <i class="fas fa-fire" aria-hidden="true"></i> Mais de 100 vendidos
                                     </span>
-                                    <span>•</span>
-                                    <span class="text-gray-300 flex items-center gap-1">
-                                        <i class="fas fa-certificate text-amber-400"></i> Homologado Kihap
+                                    <span aria-hidden="true">•</span>
+                                    <span class="text-[#111111] font-semibold flex items-center gap-1">
+                                        <i class="fas fa-certificate text-[#C26200]" aria-hidden="true"></i> Homologado Kihap
                                     </span>
                                 </div>
                             </div>
 
-                            <!-- E-Commerce Trust Badges Grid (Amazon Style) -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-gray-800/80">
-                                <div class="p-3 bg-[#0e1424] rounded-2xl border border-gray-800/60 text-center space-y-1">
-                                    <i class="fas fa-truck-fast text-amber-400 text-lg"></i>
-                                    <span class="block text-[11px] font-bold text-gray-200">Envio Imediato</span>
-                                    <span class="block text-[9px] text-gray-400">Direto do CD Kihap</span>
+                            <!-- E-Commerce Trust Badges Grid -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-[#E6E0D6]">
+                                <div class="p-3.5 bg-[#F8F7F4] rounded-2xl border border-[#E6E0D6] text-center space-y-1">
+                                    <i class="fas fa-truck-fast text-[#C26200] text-lg" aria-hidden="true"></i>
+                                    <span class="block text-xs font-extrabold text-[#111111]">Envio Imediato</span>
+                                    <span class="block text-[11px] text-[#4A453E]">Direto do CD Kihap</span>
                                 </div>
-                                <div class="p-3 bg-[#0e1424] rounded-2xl border border-gray-800/60 text-center space-y-1">
-                                    <i class="fas fa-shield-check text-emerald-400 text-lg"></i>
-                                    <span class="block text-[11px] font-bold text-gray-200">Garantia Kihap</span>
-                                    <span class="block text-[9px] text-gray-400">Devolução em 7 dias</span>
+                                <div class="p-3.5 bg-[#F8F7F4] rounded-2xl border border-[#E6E0D6] text-center space-y-1">
+                                    <i class="fas fa-shield-alt text-[#15803D] text-lg" aria-hidden="true"></i>
+                                    <span class="block text-xs font-extrabold text-[#111111]">Garantia Kihap</span>
+                                    <span class="block text-[11px] text-[#4A453E]">Devolução em 7 dias</span>
                                 </div>
-                                <div class="p-3 bg-[#0e1424] rounded-2xl border border-gray-800/60 text-center space-y-1">
-                                    <i class="fas fa-lock text-blue-400 text-lg"></i>
-                                    <span class="block text-[11px] font-bold text-gray-200">Compra Segura</span>
-                                    <span class="block text-[9px] text-gray-400">Criptografia SSL</span>
+                                <div class="p-3.5 bg-[#F8F7F4] rounded-2xl border border-[#E6E0D6] text-center space-y-1">
+                                    <i class="fas fa-lock text-[#1D4ED8] text-lg" aria-hidden="true"></i>
+                                    <span class="block text-xs font-extrabold text-[#111111]">Compra Segura</span>
+                                    <span class="block text-[11px] text-[#4A453E]">Criptografia SSL</span>
                                 </div>
-                                <div class="p-3 bg-[#0e1424] rounded-2xl border border-gray-800/60 text-center space-y-1">
-                                    <i class="fas fa-award text-amber-400 text-lg"></i>
-                                    <span class="block text-[11px] font-bold text-gray-200">Testado por Mestres</span>
-                                    <span class="block text-[9px] text-gray-400">Padrão Oficial</span>
+                                <div class="p-3.5 bg-[#F8F7F4] rounded-2xl border border-[#E6E0D6] text-center space-y-1">
+                                    <i class="fas fa-award text-[#C26200] text-lg" aria-hidden="true"></i>
+                                    <span class="block text-xs font-extrabold text-[#111111]">Padrão Oficial</span>
+                                    <span class="block text-[11px] text-[#4A453E]">Testado por Mestres</span>
                                 </div>
                             </div>
 
                             <!-- Description Section -->
-                            <div class="pt-4 border-t border-gray-800/80 space-y-3">
-                                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                                    <i class="fas fa-align-left text-amber-500"></i> Sobre este item
-                                </h3>
-                                <div id="product-description" class="text-sm text-gray-300 leading-relaxed space-y-3 whitespace-pre-line font-normal">
+                            <div class="pt-5 border-t border-[#E6E0D6] space-y-3">
+                                <h2 class="text-base font-extrabold text-[#111111] flex items-center gap-2">
+                                    <i class="fas fa-align-left text-[#C26200]" aria-hidden="true"></i> Sobre este item
+                                </h2>
+                                <div id="product-description" class="text-sm sm:text-[15px] text-[#4A453E] leading-relaxed space-y-3 whitespace-pre-line font-normal">
                                     <!-- Descrição do Produto -->
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Interactive Seat Map Card (Cinema Style) -->
-                        <div id="seat-map-section" class="bg-[#121929] p-4 sm:p-6 lg:p-8 rounded-3xl border border-gray-800/80 shadow-xl space-y-6 hidden min-w-0">
-                            <!-- Header with icon and title -->
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-800 pb-4">
+                        <!-- Interactive Seat Map Card -->
+                        <div id="seat-map-section" class="store-surface-card p-5 sm:p-6 lg:p-8 space-y-6 hidden min-w-0">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E0D6] pb-4">
                                 <div class="min-w-0">
-                                    <span class="px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-xl text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5">
-                                        <i class="fas fa-couch"></i> Escolha seu Lugar
+                                    <span class="px-3 py-1 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-full text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5">
+                                        <i class="fas fa-couch" aria-hidden="true"></i> Escolha seu Lugar
                                     </span>
-                                    <h2 class="text-xl sm:text-2xl font-black text-white mt-2">Mapa de Assentos do Evento</h2>
-                                    <p class="text-xs text-gray-400 mt-0.5">Selecione uma sessão e clique nas cadeiras desejadas</p>
+                                    <h2 class="store-section-title text-[#111111] mt-2">Mapa de Assentos do Evento</h2>
+                                    <p class="text-xs sm:text-sm text-[#4A453E] mt-0.5">Selecione uma sessão e clique nas cadeiras desejadas</p>
                                 </div>
-                                <div id="web-lock-timer-badge" class="hidden shrink-0 self-start sm:self-center px-3.5 py-1.5 bg-purple-500/20 border border-purple-500/40 rounded-xl text-xs font-bold text-purple-300 flex items-center gap-2">
-                                    <i class="fas fa-clock animate-pulse"></i>
-                                    <span>Reservado por: <strong id="web-lock-timer-text" class="text-white">15:00</strong></span>
+                                <div id="web-lock-timer-badge" class="hidden shrink-0 self-start sm:self-center px-3.5 py-1.5 bg-[#F5F3FF] border border-[#DDD6FE] rounded-xl text-xs font-bold text-[#6D28D9] flex items-center gap-2" aria-live="polite">
+                                    <i class="fas fa-clock animate-pulse" aria-hidden="true"></i>
+                                    <span>Reservado por: <strong id="web-lock-timer-text" class="text-[#111111]">15:00</strong></span>
                                 </div>
                             </div>
 
                             <!-- Seletor de Tipo de Compra: Inscrição Completa vs Apenas Ingressos Acompanhante -->
-                            <div id="web-purchase-mode-container" class="hidden p-4 bg-gray-900/80 border border-gray-800 rounded-2xl space-y-3 min-w-0">
-                                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                                    <i class="fas fa-ticket-alt text-amber-400"></i> O que você deseja adquirir?
-                                </label>
-                                <div id="web-closing-status-banner" class="hidden p-3 rounded-xl text-xs font-bold flex items-center gap-2"></div>
+                            <div id="web-purchase-mode-container" class="hidden p-4 bg-[#F8F7F4] border border-[#D6D0C6] rounded-2xl space-y-3 min-w-0">
+                                <span class="block text-xs font-extrabold text-[#111111] uppercase tracking-wider flex items-center gap-1.5">
+                                    <i class="fas fa-ticket-alt text-[#C26200]" aria-hidden="true"></i> O que você deseja adquirir?
+                                </span>
+                                <div id="web-closing-status-banner" role="status" class="hidden p-3 rounded-xl text-xs font-bold flex items-center gap-2"></div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <button type="button" id="btn-mode-full" class="min-w-0 w-full p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all cursor-pointer">
+                                    <button type="button" id="btn-mode-full" class="min-w-0 w-full p-3.5 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] text-left transition-all cursor-pointer">
                                         <div class="flex items-center justify-between gap-2">
-                                            <span class="font-bold text-xs text-white flex items-center gap-1.5">
-                                                <i class="fas fa-user-graduate text-amber-400 shrink-0"></i> Inscrição do Aluno
+                                            <span class="font-extrabold text-xs text-[#111111] flex items-center gap-1.5">
+                                                <i class="fas fa-user-graduate text-[#C26200] shrink-0" aria-hidden="true"></i> Inscrição do Aluno
                                             </span>
-                                            <i class="fas fa-check-circle text-amber-400 text-sm shrink-0" id="icon-mode-full"></i>
+                                            <i class="fas fa-check-circle text-[#C26200] text-sm shrink-0" id="icon-mode-full" aria-hidden="true"></i>
                                         </div>
-                                        <p class="text-[11px] text-gray-400 mt-1" id="desc-mode-full">Graduação no tatame (cadeira não inclusa)</p>
+                                        <p class="text-[11px] text-[#4A453E] mt-1" id="desc-mode-full">Graduação no tatame (cadeira não inclusa)</p>
                                     </button>
-                                    <button type="button" id="btn-mode-extra" class="min-w-0 w-full p-3.5 rounded-xl border border-gray-700 bg-gray-800/40 text-left hover:border-gray-600 transition-all cursor-pointer">
+                                    <button type="button" id="btn-mode-extra" class="min-w-0 w-full p-3.5 rounded-xl border-2 border-[#D6D0C6] bg-white text-left hover:border-[#8C857A] transition-all cursor-pointer">
                                         <div class="flex items-center justify-between gap-2">
-                                            <span class="font-bold text-xs text-white flex items-center gap-1.5">
-                                                <i class="fas fa-chair text-emerald-400 shrink-0"></i> Apenas Cadeira Extra
+                                            <span class="font-extrabold text-xs text-[#111111] flex items-center gap-1.5">
+                                                <i class="fas fa-chair text-[#15803D] shrink-0" aria-hidden="true"></i> Apenas Cadeira Extra
                                             </span>
-                                            <i class="far fa-circle text-gray-500 text-sm shrink-0" id="icon-mode-extra"></i>
+                                            <i class="far fa-circle text-[#8C857A] text-sm shrink-0" id="icon-mode-extra" aria-hidden="true"></i>
                                         </div>
-                                        <p class="text-[11px] text-gray-400 mt-1" id="desc-mode-extra">Ingressos para acompanhantes assistirem</p>
+                                        <p class="text-[11px] text-[#4A453E] mt-1" id="desc-mode-extra">Ingressos para acompanhantes assistirem</p>
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Locations / Cities Selector Pills -->
                             <div id="web-locations-selector-container" class="space-y-2 hidden min-w-0">
-                                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                                    <i class="fas fa-map-marker-alt text-amber-500"></i> Cidade / Local
-                                </label>
+                                <span class="block text-xs font-extrabold text-[#4A453E] uppercase tracking-wider flex items-center gap-1.5">
+                                    <i class="fas fa-map-marker-alt text-[#C26200]" aria-hidden="true"></i> Cidade / Local
+                                </span>
                                 <div id="web-locations-list" class="seat-pill-list">
                                     <!-- Dynamic location buttons -->
                                 </div>
-                                <div id="web-selected-location-info" class="hidden text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-xl p-3 flex items-center gap-2 min-w-0">
-                                    <i class="fas fa-landmark text-amber-400 shrink-0"></i>
-                                    <span id="web-location-venue-text" class="min-w-0"></span>
+                                <div id="web-selected-location-info" class="hidden text-xs text-[#4A453E] bg-[#F8F7F4] border border-[#D6D0C6] rounded-xl p-3 flex items-center gap-2 min-w-0">
+                                    <i class="fas fa-landmark text-[#C26200] shrink-0" aria-hidden="true"></i>
+                                    <span id="web-location-venue-text" class="min-w-0 font-medium text-[#111111]"></span>
                                 </div>
                             </div>
 
                             <!-- Multi-Session Single Charge Info Banner -->
-                            <div id="web-multi-session-banner" class="hidden p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-xs text-emerald-300 flex items-start gap-3 min-w-0">
-                                <i class="fas fa-layer-group text-emerald-400 text-base mt-0.5 shrink-0"></i>
+                            <div id="web-multi-session-banner" class="hidden p-4 bg-[#ECFDF5] border border-[#86EFAC] rounded-2xl text-xs text-[#15803D] flex items-start gap-3 min-w-0">
+                                <i class="fas fa-layer-group text-[#15803D] text-base mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Assento Multi-Sessão Liberado (Pague apenas 1x)</p>
-                                    <p class="text-emerald-200/80 mt-0.5 leading-relaxed">Você pode selecionar cadeiras em quantas sessões quiser pagando apenas uma única vez pelo maior número simultâneo de assentos por sessão. Se a mesma cadeira já estiver ocupada em outra sessão, escolha outro assento disponível sem custo adicional.</p>
+                                    <p class="font-black text-[#15803D] uppercase tracking-wider text-[11px]">Assento Multi-Sessão Liberado (Pague apenas 1x)</p>
+                                    <p class="text-[#166534] mt-0.5 leading-relaxed">Você pode selecionar cadeiras em quantas sessões quiser pagando apenas uma única vez pelo maior número simultâneo de assentos por sessão. Se a mesma cadeira já estiver ocupada em outra sessão, escolha outro assento disponível sem custo adicional.</p>
                                 </div>
                             </div>
 
                             <!-- Sessions Selector Pills -->
                             <div id="web-sessions-selector-container" class="space-y-2 hidden min-w-0">
-                                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider">
+                                <span class="block text-xs font-extrabold text-[#4A453E] uppercase tracking-wider">
                                     Sessão / Horário
-                                </label>
+                                </span>
                                 <div id="web-sessions-list" class="seat-pill-list">
                                     <!-- Dynamic session buttons -->
                                 </div>
                             </div>
 
                             <!-- Seat Map Closing Banner -->
-                            <div id="web-seat-map-closed-banner" class="hidden p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-bold text-rose-300 flex items-center gap-2"></div>
+                            <div id="web-seat-map-closed-banner" role="status" class="hidden p-3.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-xs font-bold text-[#B91C1C] flex items-center gap-2"></div>
 
                             <!-- Screen / Stage Indicator -->
                             <div id="web-stage-header" class="relative py-2 text-center">
-                                <div class="mx-auto w-4/5 h-2.5 rounded-full bg-gradient-to-r from-amber-500/20 via-amber-400 to-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.5)]"></div>
-                                <p id="web-stage-label" class="text-[11px] font-black uppercase tracking-widest text-amber-400 mt-2">
+                                <div class="mx-auto w-4/5 h-2.5 rounded-full bg-gradient-to-r from-[#FF9800]/20 via-[#FF9800] to-[#FF9800]/20"></div>
+                                <p id="web-stage-label" class="text-[11px] font-black uppercase tracking-widest text-[#C26200] mt-2">
                                     PALCO / TATAME PRINCIPAL
                                 </p>
                             </div>
 
                             <!-- Legend -->
-                            <div class="flex flex-wrap items-center justify-center gap-4 py-2 border-y border-gray-800 text-xs">
+                            <div class="flex flex-wrap items-center justify-center gap-4 py-2.5 border-y border-[#E6E0D6] text-xs">
                                 <div class="flex items-center gap-1.5">
-                                    <div class="w-4 h-4 rounded bg-gray-800 border border-gray-600"></div>
-                                    <span class="text-gray-400">Disponível</span>
+                                    <div class="w-4 h-4 rounded bg-white border border-[#8C857A]" aria-hidden="true"></div>
+                                    <span class="text-[#4A453E] font-medium">Disponível</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <div class="w-4 h-4 rounded bg-amber-500 border border-amber-400 shadow-sm"></div>
-                                    <span class="text-amber-400 font-bold">Selecionado</span>
+                                    <div class="w-4 h-4 rounded bg-[#FF9800] border border-[#C26200] shadow-sm" aria-hidden="true"></div>
+                                    <span class="text-[#C26200] font-extrabold">Selecionado</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <div class="w-4 h-4 rounded bg-purple-900/60 border border-purple-500/40"></div>
-                                    <span class="text-purple-400">Reservando</span>
+                                    <div class="w-4 h-4 rounded bg-[#F5F3FF] border border-[#C4B5FD]" aria-hidden="true"></div>
+                                    <span class="text-[#6D28D9] font-medium">Reservando</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <div class="w-4 h-4 rounded bg-red-950/60 border border-red-800 text-red-500"></div>
-                                    <span class="text-red-400">Ocupado</span>
+                                    <div class="w-4 h-4 rounded bg-[#FEF2F2] border border-[#FCA5A5]" aria-hidden="true"></div>
+                                    <span class="text-[#B91C1C] font-medium">Ocupado</span>
                                 </div>
                             </div>
 
                             <!-- Interactive Grid -->
-                            <div class="bg-[#0a0f1c]/90 border border-gray-800/80 rounded-2xl p-3 sm:p-5 space-y-2">
-                                <div id="web-seat-scroll-hint" class="hidden text-[11px] text-amber-300/90 font-semibold flex items-center justify-center gap-1.5 pb-1">
-                                    <i class="fas fa-arrows-left-right text-[10px]"></i>
+                            <div class="bg-[#F8F7F4] border border-[#D6D0C6] rounded-2xl p-3 sm:p-5 space-y-2">
+                                <div id="web-seat-scroll-hint" class="hidden text-[11px] text-[#B45309] font-bold flex items-center justify-center gap-1.5 pb-1">
+                                    <i class="fas fa-arrows-left-right text-[10px]" aria-hidden="true"></i>
                                     <span>Deslize lateralmente para visualizar todas as cadeiras</span>
                                 </div>
                                 <div id="web-seat-grid-scroll" class="seat-grid-scroll pb-3 pt-1">
@@ -355,70 +335,71 @@
                             </div>
 
                             <!-- Selected Seats Summary Bar -->
-                            <div id="web-selected-seats-bar" class="p-4 bg-gray-800/60 rounded-2xl border border-gray-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hidden">
+                            <div id="web-selected-seats-bar" class="p-4 bg-[#F8F7F4] rounded-2xl border border-[#D6D0C6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hidden">
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-xs text-gray-400">Assentos selecionados:</p>
-                                    <div id="web-selected-seats-chips" class="flex flex-wrap gap-1.5 mt-1">
+                                    <p class="text-xs font-bold text-[#4A453E]">Assentos selecionados:</p>
+                                    <div id="web-selected-seats-chips" class="flex flex-wrap gap-1.5 mt-1.5">
                                         <!-- Chips e.g. A-1, A-2 -->
                                     </div>
                                 </div>
                                 <div class="shrink-0 text-left sm:text-right">
-                                    <p class="text-xs text-gray-400">Total de cadeiras:</p>
-                                    <p id="web-selected-seats-count" class="text-lg font-black text-amber-400">0</p>
+                                    <p class="text-xs font-bold text-[#4A453E]">Total de cadeiras:</p>
+                                    <p id="web-selected-seats-count" class="text-lg font-black text-[#C26200]">0</p>
                                 </div>
                             </div>
 
                             <!-- Replicate Seats Across Sessions Bar -->
-                            <div id="web-replicate-seats-bar" class="hidden p-4 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl space-y-2.5">
-                                <div class="flex items-center gap-2 text-xs font-bold text-indigo-300 uppercase tracking-wider">
-                                    <i class="fas fa-copy text-indigo-400"></i>
+                            <div id="web-replicate-seats-bar" class="hidden p-4 bg-[#EEF2FF] border border-[#C7D2FE] rounded-2xl space-y-2.5">
+                                <div class="flex items-center gap-2 text-xs font-extrabold text-[#4338CA] uppercase tracking-wider">
+                                    <i class="fas fa-copy" aria-hidden="true"></i>
                                     <span>Replicar cadeiras desta sessão para:</span>
                                 </div>
                                 <div id="web-replicate-seats-buttons" class="seat-pill-list">
                                     <!-- Dynamic replicate buttons -->
                                 </div>
-                                <p id="web-replicate-feedback" class="hidden text-xs font-medium mt-1"></p>
+                                <p id="web-replicate-feedback" aria-live="polite" class="hidden text-xs font-semibold mt-1"></p>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- RIGHT COLUMN: Buy Box Sidebar (Cols 8-12 - Mercado Livre / Amazon Style) -->
+                    <!-- RIGHT COLUMN: Buy Box Sidebar -->
                     <div id="product-right-col" class="lg:col-span-5 min-w-0 lg:sticky lg:top-24 space-y-6">
-                        
+
                         <!-- Main Buy Box Card -->
-                        <div class="bg-[#121929] p-6 rounded-3xl border border-gray-800/90 shadow-2xl space-y-6 relative overflow-hidden">
-                            
-                            <!-- Highlight Gradient Accent -->
-                            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600"></div>
+                        <div class="store-surface-card p-6 space-y-6 relative overflow-hidden">
+
+                            <!-- Highlight Brand Accent -->
+                            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FACC15] via-[#FF9800] to-[#C26200]" aria-hidden="true"></div>
 
                             <!-- Price Container -->
-                            <div class="space-y-2 pb-4 border-b border-gray-800">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Preço de Tabela</span>
-                                    <span id="product-stock-display" class="text-xs font-bold px-2.5 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg">
+                            <div class="space-y-2 pb-4 border-b border-[#E6E0D6]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold text-[#665F56] uppercase tracking-widest">Preço de Tabela</span>
+                                    <span id="product-stock-display" class="text-xs font-bold px-2.5 py-1 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-full">
                                         Em Estoque
                                     </span>
                                 </div>
 
                                 <div class="flex items-baseline gap-3">
-                                    <span id="product-price-regular" class="hidden text-sm text-gray-400 line-through"></span>
-                                    <p id="product-price-display" class="text-3xl sm:text-4xl font-black text-amber-400 tracking-tight">
+                                    <span id="product-price-regular" class="hidden text-sm text-[#665F56] line-through"></span>
+                                    <p id="product-price-display" class="text-3xl sm:text-4xl font-black text-[#C26200] tracking-tight">
                                         <!-- Preço do Produto -->
                                     </p>
                                 </div>
 
-                                <p id="product-half-price-display" class="text-xs font-bold text-purple-300 bg-purple-500/15 px-3 py-1.5 rounded-xl border border-purple-500/30 inline-block hidden">
+                                <p id="product-half-price-display" class="text-xs font-bold text-[#6D28D9] bg-[#F5F3FF] px-3 py-1.5 rounded-xl border border-[#DDD6FE] inline-block hidden">
                                     <!-- Meia-Entrada do Produto -->
                                 </p>
 
-                                <p id="product-lote-display" class="text-xs font-bold text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20 inline-block hidden">
+                                <p id="product-lote-display" class="text-xs font-bold text-[#B45309] bg-[#FFF4E0] px-3 py-1.5 rounded-xl border border-[#F5C57A] inline-block hidden">
                                     <!-- Lote do Produto -->
                                 </p>
 
-                                <div class="pt-2 text-xs text-gray-300 space-y-1 font-medium">
-                                    <p class="text-gray-400 flex items-center gap-1.5">
-                                        <i class="far fa-credit-card"></i> em até <strong class="text-gray-200">12x sem juros</strong> no cartão
+                                <div class="pt-2 text-xs text-[#4A453E] space-y-1 font-medium">
+                                    <p class="flex items-center gap-1.5">
+                                        <i class="far fa-credit-card text-[#C26200]" aria-hidden="true"></i>
+                                        <span>em até <strong class="text-[#111111]">12x sem juros</strong> no cartão</span>
                                     </p>
                                 </div>
                             </div>
@@ -427,66 +408,74 @@
                             <form id="payment-form" class="space-y-6">
 
                                 <!-- Seat Map Notice in Buy Box -->
-                                <div id="seat-map-notice" class="hidden p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-300 flex items-start gap-2.5">
-                                    <i class="fas fa-couch text-amber-400 text-base mt-0.5"></i>
+                                <div id="seat-map-notice" class="hidden p-3.5 bg-[#FFF8EE] border border-[#F5C57A] rounded-2xl text-xs text-[#4A453E] flex items-start gap-2.5">
+                                    <i class="fas fa-couch text-[#C26200] text-base mt-0.5 shrink-0" aria-hidden="true"></i>
                                     <div>
-                                        <strong class="block text-white">Evento com Assentos Marcados</strong>
+                                        <strong class="block text-[#111111] font-extrabold">Evento com Assentos Marcados</strong>
                                         <span>A quantidade e os ingressos são definidos pelas cadeiras que você selecionar no mapa ao lado.</span>
                                     </div>
                                 </div>
-                                
-                                <div id="forms-container" class="space-y-6">
-                                    <!-- Formulários dinâmicos (tamanhos, variações, professores, add-ons) -->
+
+                                <div id="forms-container" class="space-y-5">
+                                    <!-- Formulários dinâmicos -->
                                 </div>
 
                                 <!-- Coupon Section -->
-                                <div class="space-y-2 pt-2 border-t border-gray-800/80">
-                                    <label for="coupon-code" class="block text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between">
-                                        <span><i class="fas fa-ticket-alt text-amber-400 mr-1"></i> Cupom de Desconto</span>
+                                <div class="space-y-2 pt-3 border-t border-[#E6E0D6]">
+                                    <label for="coupon-code" class="block text-xs font-extrabold text-[#4A453E] uppercase tracking-wider">
+                                        <i class="fas fa-ticket-alt text-[#C26200] mr-1" aria-hidden="true"></i> Cupom de Desconto
                                     </label>
-                                    <div class="flex items-center gap-2">
-                                        <input type="text" id="coupon-code" placeholder="CÓDIGO DO CUPOM" class="w-full px-4 py-2.5 rounded-xl bg-gray-900/80 border border-gray-700 text-white font-mono text-sm uppercase focus:outline-none focus:border-amber-500 transition-all">
-                                        <button type="button" id="apply-coupon-btn" class="bg-amber-500 hover:bg-amber-400 text-black font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-md">
+                                    <div class="flex items-stretch gap-2">
+                                        <input
+                                            type="text"
+                                            id="coupon-code"
+                                            name="coupon-code"
+                                            autocomplete="off"
+                                            autocorrect="off"
+                                            autocapitalize="characters"
+                                            spellcheck="false"
+                                            placeholder="CÓDIGO DO CUPOM"
+                                            class="store-input !font-mono !text-sm uppercase"
+                                        >
+                                        <button type="button" id="apply-coupon-btn" class="bg-[#111111] hover:bg-[#27272A] text-white font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-colors shrink-0">
                                             Aplicar
                                         </button>
                                     </div>
-                                    <p id="coupon-status" class="text-xs font-bold"></p>
+                                    <p id="coupon-status" aria-live="polite" class="text-xs font-bold"></p>
                                 </div>
 
                                 <!-- Quantity Selector -->
-                                <div id="quantity-selector-container" class="space-y-2 pt-2">
-                                    <label for="quantity-selector" class="block text-xs font-bold text-gray-400 uppercase tracking-wider">Quantidade</label>
-                                    <div class="flex items-center">
-                                        <select id="quantity-selector" class="w-full px-4 py-3 rounded-xl bg-gray-900/90 border border-gray-700 text-white font-bold focus:outline-none focus:border-amber-500 transition-all text-sm">
-                                            <option value="1">1 unidade</option>
-                                            <option value="2">2 unidades</option>
-                                            <option value="3">3 unidades</option>
-                                            <option value="4">4 unidades</option>
-                                            <option value="5">5 unidades</option>
-                                        </select>
-                                    </div>
+                                <div id="quantity-selector-container" class="space-y-2 pt-1">
+                                    <label for="quantity-selector" class="block text-xs font-extrabold text-[#4A453E] uppercase tracking-wider">Quantidade</label>
+                                    <select id="quantity-selector" name="quantity" class="store-select font-bold text-sm">
+                                        <option value="1">1 unidade</option>
+                                        <option value="2">2 unidades</option>
+                                        <option value="3">3 unidades</option>
+                                        <option value="4">4 unidades</option>
+                                        <option value="5">5 unidades</option>
+                                    </select>
                                 </div>
 
-                                <!-- Buy & Add to Cart Action Buttons -->
-                                <div class="space-y-3 pt-4">
-                                    <button type="submit" id="pay-button" class="w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:to-amber-500 text-black font-black py-4 px-6 rounded-2xl shadow-xl shadow-amber-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] text-base uppercase tracking-wider flex items-center justify-center gap-2">
-                                        <i class="fas fa-bolt text-lg"></i>
+                                <!-- Buy Action Button -->
+                                <div class="space-y-3 pt-2">
+                                    <button type="submit" id="pay-button" class="store-cta-btn w-full py-4 px-6 rounded-2xl text-base uppercase tracking-wider flex items-center justify-center gap-2">
+                                        <i class="fas fa-bolt text-lg" aria-hidden="true"></i>
                                         <span>Comprar Agora</span>
                                     </button>
                                 </div>
                             </form>
 
-                            <p id="form-status" class="text-center text-sm font-bold"></p>
+                            <p id="form-status" aria-live="polite" class="text-center text-sm font-bold"></p>
 
                             <!-- Seller Info Box -->
-                            <div class="pt-4 border-t border-gray-800 text-xs text-gray-400 space-y-1.5">
-                                <div class="flex justify-between">
+                            <div class="pt-4 border-t border-[#E6E0D6] text-xs text-[#4A453E] space-y-1.5">
+                                <div class="flex justify-between gap-2">
                                     <span>Vendido e entregue por:</span>
-                                    <span class="text-gray-200 font-bold">Loja Oficial Kihap</span>
+                                    <span class="text-[#111111] font-bold">Loja Oficial Kihap</span>
                                 </div>
-                                <div class="flex justify-between">
+                                <div class="flex justify-between gap-2">
                                     <span>Envio:</span>
-                                    <span class="text-emerald-400 font-bold">Centro de Distribuição Kihap</span>
+                                    <span class="text-[#15803D] font-bold">Centro de Distribuição Kihap</span>
                                 </div>
                             </div>
                         </div>
@@ -495,12 +484,12 @@
                 </div>
 
                 <!-- Recommended Products Section (Compre Junto) -->
-                <div id="recommended-products-container" class="mt-16 bg-[#121929] p-8 rounded-3xl border border-gray-800/80 shadow-xl space-y-6 hidden">
-                    <div class="flex items-center justify-between border-b border-gray-800 pb-4">
-                        <h2 class="text-2xl font-black text-white flex items-center gap-2">
-                            <i class="fas fa-cubes text-amber-400"></i> Aproveite e Compre Junto
+                <div id="recommended-products-container" class="mt-12 store-surface-card p-6 sm:p-8 space-y-6 hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E0D6] pb-4">
+                        <h2 class="store-section-title text-[#111111] flex items-center gap-2">
+                            <i class="fas fa-cubes text-[#C26200]" aria-hidden="true"></i> Aproveite e Compre Junto
                         </h2>
-                        <span class="text-xs text-gray-400">Produtos sugeridos pelos mestres Kihap</span>
+                        <span class="text-xs font-semibold text-[#4A453E]">Produtos sugeridos pelos mestres Kihap</span>
                     </div>
 
                     <div id="recommended-products-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -512,76 +501,102 @@
         </section>
     </main>
 
+    <!-- Native Mobile Menu Dialog -->
+    <dialog id="store-mobile-dialog" class="store-mobile-dialog" aria-labelledby="mobile-drawer-title">
+        <div class="p-6 flex flex-col justify-between h-full">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-4 border-b border-[#D6D0C6]">
+                    <div class="flex items-center gap-2">
+                        <img src="/imgs/logo.png" alt="Kihap" class="h-6 w-auto store-logo-dark">
+                        <span id="mobile-drawer-title" class="text-xs font-black uppercase tracking-widest text-[#C26200]">Store</span>
+                    </div>
+                    <button type="button" id="store-mobile-close-btn" class="w-10 h-10 rounded-xl bg-[#F2EFEA] text-[#111111] flex items-center justify-center hover:bg-[#E6E0D6] transition-colors" aria-label="Fechar menu">
+                        <i class="fas fa-times text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav aria-label="Menu móvel" class="flex flex-col space-y-1.5">
+                    <a href="/" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Início</a>
+                    <a href="/store.html" class="px-4 py-3 rounded-xl font-extrabold text-[#111111] bg-[#FFF4E0] border border-[#F5C57A]">Loja Oficial</a>
+                    <a href="/cart.html" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Meu Carrinho</a>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[#D6D0C6]">
+                <a href="/artes-marciais.html" class="store-cta-btn w-full py-3.5 px-4 rounded-xl text-center text-sm uppercase tracking-wider block">
+                    Conhecer Programas
+                </a>
+            </div>
+        </div>
+    </dialog>
+
     <!-- Footer -->
     <div id="footer-container"></div>
 
-    <!-- Swiper JS -->
-    <script src="https://unpkg.com/swiper/swiper-bundle.min.js"></script>
     <script src="js/script.js?v=3.2"></script>
-    <script type="module" src="js/cart.js?v=3.2"></script>
-    <script type="module" src="js/produto.js?v=4.3"></script>
+    <script type="module" src="js/store-ui.js"></script>
+    <script type="module" src="js/cart.js?v=4.0"></script>
+    <script type="module" src="js/produto.js?v=5.0"></script>
 
     <!-- Dynamic Form Template -->
     <template id="form-template">
-        <div class="form-instance border border-gray-800 bg-[#0e1424] p-5 rounded-2xl space-y-4">
-            <h3 class="text-sm font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2 form-instance-title">
-                <i class="fas fa-layer-group text-xs"></i> Opção <span class="form-instance-number">1</span>
+        <div class="form-instance border border-[#D6D0C6] bg-[#F8F7F4] p-4 sm:p-5 rounded-2xl space-y-4">
+            <h3 class="text-sm font-extrabold text-[#111111] uppercase tracking-wider flex flex-wrap items-center gap-2 form-instance-title">
+                <i class="fas fa-layer-group text-xs text-[#C26200]" aria-hidden="true"></i> Opção <span class="form-instance-number">1</span>
             </h3>
-            
+
             <div class="grid grid-cols-1 gap-4">
                 <!-- Seletor de Tipo de Ingresso (Inteira vs Meia-Entrada) -->
                 <div class="ticket-type-container hidden">
-                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1.5 flex items-center gap-1.5">
-                        <i class="fas fa-ticket-alt text-amber-400"></i> Tipo de Ingresso
-                    </label>
+                    <span class="block text-xs font-extrabold text-[#4A453E] uppercase mb-1.5 flex items-center gap-1.5">
+                        <i class="fas fa-ticket-alt text-[#C26200]" aria-hidden="true"></i> Tipo de Ingresso
+                    </span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <label class="ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border border-amber-500 bg-amber-500/10 cursor-pointer transition-all">
+                        <label class="ticket-type-label-inteira flex items-center justify-between p-3 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] cursor-pointer transition-all">
                             <div class="flex items-center gap-2">
-                                <input type="radio" name="ticket-type" value="inteira" checked class="w-4 h-4 text-amber-500 focus:ring-0">
-                                <span class="text-xs font-bold text-white">Inteira</span>
+                                <input type="radio" name="ticket-type" value="inteira" checked class="w-4 h-4">
+                                <span class="text-xs font-bold text-[#111111]">Inteira</span>
                             </div>
-                            <span class="text-xs font-black text-amber-400 ticket-price-inteira">R$ 0,00</span>
+                            <span class="text-xs font-black text-[#C26200] ticket-price-inteira">R$ 0,00</span>
                         </label>
-                        <label class="ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border border-gray-700 bg-gray-900 cursor-pointer hover:border-gray-600 transition-all">
+                        <label class="ticket-type-label-meia flex items-center justify-between p-3 rounded-xl border-2 border-[#D6D0C6] bg-white cursor-pointer hover:border-[#8C857A] transition-all">
                             <div class="flex items-center gap-2">
-                                <input type="radio" name="ticket-type" value="meia" class="w-4 h-4 text-purple-500 focus:ring-0">
-                                <span class="text-xs font-bold text-white">Meia-Entrada</span>
+                                <input type="radio" name="ticket-type" value="meia" class="w-4 h-4">
+                                <span class="text-xs font-bold text-[#111111]">Meia-Entrada</span>
                             </div>
-                            <span class="text-xs font-black text-purple-400 ticket-price-meia">R$ 0,00</span>
+                            <span class="text-xs font-black text-[#6D28D9] ticket-price-meia">R$ 0,00</span>
                         </label>
                     </div>
                 </div>
 
                 <div class="price-variant-selector-container hidden">
-                    <label for="price-variant-selector" class="block text-xs font-bold text-gray-400 uppercase mb-1.5 variants-label">Opção / Variação</label>
-                    <select name="price-variant-selector" class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white font-medium focus:outline-none focus:border-amber-500 transition-all text-sm">
+                    <label for="price-variant-selector" class="block text-xs font-extrabold text-[#4A453E] uppercase mb-1.5 variants-label">Opção / Variação</label>
+                    <select name="price-variant-selector" class="store-select text-sm font-medium">
                         <!-- Options populated dynamically -->
                     </select>
                 </div>
-                
+
                 <div class="kit-options-container hidden grid grid-cols-1 gap-4">
                     <!-- Dynamic selects for kit items -->
                 </div>
-                
-                <div class="addons-options-container hidden grid grid-cols-1 gap-3.5 mt-2">
+
+                <div class="addons-options-container hidden grid grid-cols-1 gap-3 mt-1">
                     <!-- Dynamic checkboxes for addons -->
                 </div>
-                
-                <div class="size-selector-container hidden mb-2">
-                    <label for="size-selector" class="block text-xs font-bold text-gray-400 uppercase mb-1.5 sizes-label">Escolha o Tamanho</label>
-                    <select name="size-selector" class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white font-medium focus:outline-none focus:border-amber-500 transition-all text-sm">
+
+                <div class="size-selector-container hidden">
+                    <label for="size-selector" class="block text-xs font-extrabold text-[#4A453E] uppercase mb-1.5 sizes-label">Escolha o Tamanho</label>
+                    <select name="size-selector" class="store-select text-sm font-medium">
                         <!-- Sizes populated dynamically -->
                     </select>
                 </div>
-                
+
                 <div class="age-container hidden">
-                    <label for="idade" class="block text-xs font-bold text-gray-400 uppercase mb-1.5">Idade do Aluno</label>
-                    <input type="number" name="idade" placeholder="Informe a idade em anos" class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 transition-all text-sm">
+                    <label for="idade" class="block text-xs font-extrabold text-[#4A453E] uppercase mb-1.5">Idade do Aluno</label>
+                    <input type="number" name="idade" min="1" max="120" inputmode="numeric" placeholder="Informe a idade em anos" class="store-input text-sm">
                 </div>
-                
+
                 <div class="professor-container hidden">
-                    <label for="professor-selector" class="block text-xs font-bold text-gray-400 uppercase mb-1.5">Professor Responsável</label>
-                    <select name="professor-selector" class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white font-medium focus:outline-none focus:border-amber-500 transition-all text-sm">
+                    <label for="professor-selector" class="block text-xs font-extrabold text-[#4A453E] uppercase mb-1.5">Professor Responsável</label>
+                    <select name="professor-selector" class="store-select text-sm font-medium">
                         <option value="">Selecione o Professor</option>
                     </select>
                 </div>

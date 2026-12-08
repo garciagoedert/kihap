@@ -2,65 +2,129 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
     <!-- Permissões de Rede Universais (CSP) para Web e Mobile -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost http://localhost ws: wss: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https:; frame-src 'self' https:; connect-src 'self' capacitor://localhost http://localhost ws: wss: https:;">
-    
-    
-    
-    
-    
-    
-    
+    <meta name="theme-color" content="#F8F7F4">
     <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
     <title>Kihap - Compra Confirmada!</title>
 
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-    
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/store-theme.css">
 </head>
-<body class="antialiased bg-gray-900 text-gray-200">
+<body class="antialiased bg-[#F8F7F4] text-[#111111] min-h-screen flex flex-col justify-between">
 
-    <!-- Header -->
-    <div id="header-container"></div>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo principal</a>
 
-    <main class="py-16">
-        <section class="container mx-auto px-6 text-center">
-            <h1 class="text-4xl md:text-5xl font-black uppercase font-title mb-8">
-                Compra <span class="text-green-500">Confirmada!</span>
-            </h1>
+    <!-- Header Light Mode Kihap Store -->
+    <header class="store-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+            <a href="/" class="shrink-0 inline-flex items-center gap-2.5 rounded-xl py-1 pr-2" aria-label="Kihap — Página inicial">
+                <img src="/imgs/logo.png" alt="Kihap" width="112" height="28" class="h-6 sm:h-7 w-auto store-logo-dark">
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-[#111111] text-[#FACC15]">Store</span>
+            </a>
 
-            <div class="max-w-2xl mx-auto bg-gray-800 p-8 rounded-lg shadow-xl">
-                <p class="text-lg text-gray-300 mb-6">
+            <nav aria-label="Navegação da Store" class="hidden md:flex items-center gap-1">
+                <a href="/" class="store-nav-link">Início</a>
+                <a href="/store.html" class="store-nav-link">Loja</a>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="/store.html" class="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] hover:bg-[#FFF8EE] transition-colors text-xs font-extrabold">
+                    <i class="fas fa-store text-[#C26200]" aria-hidden="true"></i>
+                    <span>Voltar à Loja</span>
+                </a>
+
+                <button
+                    type="button"
+                    id="store-mobile-menu-btn"
+                    aria-label="Abrir menu de navegação"
+                    aria-expanded="false"
+                    aria-controls="store-mobile-dialog"
+                    class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-[#D6D0C6] text-[#111111] hover:border-[#FF9800] transition-colors"
+                >
+                    <i class="fas fa-bars text-base" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="conteudo" class="flex-grow py-12 sm:py-16 flex items-center">
+        <section class="max-w-2xl mx-auto px-4 sm:px-6 text-center w-full">
+            <div class="store-surface-card p-8 sm:p-10 space-y-6 relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#15803D] via-[#FF9800] to-[#FACC15]" aria-hidden="true"></div>
+
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#ECFDF5] border border-[#86EFAC] text-[#15803D] flex items-center justify-center text-3xl">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                </div>
+
+                <h1 class="store-display-title uppercase text-[#111111]">
+                    Compra <span class="text-[#15803D]">Confirmada!</span>
+                </h1>
+
+                <p id="purchase-status-message" aria-live="polite" class="text-base sm:text-lg font-semibold text-[#111111]">
                     Parabéns! Sua compra foi realizada com sucesso.
                 </p>
-                <p class="text-lg text-gray-300 mb-8">
-                    Em breve, você receberá mais informações por e-mail.
+                <p class="text-sm sm:text-base text-[#4A453E]">
+                    Em breve, você receberá todos os detalhes e comprovantes por e-mail.
                 </p>
 
                 <!-- QR Code Container -->
-                <div id="ticket-container" class="hidden mt-8 text-center">
-                    <h2 class="text-2xl font-bold mb-4">Seu Ingresso Digital</h2>
-                    <div id="qrcode" class="flex justify-center mb-4"></div>
-                    <p class="text-gray-400 mb-4">Apresente este QR Code no dia do evento.</p>
-                    <button id="download-ticket-btn" class="bg-green-500 text-white font-bold py-3 px-8 rounded-lg hover:bg-green-600 transition text-lg inline-block">
-                        Baixar Ingresso
+                <div id="ticket-container" class="hidden pt-6 border-t border-[#E6E0D6] text-center space-y-4">
+                    <h2 class="store-section-title text-[#111111]">Seu Ingresso Digital</h2>
+                    <div id="qrcode" class="flex justify-center"></div>
+                    <p class="text-sm text-[#4A453E]">Apresente este QR Code no dia do evento.</p>
+                    <button type="button" id="download-ticket-btn" class="inline-flex items-center justify-center gap-2 bg-[#15803D] hover:bg-[#166534] text-white font-extrabold py-3.5 px-7 rounded-xl transition-colors text-base shadow-sm">
+                        <i class="fas fa-download" aria-hidden="true"></i> Baixar Ingresso
                     </button>
                 </div>
 
-                <a href="/" class="mt-8 bg-yellow-500 text-black font-bold py-3 px-8 rounded-lg hover:bg-yellow-600 transition text-lg inline-block">
-                    Voltar para a Página Inicial
-                </a>
+                <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a href="/" class="store-cta-btn inline-flex items-center justify-center gap-2 py-3.5 px-7 rounded-xl text-sm uppercase tracking-wider w-full sm:w-auto">
+                        Voltar para a Página Inicial
+                    </a>
+                    <a href="/store.html" class="inline-flex items-center justify-center gap-2 bg-white border border-[#D6D0C6] text-[#111111] font-bold py-3.5 px-7 rounded-xl hover:bg-[#F2EFEA] transition-colors text-sm w-full sm:w-auto">
+                        Explorar a Loja
+                    </a>
+                </div>
             </div>
         </section>
     </main>
+
+    <!-- Native Mobile Menu Dialog -->
+    <dialog id="store-mobile-dialog" class="store-mobile-dialog" aria-labelledby="mobile-drawer-title">
+        <div class="p-6 flex flex-col justify-between h-full">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-4 border-b border-[#D6D0C6]">
+                    <div class="flex items-center gap-2">
+                        <img src="/imgs/logo.png" alt="Kihap" class="h-6 w-auto store-logo-dark">
+                        <span id="mobile-drawer-title" class="text-xs font-black uppercase tracking-widest text-[#C26200]">Store</span>
+                    </div>
+                    <button type="button" id="store-mobile-close-btn" class="w-10 h-10 rounded-xl bg-[#F2EFEA] text-[#111111] flex items-center justify-center hover:bg-[#E6E0D6] transition-colors" aria-label="Fechar menu">
+                        <i class="fas fa-times text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav aria-label="Menu móvel" class="flex flex-col space-y-1.5">
+                    <a href="/" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Início</a>
+                    <a href="/store.html" class="px-4 py-3 rounded-xl font-bold text-[#111111] hover:bg-[#F2EFEA] transition-colors">Loja Oficial</a>
+                </nav>
+            </div>
+            <div class="pt-4 border-t border-[#D6D0C6]">
+                <a href="/store.html" class="store-cta-btn w-full py-3.5 px-4 rounded-xl text-center text-sm uppercase tracking-wider block">
+                    Ir para a Loja
+                </a>
+            </div>
+        </div>
+    </dialog>
 
     <!-- Footer -->
     <div id="footer-container"></div>
 
     <script src="js/script.js"></script>
+    <script type="module" src="js/store-ui.js"></script>
     <script type="module">
         import { db } from './intranet/firebase-config.js';
         import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -73,7 +137,7 @@
             const collectionStatus = urlParams.get('collection_status');
             const cieloOrderNumber = urlParams.get('cielo_order') || urlParams.get('cielo_order_number');
 
-            const statusMessage = document.querySelector('.text-lg.text-gray-300.mb-6');
+            const statusMessage = document.getElementById('purchase-status-message');
             const ticketContainer = document.getElementById('ticket-container');
             const qrcodeContainer = document.getElementById('qrcode');
             const downloadBtn = document.getElementById('download-ticket-btn');
@@ -81,10 +145,10 @@
             const paymentId = sessionId || pagarmeOrderId || preferenceId || cieloOrderNumber;
             if (paymentId) {
                 statusMessage.textContent = 'Verificando seu pagamento...';
-                
+
                 const verifyUrl = 'https://us-central1-intranet-kihap.cloudfunctions.net/verifyPayment';
                 let payload = {};
-                
+
                 if (sessionId) payload = { sessionId: sessionId };
                 else if (pagarmeOrderId) payload = { pagarme_order_id: pagarmeOrderId };
                 else if (preferenceId) payload = { preference_id: preferenceId, collection_status: collectionStatus };
@@ -119,8 +183,7 @@
                             } else {
                                 statusMessage.textContent = 'Parabéns! Sua compra foi realizada com sucesso.';
                             }
-                            
-                            // Pega o primeiro ID para verificar se é um ingresso e mostrar um QR code de exemplo
+
                             const firstSaleId = data.saleIds[0];
                             const saleRef = doc(db, 'inscricoesFaixaPreta', firstSaleId);
                             const saleSnap = await getDoc(saleRef);
@@ -131,37 +194,33 @@
                                 const productSnap = await getDoc(productRef);
 
                                 if (productSnap.exists() && (productSnap.data().isTicket || saleData.seatId)) {
-                                    // Se tiver cadeira marcada, exibe com destaque
                                     if (saleData.seatId) {
                                         const seatNotice = document.createElement('div');
-                                        seatNotice.className = 'mb-6 p-4 bg-gray-900 border-2 border-amber-500 rounded-2xl inline-block shadow-lg text-center';
+                                        seatNotice.className = 'p-5 bg-[#FFFBEB] border-2 border-[#FF9800] rounded-2xl inline-block shadow-sm text-center';
                                         seatNotice.innerHTML = `
-                                            <span class="text-xs uppercase font-extrabold text-amber-400 block tracking-wider mb-1">
-                                                <i class="fas fa-couch mr-1"></i> Assento Marcado
+                                            <span class="text-xs uppercase font-black text-[#B45309] block tracking-wider mb-1">
+                                                <i class="fas fa-couch mr-1" aria-hidden="true"></i> Assento Marcado
                                             </span>
-                                            <div class="text-3xl font-black text-white tracking-wide">Cadeira ${saleData.seatId}</div>
-                                            ${saleData.locationName ? `<div class="text-xs text-purple-300 font-bold mt-1.5"><i class="fas fa-map-marker-alt mr-1"></i> ${saleData.locationName}${saleData.locationVenue ? ` - ${saleData.locationVenue}` : ''}</div>` : ''}
-                                            ${saleData.sessionLabel ? `<div class="text-xs text-blue-300 font-bold mt-1.5"><i class="fas fa-calendar-alt mr-1"></i> ${saleData.sessionLabel}</div>` : ''}
+                                            <div class="text-3xl font-black text-[#111111] tracking-wide">Cadeira ${saleData.seatId}</div>
+                                            ${saleData.locationName ? `<div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-xs text-[#6D28D9] font-bold mt-2"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> ${saleData.locationName}${saleData.locationVenue ? ` - ${saleData.locationVenue}` : ''}</div>` : ''}
+                                            ${saleData.sessionLabel ? `<div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs text-[#1D4ED8] font-bold mt-1.5 ml-1"><i class="fas fa-calendar-alt" aria-hidden="true"></i> ${saleData.sessionLabel}</div>` : ''}
                                         `;
                                         ticketContainer.insertBefore(seatNotice, qrcodeContainer);
                                     }
 
-                                    // Gera o QR Code para o primeiro ingresso
                                     const qr = qrcode(0, 'L');
                                     qr.addData(firstSaleId);
                                     qr.make();
-                                    qrcodeContainer.innerHTML = qr.createImgTag(8, 16);
+                                    qrcodeContainer.innerHTML = `<div class="p-4 bg-white border border-[#D6D0C6] rounded-2xl shadow-sm inline-block">${qr.createImgTag(8, 16)}</div>`;
                                     ticketContainer.classList.remove('hidden');
 
-                                    // Adiciona uma nota se houver múltiplos ingressos
                                     if (data.saleIds.length > 1) {
                                         const note = document.createElement('p');
                                         note.textContent = 'Este é o seu primeiro ingresso. Os demais foram enviados para o seu e-mail.';
-                                        note.className = 'text-gray-400 mt-4';
+                                        note.className = 'text-sm text-[#4A453E] font-medium';
                                         ticketContainer.insertBefore(note, downloadBtn);
                                     }
 
-                                    // Funcionalidade de download
                                     downloadBtn.addEventListener('click', () => {
                                         const qrImage = qrcodeContainer.querySelector('img');
                                         const link = document.createElement('a');

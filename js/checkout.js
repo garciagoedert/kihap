@@ -131,31 +131,31 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cardIndicator = paymentCardCard.querySelector('.radio-indicator');
 
             if (selectedPaymentMethod === 'pix') {
-                paymentPixCard.className = 'relative flex items-center p-4 rounded-xl border-2 border-yellow-500 bg-gray-700/60 cursor-pointer transition-all';
-                paymentCardCard.className = 'relative flex items-center p-4 rounded-xl border-2 border-gray-700 bg-gray-800/40 cursor-pointer transition-all hover:bg-gray-700/30';
+                paymentPixCard.className = 'store-choice-card relative flex items-center p-4 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] cursor-pointer transition-all';
+                paymentCardCard.className = 'store-choice-card relative flex items-center p-4 rounded-xl border-2 border-[#D6D0C6] bg-white cursor-pointer transition-all hover:border-[#8C857A]';
                 if (pixDot) pixDot.classList.remove('hidden');
-                if (pixIndicator) { pixIndicator.classList.add('border-yellow-500'); pixIndicator.classList.remove('border-gray-600'); }
+                if (pixIndicator) { pixIndicator.classList.add('border-[#FF9800]'); pixIndicator.classList.remove('border-[#8C857A]'); }
                 if (cardDot) cardDot.classList.add('hidden');
-                if (cardIndicator) { cardIndicator.classList.remove('border-yellow-500'); cardIndicator.classList.add('border-gray-600'); }
+                if (cardIndicator) { cardIndicator.classList.remove('border-[#FF9800]'); cardIndicator.classList.add('border-[#8C857A]'); }
             } else {
-                paymentCardCard.className = 'relative flex items-center p-4 rounded-xl border-2 border-yellow-500 bg-gray-700/60 cursor-pointer transition-all';
-                paymentPixCard.className = 'relative flex items-center p-4 rounded-xl border-2 border-gray-700 bg-gray-800/40 cursor-pointer transition-all hover:bg-gray-700/30';
+                paymentCardCard.className = 'store-choice-card relative flex items-center p-4 rounded-xl border-2 border-[#FF9800] bg-[#FFF8EE] cursor-pointer transition-all';
+                paymentPixCard.className = 'store-choice-card relative flex items-center p-4 rounded-xl border-2 border-[#D6D0C6] bg-white cursor-pointer transition-all hover:border-[#8C857A]';
                 if (cardDot) cardDot.classList.remove('hidden');
-                if (cardIndicator) { cardIndicator.classList.add('border-yellow-500'); cardIndicator.classList.remove('border-gray-600'); }
+                if (cardIndicator) { cardIndicator.classList.add('border-[#FF9800]'); cardIndicator.classList.remove('border-[#8C857A]'); }
                 if (pixDot) pixDot.classList.add('hidden');
-                if (pixIndicator) { pixIndicator.classList.remove('border-yellow-500'); pixIndicator.classList.add('border-gray-600'); }
+                if (pixIndicator) { pixIndicator.classList.remove('border-[#FF9800]'); pixIndicator.classList.add('border-[#8C857A]'); }
             }
         }
 
         if (pixBadge && (hasExplicitPixPrice || (paymentSettings.pixDiscountEnabled && Number(paymentSettings.pixDiscountPercentage) > 0))) {
             const pct = paymentSettings.pixDiscountPercentage;
             pixBadge.textContent = hasExplicitPixPrice ? 'Preço Especial no Pix' : `${pct}% de Desconto`;
-            pixBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-green-500 text-black uppercase tracking-wider animate-pulse';
+            pixBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-[#15803D] text-white uppercase tracking-wider';
             if (pixSubtitle) {
                 pixSubtitle.textContent = hasExplicitPixPrice 
                     ? 'Desconto exclusivo no Pix já configurado neste pedido!' 
                     : `Pague via Pix e ganhe ${pct}% de desconto imediato`;
-                pixSubtitle.className = 'text-xs text-green-400 font-semibold mt-0.5';
+                pixSubtitle.className = 'text-xs text-[#15803D] font-bold mt-0.5';
             }
         }
 
@@ -186,11 +186,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const pct = Number(paymentSettings.pixDiscountPercentage);
                     if (pixBadge) {
                         pixBadge.textContent = `${pct}% de Desconto`;
-                        pixBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-green-500 text-black uppercase tracking-wider animate-pulse';
+                        pixBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-[#15803D] text-white uppercase tracking-wider';
                     }
                     if (pixSubtitle) {
                         pixSubtitle.textContent = `Pague via Pix e ganhe ${pct}% de desconto imediato`;
-                        pixSubtitle.className = 'text-xs text-green-400 font-semibold mt-0.5';
+                        pixSubtitle.className = 'text-xs text-[#15803D] font-bold mt-0.5';
                     }
                 }
             }
@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         summaryItemsContainer.innerHTML = '';
         items.forEach(item => {
             const el = document.createElement('div');
-            el.className = 'flex justify-between items-start text-sm border-b border-gray-700/50 pb-3 mb-3 last:border-0';
+            el.className = 'flex justify-between items-start gap-3 text-sm border-b border-[#E6E0D6] pb-3.5 mb-3.5 last:border-0 last:pb-0 last:mb-0';
             
             let itemDetails = '';
             item.formDataList.forEach((form, idx) => {
@@ -222,13 +222,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const seatsList = (item.seats && item.seats.length > 0) ? item.seats.join(', ') : item.formDataList.map(f => f.seatId).filter(Boolean).join(', ');
                 const meiaCount = item.formDataList ? item.formDataList.filter(f => f.ticketType === 'meia').length : 0;
                 const inteiraCount = item.formDataList ? item.formDataList.filter(f => f.ticketType === 'inteira').length : 0;
-                const ticketTypeBadge = meiaCount > 0 ? `<span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-xs font-semibold"><i class="fas fa-graduation-cap mr-1"></i> ${meiaCount}x Meia-Entrada${inteiraCount > 0 ? `, ${inteiraCount}x Inteira` : ''}</span>` : '';
+                const ticketTypeBadge = meiaCount > 0 ? `<span class="px-2 py-0.5 bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE] rounded-md text-xs font-bold"><i class="fas fa-graduation-cap mr-1" aria-hidden="true"></i>${meiaCount}x Meia-Entrada${inteiraCount > 0 ? `, ${inteiraCount}x Inteira` : ''}</span>` : '';
 
                 seatInfoHtml = `
-                    <div class="mt-1 flex flex-wrap gap-1 items-center">
-                        ${item.locationName ? `<span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-xs font-semibold"><i class="fas fa-map-marker-alt mr-1"></i> ${item.locationName}${item.locationVenue ? ` - ${item.locationVenue}` : ''}</span>` : ''}
-                        ${item.sessionLabel ? `<span class="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded text-xs font-semibold"><i class="fas fa-calendar-day mr-1"></i> ${item.sessionLabel}</span>` : ''}
-                        ${seatsList ? `<span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded text-xs font-black"><i class="fas fa-couch mr-1"></i> Cadeira(s): ${seatsList}</span>` : ''}
+                    <div class="mt-1.5 flex flex-wrap gap-1.5 items-center">
+                        ${item.locationName ? `<span class="px-2 py-0.5 bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE] rounded-md text-xs font-bold"><i class="fas fa-map-marker-alt mr-1" aria-hidden="true"></i>${item.locationName}${item.locationVenue ? ` - ${item.locationVenue}` : ''}</span>` : ''}
+                        ${item.sessionLabel ? `<span class="px-2 py-0.5 bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] rounded-md text-xs font-bold"><i class="fas fa-calendar-day mr-1" aria-hidden="true"></i>${item.sessionLabel}</span>` : ''}
+                        ${seatsList ? `<span class="px-2 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-md text-xs font-black"><i class="fas fa-couch mr-1" aria-hidden="true"></i>Cadeira(s): ${seatsList}</span>` : ''}
                         ${ticketTypeBadge}
                     </div>
                 `;
@@ -247,12 +247,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             el.innerHTML = `
-                <div>
-                    <p class="font-bold text-white">${item.productName}</p>
-                    <p class="text-xs text-gray-400">Qtd: ${item.formDataList.length} ${itemDetails ? `| ${itemDetails}` : ''}</p>
+                <div class="min-w-0">
+                    <p class="font-extrabold text-[#111111]">${item.productName}</p>
+                    <p class="text-xs text-[#4A453E]">Qtd: ${item.formDataList.length} ${itemDetails ? `| ${itemDetails}` : ''}</p>
                     ${seatInfoHtml}
                 </div>
-                <span class="font-semibold text-gray-300">${priceText}</span>
+                <span class="font-black text-[#C26200] shrink-0">${priceText}</span>
             `;
             summaryItemsContainer.appendChild(el);
         });
@@ -284,7 +284,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (diff <= 0) {
                 timerDisplay.textContent = 'EXPIRADO';
-                timerDisplay.classList.add('text-red-500');
+                timerDisplay.classList.add('text-[#B91C1C]');
                 return;
             }
 
@@ -327,18 +327,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const isGroupedMultiSession = linkedFreeForms.length > 0;
 
                 const seatBadge = (!isGroupedMultiSession && assignedSeat) ? `
-                    <span class="px-2.5 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-lg text-xs font-black normal-case ml-2">
-                        <i class="fas fa-couch mr-1"></i> Cadeira ${assignedSeat}${sessionTag ? ` (${sessionTag})` : ''}
+                    <span class="px-2.5 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-lg text-xs font-black normal-case ml-2">
+                        <i class="fas fa-couch mr-1" aria-hidden="true"></i>Cadeira ${assignedSeat}${sessionTag ? ` (${sessionTag})` : ''}
                     </span>
                 ` : '';
 
                 const isExtra = Boolean(form.isExtraTicket);
                 const titleLabel = isExtra ? `Ingresso Adicional ${participantIndex}` : `Participante ${participantIndex}`;
                 const roleBadge = isExtra
-                    ? `<span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-bold normal-case ml-2"><i class="fas fa-ticket-alt mr-1"></i> Acompanhante</span>`
-                    : (item.hasExtraTicketPrice ? `<span class="px-2 py-0.5 bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 rounded-lg text-xs font-bold normal-case ml-2"><i class="fas fa-user-graduate mr-1"></i> Graduando</span>` : '');
+                    ? `<span class="px-2 py-0.5 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-lg text-xs font-bold normal-case ml-2"><i class="fas fa-ticket-alt mr-1" aria-hidden="true"></i>Acompanhante</span>`
+                    : (item.hasExtraTicketPrice ? `<span class="px-2 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-lg text-xs font-bold normal-case ml-2"><i class="fas fa-user-graduate mr-1" aria-hidden="true"></i>Graduando</span>` : '');
                 const groupedMultiBadge = isGroupedMultiSession
-                    ? `<span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-black normal-case ml-2"><i class="fas fa-layer-group mr-1"></i> ${1 + linkedFreeForms.length} sessões • Paga 1x</span>`
+                    ? `<span class="px-2 py-0.5 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-lg text-xs font-black normal-case ml-2"><i class="fas fa-layer-group mr-1" aria-hidden="true"></i>${1 + linkedFreeForms.length} sessões • Paga 1x</span>`
                     : '';
 
                 let multiSessionsListHtml = '';
@@ -349,13 +349,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const sName = entry.form.sessionLabel || entry.form.sessionName || 'Sessão';
                         const seatCode = entry.form.seatId || '-';
                         const rowBadge = entry.isFree
-                            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Incluso • R$ 0,00</span>`
-                            : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">${eIdx + 1}ª sessão</span>`;
+                            ? `<span class="px-2 py-0.5 rounded bg-[#DCFCE7] text-[#166534] text-[10px] font-black">Incluso • R$ 0,00</span>`
+                            : `<span class="px-2 py-0.5 rounded bg-[#FFF4E0] text-[#B45309] text-[10px] font-black">${eIdx + 1}ª sessão</span>`;
                         return `
-                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-900/70 border ${entry.isFree ? 'border-emerald-500/30' : 'border-amber-500/30'}">
+                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border ${entry.isFree ? 'border-[#86EFAC]' : 'border-[#F5C57A]'}">
                                 <div class="text-xs">
-                                    <span class="font-bold text-white">${sName}</span>
-                                    <span class="text-gray-400 ml-1">• Cadeira <strong class="${entry.isFree ? 'text-emerald-300' : 'text-amber-400'}">${seatCode}</strong></span>
+                                    <span class="font-bold text-[#111111]">${sName}</span>
+                                    <span class="text-[#4A453E] ml-1">• Cadeira <strong class="${entry.isFree ? 'text-[#15803D]' : 'text-[#C26200]'}">${seatCode}</strong></span>
                                 </div>
                                 ${rowBadge}
                             </div>
@@ -363,9 +363,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }).join('');
 
                     multiSessionsListHtml = `
-                        <div class="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-2">
-                            <p class="text-[11px] font-black text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fas fa-layer-group"></i> Sessões e cadeiras incluídas neste ingresso:
+                        <div class="p-3.5 bg-[#ECFDF5] border border-[#86EFAC] rounded-xl space-y-2">
+                            <p class="text-[11px] font-black text-[#15803D] uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fas fa-layer-group" aria-hidden="true"></i> Sessões e cadeiras incluídas neste ingresso:
                             </p>
                             <div class="space-y-1.5">${rowsHtml}</div>
                         </div>
@@ -373,19 +373,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     const altInputsHtml = linkedFreeForms.map((entry) => {
                         const sLabel = entry.form.sessionName || entry.form.sessionLabel || 'Outra sessão';
+                        const altId = `alt-name-${itemIdx}-${entry.formIdx}`;
                         return `
                             <div>
-                                <label class="block text-[11px] font-medium text-gray-400 mb-1">Nome em ${sLabel} (Cadeira ${entry.form.seatId || '-'})</label>
-                                <input type="text" name="participant-name" data-item="${itemIdx}" data-form="${entry.formIdx}" placeholder="Deixe em branco para manter o mesmo nome" class="w-full px-3 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                <label for="${altId}" class="block text-[11px] font-bold text-[#4A453E] mb-1">Nome em ${sLabel} (Cadeira ${entry.form.seatId || '-'})</label>
+                                <input id="${altId}" type="text" name="participant-name" data-item="${itemIdx}" data-form="${entry.formIdx}" placeholder="Deixe em branco para manter o mesmo nome" class="store-input !min-block-size-[40px] !py-2 !text-xs">
                             </div>
                         `;
                     }).join('');
 
                     multiAltNamesHtml = `
-                        <p class="text-[11px] text-emerald-300/80 mt-1"><i class="fas fa-info-circle mr-1"></i> Este nome será usado em todas as ${1 + linkedFreeForms.length} sessões incluídas sem custo adicional.</p>
+                        <p class="text-[11px] text-[#15803D] font-medium mt-1.5"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i>Este nome será usado em todas as ${1 + linkedFreeForms.length} sessões incluídas sem custo adicional.</p>
                         <details class="mt-2">
-                            <summary class="text-xs font-semibold text-blue-400 hover:text-blue-300 cursor-pointer select-none">Outra pessoa ocupará alguma sessão?</summary>
-                            <div class="mt-2.5 p-3 rounded-lg bg-gray-900/50 border border-gray-700 space-y-2.5">
+                            <summary class="text-xs font-bold text-[#1D4ED8] hover:text-[#1E40AF] cursor-pointer select-none">Outra pessoa ocupará alguma sessão?</summary>
+                            <div class="mt-2.5 p-3 rounded-xl bg-white border border-[#D6D0C6] space-y-2.5">
                                 ${altInputsHtml}
                             </div>
                         </details>
@@ -393,21 +394,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 const block = document.createElement('div');
-                block.className = 'bg-gray-700/30 p-6 rounded-xl border border-gray-600 space-y-4';
+                block.className = 'bg-[#F8F7F4] p-5 sm:p-6 rounded-2xl border border-[#D6D0C6] space-y-4';
+                const pNameId = `participant-name-${itemIdx}-${formIdx}`;
+                const pProgId = `participant-program-${itemIdx}-${formIdx}`;
+                const pGradId = `participant-grad-${itemIdx}-${formIdx}`;
+                const pProfId = `participant-professor-${itemIdx}-${formIdx}`;
 
                 if (isExtra) {
                     block.innerHTML = `
                         <div class="flex items-center justify-between flex-wrap gap-2">
-                            <h3 class="text-lg font-bold text-emerald-400 uppercase flex items-center flex-wrap">
+                            <h3 class="text-base sm:text-lg font-extrabold text-[#15803D] uppercase flex items-center flex-wrap">
                                 ${titleLabel} ${roleBadge} ${seatBadge} ${groupedMultiBadge}
                             </h3>
-                            <span class="text-xs text-gray-400 font-normal normal-case">${item.productName}</span>
+                            <span class="text-xs text-[#4A453E] font-medium normal-case">${item.productName}</span>
                         </div>
                         ${multiSessionsListHtml}
                         <div class="grid grid-cols-1 gap-4">
                             <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Nome Completo do Acompanhante / Convidado</label>
-                                <input type="text" name="participant-name" data-item="${itemIdx}" data-form="${formIdx}" placeholder="Nome do familiar ou acompanhante" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500" required>
+                                <label for="${pNameId}" class="block text-xs font-extrabold text-[#4A453E] mb-1.5 uppercase">Nome Completo do Acompanhante / Convidado</label>
+                                <input id="${pNameId}" type="text" name="participant-name" data-item="${itemIdx}" data-form="${formIdx}" placeholder="Nome do familiar ou acompanhante" class="store-input" required>
                                 ${multiAltNamesHtml}
                             </div>
                         </div>
@@ -415,21 +420,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 } else {
                     block.innerHTML = `
                         <div class="flex items-center justify-between flex-wrap gap-2">
-                            <h3 class="text-lg font-bold text-yellow-500 uppercase flex items-center flex-wrap">
+                            <h3 class="text-base sm:text-lg font-extrabold text-[#111111] uppercase flex items-center flex-wrap">
                                 ${titleLabel} ${roleBadge} ${seatBadge} ${groupedMultiBadge}
                             </h3>
-                            <span class="text-xs text-gray-400 font-normal normal-case">${item.productName}</span>
+                            <span class="text-xs text-[#4A453E] font-medium normal-case">${item.productName}</span>
                         </div>
                         ${multiSessionsListHtml}
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Nome Completo do Aluno</label>
-                                <input type="text" name="participant-name" data-item="${itemIdx}" data-form="${formIdx}" placeholder="Nome do participante" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:ring-1 focus:ring-yellow-500" required>
+                                <label for="${pNameId}" class="block text-xs font-extrabold text-[#4A453E] mb-1.5 uppercase">Nome Completo do Aluno</label>
+                                <input id="${pNameId}" type="text" name="participant-name" data-item="${itemIdx}" data-form="${formIdx}" placeholder="Nome do participante" class="store-input" required>
                                 ${multiAltNamesHtml}
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Programa</label>
-                                <select name="participant-program" data-item="${itemIdx}" data-form="${formIdx}" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:ring-1 focus:ring-yellow-500" required>
+                                <label for="${pProgId}" class="block text-xs font-extrabold text-[#4A453E] mb-1.5 uppercase">Programa</label>
+                                <select id="${pProgId}" name="participant-program" data-item="${itemIdx}" data-form="${formIdx}" class="store-select" required>
                                     <option value="">Selecione</option>
                                     <option value="tradicional">Tradicional</option>
                                     <option value="littles">Littles</option>
@@ -437,15 +442,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 </select>
                             </div>
                             <div class="grad-container hidden">
-                                <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Graduação</label>
-                                <select name="participant-grad" data-item="${itemIdx}" data-form="${formIdx}" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:ring-1 focus:ring-yellow-500">
+                                <label for="${pGradId}" class="block text-xs font-extrabold text-[#4A453E] mb-1.5 uppercase">Graduação</label>
+                                <select id="${pGradId}" name="participant-grad" data-item="${itemIdx}" data-form="${formIdx}" class="store-select">
                                     <option value="">Selecione</option>
                                 </select>
                             </div>
                             ${form.hasOwnProperty('userProfessor') ? `
                             <div class="professor-container">
-                                <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Professor Responsável</label>
-                                <select name="participant-professor" data-item="${itemIdx}" data-form="${formIdx}" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:ring-1 focus:ring-yellow-500" required>
+                                <label for="${pProfId}" class="block text-xs font-extrabold text-[#4A453E] mb-1.5 uppercase">Professor Responsável</label>
+                                <select id="${pProfId}" name="participant-professor" data-item="${itemIdx}" data-form="${formIdx}" class="store-select" required>
                                     <option value="">Selecione o Professor</option>
                                     ${(item.availableProfessors && item.availableProfessors.length > 0) 
                                         ? item.availableProfessors.map(prof => `<option value="${prof}" ${form.userProfessor === prof ? 'selected' : ''}>${prof}</option>`).join('')
@@ -472,6 +477,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 participantIndex++;
             });
         });
+
+        window.KihapStoreUI?.initFormA11y?.(participantsContainer);
     };
 
     const fetchInstructors = async () => {

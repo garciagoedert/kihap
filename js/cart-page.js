@@ -9,8 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const subtotalDisplay = document.getElementById('cart-subtotal');
     const totalDisplay = document.getElementById('cart-total');
     const checkoutBtn = document.getElementById('checkout-btn');
-    const checkoutStatus = document.getElementById('checkout-status');
-    
+
     const couponInput = document.getElementById('coupon-code');
     const applyCouponBtn = document.getElementById('apply-coupon-btn');
     const couponStatus = document.getElementById('coupon-status');
@@ -23,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const renderCart = () => {
         const items = cart.getCart();
-        
+
         if (items.length === 0) {
             cartContent.classList.add('hidden');
             emptyCartMessage.classList.remove('hidden');
@@ -32,52 +31,56 @@ document.addEventListener('DOMContentLoaded', () => {
 
         emptyCartMessage.classList.add('hidden');
         cartContent.classList.remove('hidden');
-        
+
         cartItemsContainer.innerHTML = '';
-        
+
         items.forEach((item) => {
-            const itemElement = document.createElement('div');
-            itemElement.className = 'bg-gray-800 p-6 rounded-lg shadow-md flex flex-col sm:flex-row items-start sm:items-center space-y-4 sm:space-y-0 sm:space-x-4 border border-gray-700';
-            
-            // Build descriptions of what was bought 
-            let detailsHtml = `<p class="text-sm text-gray-400 mt-1">Quantidade: ${item.formDataList.length}</p>`;
-            
+            const itemElement = document.createElement('article');
+            itemElement.className = 'store-cart-item store-surface-card p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5';
+
+            let detailsHtml = `<p class="text-xs font-bold text-[#4A453E] mt-1">Quantidade: ${item.formDataList.length}</p>`;
+
             item.formDataList.forEach((form, idx) => {
                 let addontsText = '';
                 if (form.addonsSelected && form.addonsSelected.length > 0) {
-                    addontsText = ' + ' + form.addonsSelected.map(a => a.name).join(', ');
+                    addontsText = form.addonsSelected.map(a => a.name).join(', ');
                 }
-                
+
                 let seatText = '';
                 if (form.seatId) {
                     seatText = `
-                        <div class="mt-1 flex flex-wrap gap-1 items-center">
-                            ${form.locationName ? `<span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-xs font-semibold"><i class="fas fa-map-marker-alt mr-1"></i> ${form.locationName}${form.locationVenue ? ` - ${form.locationVenue}` : ''}</span>` : ''}
-                            ${form.sessionLabel ? `<span class="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded text-xs font-semibold"><i class="fas fa-calendar-day mr-1"></i> ${form.sessionLabel}</span>` : ''}
-                            <span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded text-xs font-black"><i class="fas fa-couch mr-1"></i> Cadeira ${form.seatId}</span>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5 items-center">
+                            ${form.locationName ? `<span class="px-2 py-0.5 bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE] rounded-md text-xs font-bold"><i class="fas fa-map-marker-alt mr-1" aria-hidden="true"></i>${form.locationName}${form.locationVenue ? ` - ${form.locationVenue}` : ''}</span>` : ''}
+                            ${form.sessionLabel ? `<span class="px-2 py-0.5 bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] rounded-md text-xs font-bold"><i class="fas fa-calendar-day mr-1" aria-hidden="true"></i>${form.sessionLabel}</span>` : ''}
+                            <span class="px-2 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-md text-xs font-black"><i class="fas fa-couch mr-1" aria-hidden="true"></i>Cadeira ${form.seatId}</span>
                         </div>
                     `;
                 }
-                
+
                 const isExtra = Boolean(form.isExtraTicket);
                 const roleBadge = isExtra
-                    ? `<span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded text-xs font-bold ml-1.5"><i class="fas fa-ticket-alt mr-1"></i> Acompanhante</span>`
-                    : (item.hasExtraTicketPrice ? `<span class="px-2 py-0.5 bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 rounded text-xs font-bold ml-1.5"><i class="fas fa-user-graduate mr-1"></i> Graduando</span>` : '');
+                    ? `<span class="px-2 py-0.5 bg-[#ECFDF5] text-[#15803D] border border-[#86EFAC] rounded-md text-[11px] font-bold ml-1.5"><i class="fas fa-ticket-alt mr-1" aria-hidden="true"></i>Acompanhante</span>`
+                    : (item.hasExtraTicketPrice ? `<span class="px-2 py-0.5 bg-[#FFF4E0] text-[#B45309] border border-[#F5C57A] rounded-md text-[11px] font-bold ml-1.5"><i class="fas fa-user-graduate mr-1" aria-hidden="true"></i>Graduando</span>` : '');
                 const ticketTypeBadge = (form.ticketType === 'meia')
-                    ? `<span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-xs font-semibold ml-1.5"><i class="fas fa-graduation-cap mr-1"></i> Meia-Entrada</span>`
-                    : (form.ticketType === 'inteira' ? `<span class="px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded text-xs font-semibold ml-1.5">Inteira</span>` : '');
+                    ? `<span class="px-2 py-0.5 bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE] rounded-md text-[11px] font-bold ml-1.5"><i class="fas fa-graduation-cap mr-1" aria-hidden="true"></i>Meia-Entrada</span>`
+                    : (form.ticketType === 'inteira' ? `<span class="px-2 py-0.5 bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] rounded-md text-[11px] font-bold ml-1.5">Inteira</span>` : '');
+
+                const extraMeta = [
+                    form.userSize ? `<span>Tamanho: <strong class="text-[#111111]">${form.userSize}</strong></span>` : '',
+                    form.userAge ? `<span>Idade: <strong class="text-[#111111]">${form.userAge} anos</strong></span>` : '',
+                    form.userProfessor ? `<span>Professor: <strong class="text-[#111111]">${form.userProfessor}</strong></span>` : '',
+                    form.variantName ? `<span>Opção: <strong class="text-[#111111]">${form.variantName}</strong></span>` : '',
+                    addontsText ? `<span>Extras: <strong class="text-[#111111]">${addontsText}</strong></span>` : ''
+                ].filter(Boolean).join(' • ');
 
                 detailsHtml += `
-                    <div class="mt-2 text-sm bg-gray-700/50 p-2.5 rounded-lg text-gray-300 border border-gray-600/50">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs text-gray-400 uppercase font-bold tracking-wider">Item ${idx + 1} ${roleBadge} ${ticketTypeBadge}</span>
+                    <div class="mt-2.5 text-xs bg-[#F8F7F4] p-3 rounded-xl text-[#4A453E] border border-[#E6E0D6] space-y-1">
+                        <div class="flex items-center flex-wrap gap-1">
+                            <span class="text-[11px] text-[#4A453E] uppercase font-black tracking-wider">Item ${idx + 1}</span>
+                            ${roleBadge} ${ticketTypeBadge}
                         </div>
                         ${seatText}
-                        ${form.userSize ? `<br>Tamanho: <span class="text-yellow-500 font-bold">${form.userSize}</span>` : ''}
-                        ${form.userAge ? `<br>Idade: <span class="text-white">${form.userAge} anos</span>` : ''}
-                        ${form.userProfessor ? `<br>Professor: <span class="text-white">${form.userProfessor}</span>` : ''}
-                        ${form.variantName ? `<br>Opção: <span class="text-white">${form.variantName}</span>` : ''}
-                        ${addontsText ? `<br>Extras: <span class="text-white">${addontsText}</span>` : ''}
+                        ${extraMeta ? `<p class="pt-0.5">${extraMeta}</p>` : ''}
                     </div>
                 `;
             });
@@ -95,22 +98,21 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             itemElement.innerHTML = `
-                <img src="${item.imageUrl || 'imgs/placeholder.jpg'}" alt="${item.productName}" class="w-24 h-24 object-cover rounded-md flex-shrink-0">
-                <div class="flex-grow">
-                    <h3 class="text-xl font-bold text-white">${item.productName}</h3>
+                <img src="${item.imageUrl || 'imgs/placeholder.jpg'}" alt="${item.productName}" loading="lazy" class="w-24 h-24 object-cover rounded-xl flex-shrink-0 border border-[#E6E0D6] bg-[#F2EFEA]">
+                <div class="flex-grow min-w-0 w-full">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-[#111111]">${item.productName}</h3>
                     ${detailsHtml}
                 </div>
-                <div class="flex flex-col items-end justify-between self-stretch sm:self-auto min-w-[120px]">
-                    <span class="text-xl font-black text-yellow-500">${priceText}</span>
-                    <button class="remove-item-btn text-red-500 hover:text-red-400 text-sm mt-4 sm:mt-0 flex items-center" data-cart-id="${item.cartId}">
-                        <i class="fas fa-trash-alt mr-1"></i> Remover
+                <div class="flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto self-stretch sm:self-auto min-w-[120px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6E0D6] gap-3">
+                    <span class="text-xl font-black text-[#C26200]">${priceText}</span>
+                    <button type="button" class="remove-item-btn inline-flex items-center gap-1.5 text-xs font-bold text-[#B91C1C] hover:text-[#7F1D1D] bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-1.5 rounded-lg transition-colors" data-cart-id="${item.cartId}">
+                        <i class="fas fa-trash-alt" aria-hidden="true"></i> Remover
                     </button>
                 </div>
             `;
             cartItemsContainer.appendChild(itemElement);
         });
 
-        // Add event listeners for remove buttons
         document.querySelectorAll('.remove-item-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const cartId = e.target.closest('button').dataset.cartId;
@@ -136,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        total = Math.max(0, total); // Prevent negative totals
+        total = Math.max(0, total);
         totalDisplay.textContent = formatCurrency(total);
     };
 
@@ -144,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const code = couponInput.value.trim();
         if (!code) {
             couponStatus.textContent = 'Por favor, insira um código de cupom.';
-            couponStatus.className = 'mt-2 text-sm text-red-400';
+            couponStatus.className = 'mt-1.5 text-xs font-bold text-[#B91C1C]';
             return;
         }
 
@@ -152,12 +154,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const qUpper = query(collection(db, 'coupons'), where('code', '==', code.toUpperCase()));
             const qLower = query(collection(db, 'coupons'), where('code', '==', code.toLowerCase()));
             const [snapUpper, snapLower] = await Promise.all([getDocs(qUpper), getDocs(qLower)]);
-            
+
             const querySnapshot = !snapUpper.empty ? snapUpper : snapLower;
 
             if (querySnapshot.empty) {
                 couponStatus.textContent = 'Cupom inválido.';
-                couponStatus.className = 'mt-2 text-sm text-red-400';
+                couponStatus.className = 'mt-1.5 text-xs font-bold text-[#B91C1C]';
                 appliedCoupon = null;
                 updateTotals();
                 return;
@@ -168,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (coupon.expiry && new Date(coupon.expiry) < new Date()) {
                 couponStatus.textContent = 'Cupom expirado.';
-                couponStatus.className = 'mt-2 text-sm text-red-400';
+                couponStatus.className = 'mt-1.5 text-xs font-bold text-[#B91C1C]';
                 appliedCoupon = null;
                 updateTotals();
                 return;
@@ -176,13 +178,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             appliedCoupon = coupon;
             couponStatus.textContent = 'Cupom aplicado com sucesso!';
-            couponStatus.className = 'mt-2 text-sm text-green-400';
+            couponStatus.className = 'mt-1.5 text-xs font-bold text-[#15803D]';
             updateTotals();
 
         } catch (error) {
             console.error('Error applying coupon:', error);
             couponStatus.textContent = 'Erro ao aplicar o cupom.';
-            couponStatus.className = 'mt-2 text-sm text-red-400';
+            couponStatus.className = 'mt-1.5 text-xs font-bold text-[#B91C1C]';
         }
     };
 
@@ -191,8 +193,6 @@ document.addEventListener('DOMContentLoaded', () => {
     checkoutBtn.addEventListener('click', () => {
         const items = cart.getCart();
         if (items.length === 0) return;
-        
-        // Redireciona para o checkout unificado
         window.location.href = 'checkout.html';
     });
 

@@ -1,0 +1,528 @@
+/* Kihap Store — Light Mode Visual Identity & Modern Web Guidance */
+
+@font-face {
+    font-family: 'Neue Machina';
+    src: url('/fonte/NeueMachina-Regular.woff') format('woff');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Neue Machina';
+    src: url('/fonte/NEUEMACHINA-ULTRABOLD.OTF') format('opentype');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light;
+    scrollbar-gutter: stable;
+
+    /* Surfaces */
+    --bg-canvas: #F8F7F4;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F2EFEA;
+    --bg-tint: color-mix(in oklab, var(--bg-canvas) 88%, var(--brand-amber) 12%);
+    --bg-footer: #000000;
+    --bg-footer-bar: #18181B;
+
+    /* Brand */
+    --brand-gold: #FACC15;
+    --brand-amber: #FF9800;
+    --brand-amber-bright: #FFA726;
+    --brand-amber-hover: color-mix(in oklab, var(--brand-amber) 86%, var(--ink-primary) 14%);
+    --brand-accent-display: #C26200;
+    --brand-accent-text: #B45309;
+
+    /* Ink */
+    --ink-primary: #111111;
+    --ink-secondary: #4A453E;
+    --ink-muted: #665F56;
+    --ink-on-dark: #F8F7F4;
+
+    /* Borders (ui >= 3:1 non-text contrast on light surfaces) */
+    --border-subtle: #D6D0C6;
+    --border-ui: #8C857A;
+
+    /* Status */
+    --status-success-ink: #15803D;
+    --status-success-bg: #ECFDF5;
+    --status-success-border: #86EFAC;
+
+    --status-danger-ink: #B91C1C;
+    --status-danger-bg: #FEF2F2;
+    --status-danger-border: #FCA5A5;
+
+    --status-purple-ink: #6D28D9;
+    --status-purple-bg: #F5F3FF;
+    --status-purple-border: #DDD6FE;
+
+    --status-info-ink: #1D4ED8;
+    --status-info-bg: #EFF6FF;
+    --status-info-border: #BFDBFE;
+
+    --status-indigo-ink: #4338CA;
+    --status-indigo-bg: #EEF2FF;
+    --status-indigo-border: #C7D2FE;
+
+    /* Typography */
+    --font-display: 'Neue Machina', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+body {
+    margin: 0;
+    min-block-size: 100dvb;
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    accent-color: var(--brand-accent-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+.font-title,
+.store-display-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+}
+
+.store-display-title {
+    font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+}
+
+.store-section-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(1.35rem, 1.05rem + 1.2vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+}
+
+/* Focus & Accessibility */
+:focus-visible {
+    outline: 3px solid var(--brand-amber);
+    outline-offset: 3px;
+}
+
+.skip-link {
+    position: absolute;
+    inset-block-start: -100px;
+    inset-inline-start: 1rem;
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    background-color: var(--ink-primary);
+    color: var(--bg-surface);
+    font-weight: 800;
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+    text-decoration: none;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    transition: inset-block-start 0.15s ease;
+}
+
+.skip-link:focus-visible {
+    inset-block-start: 1rem;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* Sticky Light Header */
+.store-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 40;
+    background-color: color-mix(in oklab, var(--bg-canvas) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-block-end: 1px solid var(--border-subtle);
+}
+
+.store-logo-dark {
+    filter: brightness(0);
+}
+
+.store-nav-link {
+    color: var(--ink-secondary);
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 9999px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+    text-decoration: none;
+    min-block-size: 40px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.store-nav-link:hover {
+    color: var(--ink-primary);
+    background-color: var(--bg-subtle);
+}
+
+.store-nav-link[aria-current="page"] {
+    color: var(--ink-primary);
+    background-color: color-mix(in oklab, var(--brand-amber) 18%, var(--bg-surface) 82%);
+    font-weight: 800;
+}
+
+/* Native Mobile Dialog Drawer */
+dialog.store-mobile-dialog {
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--border-subtle);
+    inline-size: min(86vw, 340px);
+    max-inline-size: 100%;
+    block-size: 100dvb;
+    max-block-size: 100dvb;
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: -16px 0 40px rgba(17, 17, 17, 0.14);
+}
+
+dialog.store-mobile-dialog::backdrop {
+    background-color: rgba(17, 17, 17, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+/* Form Controls */
+.store-input,
+.store-select {
+    font: inherit;
+    font-size: max(1rem, 1em);
+    line-height: 1.4;
+    min-block-size: 48px;
+    inline-size: 100%;
+    padding: 0.6875rem 0.9375rem;
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1.5px solid var(--border-ui);
+    border-radius: 0.75rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.store-input::placeholder {
+    color: var(--ink-muted);
+}
+
+.store-input:hover,
+.store-select:hover {
+    border-color: var(--ink-secondary);
+}
+
+.store-input:focus-visible,
+.store-select:focus-visible {
+    outline: 3px solid var(--brand-amber);
+    outline-offset: 2px;
+    border-color: var(--brand-accent-display);
+}
+
+:is(.store-input, .store-select):is(:user-invalid, .user-invalid-fallback) {
+    border-color: var(--status-danger-ink);
+    background-color: var(--status-danger-bg);
+}
+
+:is(.store-input, .store-select):is(:user-valid, .user-valid-fallback) {
+    border-color: var(--status-success-ink);
+}
+
+.error-msg {
+    display: none;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--status-danger-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-block-start: 0.375rem;
+}
+
+:is(.store-input, .store-select):is(:user-invalid, .user-invalid-fallback) ~ .error-msg {
+    display: flex;
+}
+
+@media (pointer: coarse) {
+    .store-input,
+    .store-select {
+        min-block-size: 52px;
+    }
+}
+
+/* Choice Cards (constant border-width so selection never shifts siblings) */
+.store-choice-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-radius: 0.875rem;
+    border: 2px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.store-choice-card:hover {
+    border-color: var(--border-ui);
+    background-color: var(--bg-subtle);
+}
+
+.store-choice-card:has(input:focus-visible) {
+    outline: 3px solid var(--brand-amber);
+    outline-offset: 2px;
+}
+
+.store-choice-card:has(input:checked) {
+    border-color: var(--brand-amber);
+    background-color: var(--bg-tint);
+    box-shadow: 0 6px 18px rgba(194, 98, 0, 0.1);
+}
+
+@supports not (accent-color: auto) {
+    form input[type="checkbox"].store-check-fallback {
+        accent-color: auto;
+    }
+}
+
+/* Primary Kihap CTA Button */
+.store-cta-btn {
+    background: linear-gradient(135deg, var(--brand-gold) 0%, var(--brand-amber) 100%);
+    color: var(--ink-primary);
+    font-weight: 900;
+    border: 1.5px solid color-mix(in oklab, var(--brand-amber) 75%, var(--ink-primary) 25%);
+    box-shadow: 0 10px 24px -6px rgba(194, 98, 0, 0.32);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.store-cta-btn:hover:not(:disabled) {
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px -6px rgba(194, 98, 0, 0.4);
+}
+
+.store-cta-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.store-cta-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Cards & Container Queries */
+.store-surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 32px -12px rgba(17, 17, 17, 0.08);
+}
+
+.store-product-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border-radius: 1.25rem;
+}
+
+.store-product-card {
+    container-type: inline-size;
+    container-name: productcard;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-surface);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    box-shadow: 0 8px 24px -12px rgba(17, 17, 17, 0.08);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.store-product-card-link:hover .store-product-card,
+.store-product-card-link:focus-visible .store-product-card {
+    border-color: var(--brand-amber);
+    box-shadow: 0 18px 34px -14px rgba(194, 98, 0, 0.22);
+    transform: translateY(-2px);
+}
+
+@container productcard (min-width: 260px) {
+    .store-product-card__meta {
+        padding: 1rem 1.125rem;
+    }
+}
+
+.store-cart-item {
+    container-type: inline-size;
+    container-name: cartitem;
+}
+
+/* Seat Map Light Mode Container Queries & Scrollbars */
+#seat-map-section {
+    container-type: inline-size;
+    container-name: seatmap;
+}
+
+.seat-pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.seat-sessions-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+}
+
+@container seatmap (min-width: 440px) {
+    .seat-sessions-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container seatmap (min-width: 720px) {
+    .seat-sessions-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.seat-grid-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+}
+
+.seat-grid-scroll::-webkit-scrollbar {
+    height: 8px;
+}
+
+.seat-grid-scroll::-webkit-scrollbar-track {
+    background: #EAE5DD;
+    border-radius: 9999px;
+}
+
+.seat-grid-scroll::-webkit-scrollbar-thumb {
+    background: rgba(194, 98, 0, 0.45);
+    border-radius: 9999px;
+}
+
+.seat-grid-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(194, 98, 0, 0.78);
+}
+
+.seat-grid-inner {
+    width: max-content;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: safe center;
+    gap: 0.5rem;
+}
+
+/* Banner Slideshow (store.html) */
+.banner-wrapper {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-subtle);
+    box-shadow: 0 14px 32px -14px rgba(17, 17, 17, 0.14);
+}
+
+.banner-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease-in-out;
+}
+
+.banner-slide.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Horizontal Scrollbar Hide Utility */
+.no-scrollbar {
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Forced Colors Mode (Windows High Contrast) */
+@media (forced-colors: active) {
+    .store-header,
+    .store-surface-card,
+    .store-product-card,
+    .store-choice-card,
+    .store-input,
+    .store-select,
+    dialog.store-mobile-dialog {
+        border-color: CanvasText;
+    }
+
+    .store-cta-btn {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+    }
+
+    .store-choice-card:has(input:checked) {
+        outline: 3px solid Highlight;
+    }
+
+    :focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 3px;
+    }
+}
