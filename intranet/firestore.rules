@@ -326,6 +326,29 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Regra para as Contas Fiscais / Webmania (mutações exclusivas via Cloud Functions Admin SDK)
+    match /fiscalAccounts/{accountId} {
+      allow read: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isStore == true
+      );
+      allow write: if false;
+    }
+
+    // Regra para os Segredos das Contas Fiscais / Webmania (acesso exclusivo via Cloud Functions Admin SDK)
+    match /fiscalAccountSecrets/{accountId} {
+      allow read, write: if false;
+    }
+
+    // Regra para Notas Fiscais / Webmania (mutações exclusivas via Cloud Functions Admin SDK)
+    match /fiscalInvoices/{invoiceId} {
+      allow read: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isStore == true
+      );
+      allow write: if false;
+    }
+
     // Regra para os Pedidos do Checkout Cielo (acesso exclusivo via Cloud Functions Admin SDK)
     match /cieloOrders/{orderNumber} {
       allow read, write: if false;

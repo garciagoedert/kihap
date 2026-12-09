@@ -53,6 +53,9 @@
                             <button type="button" id="gateway-tab-cielo" class="px-4 py-2 text-xs font-semibold rounded-lg transition-all text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
                                 <i class="fas fa-credit-card mr-1.5"></i>Checkout Cielo
                             </button>
+                            <button type="button" id="gateway-tab-webmania" class="px-4 py-2 text-xs font-semibold rounded-lg transition-all text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                <i class="fas fa-file-invoice mr-1.5"></i>Fiscal (Webmania)
+                            </button>
                         </div>
                         <a href="unidades-planos.html" class="inline-flex items-center text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
                             <i class="fas fa-arrow-left mr-2"></i>Voltar para Unidades
@@ -297,6 +300,169 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Seção Fiscal Webmania (NF-e & NFS-e Multi-CNPJ) -->
+                <div id="webmania-gateway-section" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Painel de Cadastro Webmania -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-white/90 dark:bg-[#1a1a1a]/80 backdrop-blur-sm p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg">
+                            <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Conta Fiscal Webmania</h2>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-4">Configure o CNPJ emissor (NF-e e NFS-e). Você já pode salvar os dados agora e colar as chaves de API quando a conta Webmania for aprovada.</p>
+
+                            <div class="space-y-4">
+                                <div id="webmania-edit-banner" class="hidden items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-800 dark:text-emerald-200">
+                                    <span class="font-semibold"><i class="fas fa-edit mr-1"></i>Editando conta fiscal</span>
+                                    <button type="button" id="btn-cancel-webmania-edit" class="px-2 py-0.5 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-[11px] font-semibold hover:bg-gray-100">
+                                        Cancelar
+                                    </button>
+                                </div>
+
+                                <div>
+                                    <label for="webmania-account-label" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Apelido / Empresa *</label>
+                                    <input type="text" id="webmania-account-label" placeholder="Ex: Kihap Matriz / CD" autocomplete="off"
+                                        class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all" />
+                                </div>
+
+                                <div>
+                                    <label for="webmania-account-slug" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Slug / ID da Conta *</label>
+                                    <input type="text" id="webmania-account-slug" placeholder="Ex: kihap-store, asa-sul" autocomplete="off"
+                                        class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono" />
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="webmania-cnpj" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">CNPJ</label>
+                                        <input type="text" id="webmania-cnpj" placeholder="00.000.000/0001-00" autocomplete="off"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono" />
+                                    </div>
+                                    <div>
+                                        <label for="webmania-im" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Inscr. Municipal (NFS-e)</label>
+                                        <input type="text" id="webmania-im" placeholder="Opcional (p/ NFS-e)" autocomplete="off"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono" />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="webmania-razao-social" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Razão Social</label>
+                                    <input type="text" id="webmania-razao-social" placeholder="Razão Social conforme CNPJ" autocomplete="off"
+                                        class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all" />
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="webmania-environment" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Ambiente</label>
+                                        <select id="webmania-environment"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-semibold">
+                                            <option value="homologacao">Homologação (Testes)</option>
+                                            <option value="producao">Produção (Validade Fiscal)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="webmania-default-tax-class" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Classe Imposto NF-e</label>
+                                        <input type="text" id="webmania-default-tax-class" placeholder="Ex: REF1000" autocomplete="off"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono uppercase" />
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label for="webmania-default-service-code" class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Cód. Serviço</label>
+                                        <input type="text" id="webmania-default-service-code" placeholder="LC 116" autocomplete="off"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                    </div>
+                                    <div>
+                                        <label for="webmania-default-cnae" class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">CNAE</label>
+                                        <input type="text" id="webmania-default-cnae" placeholder="Ex: 8591100" autocomplete="off"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                    </div>
+                                    <div>
+                                        <label for="webmania-default-iss" class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">ISS (%)</label>
+                                        <input type="number" step="0.01" min="0" max="10" id="webmania-default-iss" placeholder="Ex: 5.0"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col gap-2 pt-1">
+                                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                                        <input type="checkbox" id="webmania-auto-emit" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                                        <span>Emitir automaticamente ao confirmar pagamento</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                                        <input type="checkbox" id="webmania-is-default" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                                        <span>Definir como conta fiscal principal (Padrão)</span>
+                                    </label>
+                                </div>
+
+                                <div class="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Credenciais NF-e (API v1) — Salvas apenas no servidor</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <input type="password" id="webmania-nfe-consumer-key" placeholder="Consumer Key" autocomplete="new-password"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                        <input type="password" id="webmania-nfe-consumer-secret" placeholder="Consumer Secret" autocomplete="new-password"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                        <input type="password" id="webmania-nfe-access-token" placeholder="Access Token" autocomplete="new-password"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                        <input type="password" id="webmania-nfe-access-secret" placeholder="Access Token Secret" autocomplete="new-password"
+                                            class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                    </div>
+
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 pt-1">Credenciais NFS-e (API v2 — Serviços/Eventos)</p>
+                                    <input type="password" id="webmania-nfse-bearer-token" placeholder="Bearer Token NFS-e (Opcional se emitir só NF-e)" autocomplete="new-password"
+                                        class="w-full bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white font-mono" />
+                                </div>
+
+                                <button type="button" id="btn-salvar-webmania" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-all active:scale-95 shadow-md flex items-center justify-center gap-2">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>Salvar Conta Fiscal</span>
+                                </button>
+                            </div>
+
+                            <div id="webmania-status" class="mt-4 p-3 rounded-lg text-xs font-semibold hidden"></div>
+                        </div>
+
+                        <!-- URL Webhook Webmania -->
+                        <div class="bg-white/90 dark:bg-[#1a1a1a]/80 backdrop-blur-sm p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg space-y-3">
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <i class="fas fa-link text-emerald-500"></i>
+                                URL de Notificação (Webhook Webmania)
+                            </h3>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+                                O sistema já envia essa URL automaticamente em cada emissão, mas você também pode cadastrá-la no painel WebmaniaBR:
+                            </p>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" readonly id="webmania-webhook-url-input" value="https://us-central1-intranet-kihap.cloudfunctions.net/webmaniaWebhook"
+                                    class="flex-1 bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-gray-700 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-gray-700 dark:text-gray-300" />
+                                <button type="button" class="copy-webmania-url-btn px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700"
+                                    data-copy-target="webmania-webhook-url-input" title="Copiar URL do Webhook">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Contas Fiscais Webmania -->
+                    <div class="lg:col-span-2 bg-white/90 dark:bg-[#1a1a1a]/80 backdrop-blur-sm p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg h-fit">
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Contas Fiscais Webmania (Multi-CNPJ)</h2>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider bg-gray-50/50 dark:bg-gray-800/30">
+                                        <th class="p-4 font-bold border-b border-gray-200 dark:border-gray-700">Empresa / CNPJ</th>
+                                        <th class="p-4 font-bold border-b border-gray-200 dark:border-gray-700">Ambiente &amp; Automação</th>
+                                        <th class="p-4 font-bold border-b border-gray-200 dark:border-gray-700">Credenciais</th>
+                                        <th class="p-4 font-bold border-b border-gray-200 dark:border-gray-700 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="webmania-accounts-table-body" class="divide-y divide-gray-100 dark:divide-gray-700/50">
+                                    <tr>
+                                        <td colspan="4" class="p-8 text-center text-gray-400">Carregando contas fiscais...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
@@ -316,7 +482,7 @@
     <script type="module" src="auth.js"></script>
     <script type="module">
         import { loadComponents } from './common-ui.js';
-        import { setupContasMpPage } from './contas-mp.js?v=3.1';
+        import { setupContasMpPage } from './contas-mp.js?v=3.2';
 
         document.addEventListener('DOMContentLoaded', () => {
             loadComponents(() => {

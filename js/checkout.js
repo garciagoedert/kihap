@@ -600,6 +600,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
 
+    const cepInput = document.getElementById('cep');
+    const cepStatus = document.getElementById('cep-status');
+    const logradouroInput = document.getElementById('logradouro');
+    const numeroInput = document.getElementById('numero');
+    const complementoInput = document.getElementById('complemento');
+    const bairroInput = document.getElementById('bairro');
+    const cidadeInput = document.getElementById('cidade');
+    const estadoInput = document.getElementById('estado');
+
+    let lastFetchedCep = '';
+    const lookupCep = async (digits) => {
+        if (digits.length !== 8 || digits === lastFetchedCep) return;
+        lastFetchedCep = digits;
+        if (cepStatus) cepStatus.textContent = 'Buscando endereço...';
+        try {
+            const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+            const data = await res.json();
+            if (data && !data.erro) {
+                if (logradouroInput && data.logradouro) logradouroInput.value = data.logradouro;
+                if (bairroInput && data.bairro) bairroInput.value = data.bairro;
+                if (cidadeInput && data.localidade) cidadeInput.value = data.localidade;
+                if (estadoInput && data.uf) estadoInput.value = data.uf.toUpperCase();
+                if (cepStatus) cepStatus.textContent = `${data.localidade || ''}${data.uf ? ` - ${data.uf}` : ''}`;
+                [logradouroInput, bairroInput, cidadeInput, estadoInput].forEach((el) => {
+                    if (el && el.value) window.KihapStoreUI?.syncFieldAria?.(el, false);
+                });
+            } else if (cepStatus) {
+                cepStatus.textContent = 'CEP não encontrado; preencha manualmente.';
+            }
+        } catch {
+            if (cepStatus) cepStatus.textContent = 'Preencha o endereço manualmente.';
+        }
+    };
+
+    if (cepInput) {
+        cepInput.addEventListener('input', () => {
+            const digits = cepInput.value.replace(/\D/g, '').slice(0, 8);
+            cepInput.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+            if (digits.length === 8) {
+                lookupCep(digits);
+            } else if (cepStatus) {
+                cepStatus.textContent = '';
+            }
+        });
+    }
+
     onAuthReady(async (user) => {
         if (user) {
             const userData = await getUserData(user.uid);
@@ -610,6 +656,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('email').value = currentUser.email || '';
                 document.getElementById('telefone').value = currentUser.phoneNumber || '';
                 document.getElementById('cpf').value = currentUser.cpf || '';
+
+                const savedAddr = currentUser.userAddress || currentUser.address;
+                if (savedAddr && typeof savedAddr === 'object') {
+                    const cepDigits = String(savedAddr.cep || '').replace(/\D/g, '').slice(0, 8);
+                    if (cepInput && cepDigits) cepInput.value = cepDigits.length > 5 ? `${cepDigits.slice(0, 5)}-${cepDigits.slice(5)}` : cepDigits;
+                    if (logradouroInput && (savedAddr.logradouro || savedAddr.endereco)) logradouroInput.value = savedAddr.logradouro || savedAddr.endereco;
+                    if (numeroInput && savedAddr.numero) numeroInput.value = savedAddr.numero;
+                    if (complementoInput && savedAddr.complemento) complementoInput.value = savedAddr.complemento;
+                    if (bairroInput && savedAddr.bairro) bairroInput.value = savedAddr.bairro;
+                    if (cidadeInput && savedAddr.cidade) cidadeInput.value = savedAddr.cidade;
+                    if (estadoInput && (savedAddr.estado || savedAddr.uf)) estadoInput.value = String(savedAddr.estado || savedAddr.uf).toUpperCase();
+                }
+
                 if (currentUser.unit) {
                     // Wait for units to load then select
                     const checkUnits = setInterval(() => {
@@ -703,7 +762,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             userPhone: document.getElementById('telefone').value,
             userCpf: document.getElementById('cpf').value,
             userUnit: document.getElementById('unidade').value,
-            userId: currentUser ? currentUser.uid : null
+            userId: currentUser ? currentUser.uid : null,
+            userAddress: {
+                cep: (cepInput?.value || '').replace(/\D/g, ''),
+                logradouro: (logradouroInput?.value || '').trim(),
+                numero: (numeroInput?.value || '').trim(),
+                complemento: (complementoInput?.value || '').trim(),
+                bairro: (bairroInput?.value || '').trim(),
+                cidade: (cidadeInput?.value || '').trim(),
+                estado: (estadoInput?.value || '').trim().toUpperCase()
+            }
         };
 
         try {

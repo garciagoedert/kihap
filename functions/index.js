@@ -21,6 +21,16 @@ const {
 const { createPagarmeOrder, getPagarmeOrder, syncPagarmeSalesStatus, createPagarmeSubscription, cancelPagarmeSubscription } = require('./pagarme.js');
 const { getActiveStudentsFromUnit, getProspectsFromUnit } = require('./evo.js');
 const { canonicalPhoneKey, findExistingLeadByPhone, normalizeStatusKey } = require('./lead-utils.js');
+const {
+    extractAddressObject,
+    emitFiscalForSale,
+    handleSalePaidFiscal,
+    consultInvoiceStatus,
+    cancelInvoice,
+    processWebmaniaWebhook,
+    saveFiscalAccountHandler,
+    deleteFiscalAccountHandler
+} = require('./webmania.js');
 const db = admin.firestore();
 const { getSwitchProfileToken } = require('./switch-profile.js');
 exports.getSwitchProfileToken = getSwitchProfileToken;
@@ -792,6 +802,13 @@ exports.onSalePaid = functions.firestore
         // 3. Sincroniza venda do Espetáculo Kihap 2026 com o Google Sheets
         await syncEspetaculoSaleToGoogleSheets(context.params.saleId, afterData);
 
+        // 4. Emissão fiscal automática via Webmania (NF-e / NFS-e — modo seguro se ainda em standby)
+        try {
+            await handleSalePaidFiscal(db, context.params.saleId, afterData);
+        } catch (fiscalErr) {
+            console.error(`[onSalePaid] Falha não-bloqueante no disparo fiscal de ${context.params.saleId}:`, fiscalErr.message);
+        }
+
         return null;
     });
 
@@ -1259,6 +1276,14 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
         return res.status(400).json({ error: 'Missing required fields: cartItems, globalUserData, totalAmount.' });
     }
 
+    const checkoutGroupId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const normalizedBuyerAddress = extractAddressObject(globalUserData);
+    const enrichedGlobalUserData = {
+        ...globalUserData,
+        checkoutGroupId,
+        userAddress: normalizedBuyerAddress
+    };
+
     try {
         await validateCartStock(cartItems);
         await validateMultiSessionCartItems(cartItems);
@@ -1335,8 +1360,11 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
 
                 for (const itemFormData of cartItem.formDataList) {
                     let saleData = {
+                        ...enrichedGlobalUserData,
                         ...itemFormData,
-                        ...globalUserData,
+                        payerName: enrichedGlobalUserData.userName || null,
+                        userAddress: normalizedBuyerAddress,
+                        checkoutGroupId,
                         productId: cartItem.productId,
                         productName: cleanProductName,
                         amountTotal: 0,
@@ -1450,9 +1478,11 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
             
             for (const itemFormData of cartItem.formDataList) {
                 const saleData = {
-                    ...globalUserData, // Dados globais de cadastro (Nome, Email, CPF, Unidade, etc)
-                    ...itemFormData,   // Dados específicos deste item (Tamanho, Idade, etc) - Mantém o userName do participante
-                    payerName: globalUserData.userName || null, // Guarda explicitamente o nome do pagador
+                    ...enrichedGlobalUserData, // Dados globais de cadastro (Nome, Email, CPF, Endereço, Unidade, etc)
+                    ...itemFormData,           // Dados específicos deste item (Tamanho, Idade, etc) - Mantém o userName do participante
+                    payerName: enrichedGlobalUserData.userName || null, // Guarda explicitamente o nome do pagador
+                    userAddress: normalizedBuyerAddress,
+                    checkoutGroupId,
                     productId: cartItem.productId,
                     productName: cleanProductName,
                     amountTotal: Math.round(((itemFormData.priceData && typeof itemFormData.priceData.amount === 'number') ? itemFormData.priceData.amount : (cartItem.totalAmount / cartItem.formDataList.length)) * discountRatio),
@@ -1494,10 +1524,12 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
                 for (const item of cartItem.recommendedItems) {
                     for (let i = 0; i < item.quantity; i++) {
                         const saleData = {
-                            ...globalUserData,
-                            payerName: globalUserData.userName || null,
-                            userPrograma: globalUserData.userPrograma || null,
-                            userGraduacao: globalUserData.userGraduacao || null,
+                            ...enrichedGlobalUserData,
+                            payerName: enrichedGlobalUserData.userName || null,
+                            userAddress: normalizedBuyerAddress,
+                            checkoutGroupId,
+                            userPrograma: enrichedGlobalUserData.userPrograma || null,
+                            userGraduacao: enrichedGlobalUserData.userGraduacao || null,
                             productId: item.productId,
                             productName: item.productName,
                             amountTotal: Math.round(Math.floor(item.amount / item.quantity) * discountRatio),
@@ -1634,6 +1666,14 @@ exports.processCartFreePurchase = functions.https.onRequest(async (req, res) => 
         return res.status(400).json({ error: 'Missing required fields: cartItems, globalUserData.' });
     }
 
+    const freeCheckoutGroupId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const freeNormalizedAddress = extractAddressObject(globalUserData);
+    const enrichedFreeBuyerData = {
+        ...globalUserData,
+        checkoutGroupId: freeCheckoutGroupId,
+        userAddress: freeNormalizedAddress
+    };
+
     try {
         await validateCartStock(cartItems);
     } catch (stockErr) {
@@ -1653,9 +1693,11 @@ exports.processCartFreePurchase = functions.https.onRequest(async (req, res) => 
 
             for (const itemFormData of cartItem.formDataList) {
                 let saleData = {
-                    ...globalUserData,
+                    ...enrichedFreeBuyerData,
                     ...itemFormData,
-                    payerName: globalUserData.userName || null,
+                    payerName: enrichedFreeBuyerData.userName || null,
+                    userAddress: freeNormalizedAddress,
+                    checkoutGroupId: freeCheckoutGroupId,
                     productId: cartItem.productId,
                     productName: cleanProductName,
                     amountTotal: 0,
@@ -1716,10 +1758,12 @@ exports.processCartFreePurchase = functions.https.onRequest(async (req, res) => 
                 for (const item of cartItem.recommendedItems) {
                     for (let i = 0; i < item.quantity; i++) {
                         const saleData = {
-                            ...globalUserData,
-                            payerName: globalUserData.userName || null,
-                            userPrograma: globalUserData.userPrograma || null,
-                            userGraduacao: globalUserData.userGraduacao || null,
+                            ...enrichedFreeBuyerData,
+                            payerName: enrichedFreeBuyerData.userName || null,
+                            userAddress: freeNormalizedAddress,
+                            checkoutGroupId: freeCheckoutGroupId,
+                            userPrograma: enrichedFreeBuyerData.userPrograma || null,
+                            userGraduacao: enrichedFreeBuyerData.userGraduacao || null,
                             productId: item.productId,
                             productName: item.productName,
                             amountTotal: 0,
@@ -5215,6 +5259,111 @@ exports.deleteCieloAccount = functions
 
         console.log(`[Cielo Account] Conta '${slug}' removida por ${context.auth.token?.email || context.auth.uid}`);
         return { success: true, id: slug };
+    });
+
+exports.saveFiscalAccount = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerIsAdmin(context, 'Apenas administradores podem gerenciar contas fiscais Webmania.');
+        try {
+            return await saveFiscalAccountHandler(db, data, context.auth.token?.email || context.auth.uid);
+        } catch (err) {
+            throw new functions.https.HttpsError('invalid-argument', err.message || 'Erro ao salvar conta fiscal.');
+        }
+    });
+
+exports.deleteFiscalAccount = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerIsAdmin(context, 'Apenas administradores podem remover contas fiscais Webmania.');
+        try {
+            return await deleteFiscalAccountHandler(db, data);
+        } catch (err) {
+            throw new functions.https.HttpsError('invalid-argument', err.message || 'Erro ao remover conta fiscal.');
+        }
+    });
+
+exports.emitSaleFiscalManual = functions
+    .runWith({ timeoutSeconds: 60, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerHasAnyRole(
+            context,
+            ['isAdmin', 'isStore'],
+            'Apenas administradores ou operadores da Store podem emitir notas fiscais.'
+        );
+        const saleId = String(data?.saleId || '').trim();
+        if (!saleId) {
+            throw new functions.https.HttpsError('invalid-argument', 'saleId é obrigatório.');
+        }
+        try {
+            return await emitFiscalForSale({
+                db,
+                saleId,
+                force: true,
+                triggeredBy: context.auth.token?.email || context.auth.uid
+            });
+        } catch (err) {
+            throw new functions.https.HttpsError('failed-precondition', err.message || 'Erro ao emitir nota fiscal.');
+        }
+    });
+
+exports.consultSaleFiscal = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerHasAnyRole(
+            context,
+            ['isAdmin', 'isStore'],
+            'Apenas administradores ou operadores da Store podem consultar notas fiscais.'
+        );
+        const invoiceId = String(data?.invoiceId || '').trim();
+        if (!invoiceId) {
+            throw new functions.https.HttpsError('invalid-argument', 'invoiceId é obrigatório.');
+        }
+        try {
+            return await consultInvoiceStatus({ db, invoiceId });
+        } catch (err) {
+            throw new functions.https.HttpsError('failed-precondition', err.message || 'Erro ao consultar nota fiscal.');
+        }
+    });
+
+exports.cancelSaleFiscal = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onCall(async (data, context) => {
+        await assertCallerHasAnyRole(
+            context,
+            ['isAdmin', 'isStore'],
+            'Apenas administradores ou operadores da Store podem cancelar notas fiscais.'
+        );
+        const invoiceId = String(data?.invoiceId || '').trim();
+        const motivo = String(data?.motivo || '').trim();
+        if (!invoiceId) {
+            throw new functions.https.HttpsError('invalid-argument', 'invoiceId é obrigatório.');
+        }
+        try {
+            return await cancelInvoice({
+                db,
+                invoiceId,
+                motivo,
+                canceledBy: context.auth.token?.email || context.auth.uid
+            });
+        } catch (err) {
+            throw new functions.https.HttpsError('invalid-argument', err.message || 'Erro ao cancelar nota fiscal.');
+        }
+    });
+
+exports.webmaniaWebhook = functions
+    .runWith({ timeoutSeconds: 30, memory: '256MB' })
+    .https.onRequest(async (req, res) => {
+        if (req.method !== 'POST') {
+            return res.status(405).send('Method Not Allowed');
+        }
+        try {
+            const result = await processWebmaniaWebhook(db, req.body || {});
+            return res.status(200).json({ ok: true, ...result });
+        } catch (err) {
+            console.error('[webmaniaWebhook] Erro:', err.message);
+            return res.status(500).json({ ok: false, error: err.message });
+        }
     });
 
 exports.regenerateCieloCheckoutLink = functions

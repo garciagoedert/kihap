@@ -1547,21 +1547,44 @@
                                 </div>
                             </div>
 
-                            <!-- CARD FISCAL: Dados Fiscais & Emissão de Nota Fiscal (Webmania / SEFAZ) -->
+                            <!-- CARD FISCAL: Dados Fiscais & Emissão de Nota Fiscal (Webmania / SEFAZ / Prefeitura) -->
                             <div class="glass-card bg-white dark:bg-[#1f1f1f] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm space-y-6">
-                                <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800/80 pb-4">
-                                    <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                        <i class="fas fa-file-invoice text-emerald-500"></i> Dados Fiscais & Emissão de NF-e (Webmania)
-                                    </h3>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="product-emit-nfe" class="sr-only peer" checked>
-                                        <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                                        <span class="ml-2 text-xs font-bold text-gray-700 dark:text-gray-300">Emitir NF-e</span>
-                                    </label>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800/80 pb-4">
+                                    <div>
+                                        <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                            <i class="fas fa-file-invoice text-emerald-500"></i> Dados Fiscais & Emissão de Nota (Webmania)
+                                        </h3>
+                                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                                            Defina se este item emite NF-e (produto físico), NFS-e (evento/serviço) ou não emite nota.
+                                        </p>
+                                    </div>
+                                    <a href="contas-mp.html?tab=webmania" target="_blank"
+                                        class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap">
+                                        <i class="fas fa-cog"></i> Configurar CNPJs Webmania
+                                    </a>
                                 </div>
 
-                                <div id="fiscal-fields-container" class="space-y-6">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label for="product-fiscal-type" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Tipo de Documento Fiscal</label>
+                                        <select id="product-fiscal-type" class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs font-semibold">
+                                            <option value="none">Não emitir nota fiscal automaticamente</option>
+                                            <option value="nfe">NF-e (Mod. 55) — Produto Físico / Mercadoria</option>
+                                            <option value="nfse">NFS-e — Serviço / Evento / Inscrição</option>
+                                        </select>
+                                    </div>
+
+                                    <div id="fiscal-account-wrapper">
+                                        <label for="product-fiscal-account" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">CNPJ Emissor (Webmania)</label>
+                                        <select id="product-fiscal-account" class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs font-semibold">
+                                            <option value="default">CNPJ Principal (Padrão)</option>
+                                        </select>
+                                        <p class="text-[10px] text-gray-400 mt-1">Cadastre ou gerencie emissores em Financeiro &gt; Contas.</p>
+                                    </div>
+                                </div>
+
+                                <div id="fiscal-nfe-fields" class="hidden space-y-6 pt-2 border-t border-gray-100 dark:border-gray-800/60">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
                                         <div>
                                             <label for="product-ncm" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Código NCM *</label>
                                             <input type="text" id="product-ncm" placeholder="Ex: 61091000"
@@ -1570,7 +1593,7 @@
                                         </div>
 
                                         <div>
-                                            <label for="product-origem" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Origem do Produto</label>
+                                            <label for="product-origem" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Origem</label>
                                             <select id="product-origem" class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs font-medium">
                                                 <option value="0" selected>0 - Nacional</option>
                                                 <option value="1">1 - Estrangeira - Importação Direta</option>
@@ -1603,6 +1626,42 @@
                                                 class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-sm">
                                             <p class="text-[10px] text-gray-400 mt-1">Substituição Tributária</p>
                                         </div>
+
+                                        <div>
+                                            <label for="product-nfe-tax-class" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Classe Imposto</label>
+                                            <input type="text" id="product-nfe-tax-class" placeholder="Padrão da conta"
+                                                class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-sm">
+                                            <p class="text-[10px] text-gray-400 mt-1">Ex: REF123456 (sobrescreve padrão)</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="fiscal-nfse-fields" class="hidden space-y-4 pt-2 border-t border-gray-100 dark:border-gray-800/60">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <div>
+                                            <label for="product-nfse-service-code" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Código do Serviço (LC 116)</label>
+                                            <input type="text" id="product-nfse-service-code" placeholder="Ex: 08.02 ou 12.01"
+                                                class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-sm">
+                                            <p class="text-[10px] text-gray-400 mt-1">Opcional se configurado como padrão na conta</p>
+                                        </div>
+
+                                        <div>
+                                            <label for="product-nfse-cnae" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">CNAE (Opcional)</label>
+                                            <input type="text" id="product-nfse-cnae" placeholder="Ex: 8591100"
+                                                class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-sm">
+                                        </div>
+
+                                        <div>
+                                            <label for="product-nfse-iss-rate" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Alíquota ISS % (Opcional)</label>
+                                            <input type="number" step="0.01" min="0" max="10" id="product-nfse-iss-rate" placeholder="Ex: 2.00"
+                                                class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-sm">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="product-nfse-description" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Discriminação do Serviço (Opcional)</label>
+                                        <textarea id="product-nfse-description" rows="2" placeholder="Ex: Participação em evento / graduação Kihap. Se vazio, usa o nome do item."
+                                            class="w-full px-4 py-3 text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs"></textarea>
                                     </div>
                                 </div>
                             </div>

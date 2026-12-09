@@ -7,15 +7,21 @@ import { showConfirm, showAlert } from './common-ui.js';
 const saveManualMercadoPagoAccount = httpsCallable(functions, 'saveManualMercadoPagoAccount');
 const saveCieloAccountCallable = httpsCallable(functions, 'saveCieloAccount');
 const deleteCieloAccountCallable = httpsCallable(functions, 'deleteCieloAccount');
+const saveFiscalAccountCallable = httpsCallable(functions, 'saveFiscalAccount');
+const deleteFiscalAccountCallable = httpsCallable(functions, 'deleteFiscalAccount');
 
 let activeSnapshotUnsubscribe = null;
 let activeCieloSnapshotUnsubscribe = null;
+let activeFiscalSnapshotUnsubscribe = null;
 let editingAccountId = null;
 let editingCieloAccountId = null;
+let editingFiscalAccountId = null;
 let slugManuallyEdited = false;
 let cieloSlugManuallyEdited = false;
+let fiscalSlugManuallyEdited = false;
 let accountsCache = [];
 let cieloAccountsCache = [];
+let fiscalAccountsCache = [];
 
 export function setupContasMpPage() {
     onAuthReady(async (user) => {
@@ -35,9 +41,12 @@ export function setupContasMpPage() {
         setupLinkButton();
         setupCieloForm();
         setupCieloCopyButtons();
+        setupWebmaniaForm();
+        setupWebmaniaCopyButtons();
         checkUrlMessages();
         loadConnectedAccounts();
         loadCieloAccounts();
+        loadFiscalAccounts();
     });
 }
 
@@ -492,41 +501,45 @@ function loadConnectedAccounts() {
 function setGatewayTab(tab) {
     const mpTabBtn = document.getElementById('gateway-tab-mp');
     const cieloTabBtn = document.getElementById('gateway-tab-cielo');
+    const webmaniaTabBtn = document.getElementById('gateway-tab-webmania');
     const mpSection = document.getElementById('mp-gateway-section');
     const cieloSection = document.getElementById('cielo-gateway-section');
+    const webmaniaSection = document.getElementById('webmania-gateway-section');
 
-    const isCielo = tab === 'cielo';
-    if (mpSection) mpSection.classList.toggle('hidden', isCielo);
-    if (cieloSection) cieloSection.classList.toggle('hidden', !isCielo);
+    const activeTab = (tab === 'cielo' || tab === 'webmania') ? tab : 'mp';
+    if (mpSection) mpSection.classList.toggle('hidden', activeTab !== 'mp');
+    if (cieloSection) cieloSection.classList.toggle('hidden', activeTab !== 'cielo');
+    if (webmaniaSection) webmaniaSection.classList.toggle('hidden', activeTab !== 'webmania');
 
     const activeClasses = ['bg-white', 'dark:bg-gray-900', 'text-gray-900', 'dark:text-white', 'shadow-sm', 'font-bold'];
     const inactiveClasses = ['text-gray-600', 'dark:text-gray-300', 'hover:text-gray-900', 'dark:hover:text-white', 'font-semibold'];
 
-    if (mpTabBtn && cieloTabBtn) {
-        if (isCielo) {
-            cieloTabBtn.classList.add(...activeClasses);
-            cieloTabBtn.classList.remove(...inactiveClasses);
-            mpTabBtn.classList.remove(...activeClasses);
-            mpTabBtn.classList.add(...inactiveClasses);
+    const btnMap = { mp: mpTabBtn, cielo: cieloTabBtn, webmania: webmaniaTabBtn };
+    Object.entries(btnMap).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === activeTab) {
+            btn.classList.add(...activeClasses);
+            btn.classList.remove(...inactiveClasses);
         } else {
-            mpTabBtn.classList.add(...activeClasses);
-            mpTabBtn.classList.remove(...inactiveClasses);
-            cieloTabBtn.classList.remove(...activeClasses);
-            cieloTabBtn.classList.add(...inactiveClasses);
+            btn.classList.remove(...activeClasses);
+            btn.classList.add(...inactiveClasses);
         }
-    }
+    });
 }
 
 function setupGatewayTabs() {
     const mpTabBtn = document.getElementById('gateway-tab-mp');
     const cieloTabBtn = document.getElementById('gateway-tab-cielo');
+    const webmaniaTabBtn = document.getElementById('gateway-tab-webmania');
 
     mpTabBtn?.addEventListener('click', () => setGatewayTab('mp'));
     cieloTabBtn?.addEventListener('click', () => setGatewayTab('cielo'));
+    webmaniaTabBtn?.addEventListener('click', () => setGatewayTab('webmania'));
 
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('tab') === 'cielo') {
-        setGatewayTab('cielo');
+    const initialTab = urlParams.get('tab');
+    if (initialTab === 'cielo' || initialTab === 'webmania') {
+        setGatewayTab(initialTab);
     }
 }
 
@@ -867,5 +880,339 @@ function loadCieloAccounts() {
     }, (error) => {
         console.error("Erro ao carregar contas Cielo:", error);
         tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-red-500">Erro ao carregar as contas Cielo.</td></tr>';
+    });
+}
+
+// --- Webmania Fiscal Accounts (NF-e & NFS-e Multi-CNPJ) ---
+
+function showWebmaniaStatusMessage(message, type = 'success') {
+    const statusDiv = document.getElementById('webmania-status');
+    if (!statusDiv) return;
+    statusDiv.textContent = message;
+    if (type === 'success') {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 block";
+    } else if (type === 'info') {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 block";
+    } else {
+        statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/50 block";
+    }
+}
+
+function clearWebmaniaStatusMessage() {
+    const statusDiv = document.getElementById('webmania-status');
+    if (!statusDiv) return;
+    statusDiv.className = "mt-4 p-3 rounded-lg text-xs font-semibold hidden";
+    statusDiv.textContent = '';
+}
+
+function resetWebmaniaForm() {
+    editingFiscalAccountId = null;
+    fiscalSlugManuallyEdited = false;
+
+    const ids = [
+        'webmania-account-label', 'webmania-account-slug', 'webmania-cnpj', 'webmania-im',
+        'webmania-razao-social', 'webmania-default-tax-class', 'webmania-default-service-code',
+        'webmania-default-cnae', 'webmania-default-iss',
+        'webmania-nfe-consumer-key', 'webmania-nfe-consumer-secret',
+        'webmania-nfe-access-token', 'webmania-nfe-access-secret', 'webmania-nfse-bearer-token'
+    ];
+    ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    const slugInput = document.getElementById('webmania-account-slug');
+    if (slugInput) {
+        slugInput.readOnly = false;
+        slugInput.classList.remove('opacity-70', 'cursor-not-allowed');
+    }
+
+    const envSelect = document.getElementById('webmania-environment');
+    if (envSelect) envSelect.value = 'homologacao';
+
+    const autoEmitCb = document.getElementById('webmania-auto-emit');
+    if (autoEmitCb) autoEmitCb.checked = true;
+
+    const isDefaultCb = document.getElementById('webmania-is-default');
+    if (isDefaultCb) isDefaultCb.checked = true;
+
+    const editBanner = document.getElementById('webmania-edit-banner');
+    if (editBanner) {
+        editBanner.classList.add('hidden');
+        editBanner.classList.remove('flex');
+    }
+
+    const saveBtn = document.getElementById('btn-salvar-webmania');
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-check-circle"></i> <span>Salvar Conta Fiscal</span>';
+    }
+}
+
+function enterEditWebmaniaAccountMode(acc) {
+    editingFiscalAccountId = acc.id;
+    fiscalSlugManuallyEdited = true;
+    clearWebmaniaStatusMessage();
+
+    const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v ?? '';
+    };
+
+    setVal('webmania-account-label', acc.label || acc.id);
+    setVal('webmania-account-slug', acc.id);
+    const slugInput = document.getElementById('webmania-account-slug');
+    if (slugInput) {
+        slugInput.readOnly = true;
+        slugInput.classList.add('opacity-70', 'cursor-not-allowed');
+    }
+    setVal('webmania-cnpj', acc.cnpj || '');
+    setVal('webmania-im', acc.inscricaoMunicipal || '');
+    setVal('webmania-razao-social', acc.razaoSocial || '');
+    setVal('webmania-environment', acc.environment === 'producao' ? 'producao' : 'homologacao');
+    setVal('webmania-default-tax-class', acc.defaultNfeTaxClass || '');
+    setVal('webmania-default-service-code', acc.defaultNfseServiceCode || '');
+    setVal('webmania-default-cnae', acc.defaultNfseCnae || '');
+    setVal('webmania-default-iss', acc.defaultNfseIssRate ?? '');
+
+    const autoEmitCb = document.getElementById('webmania-auto-emit');
+    if (autoEmitCb) autoEmitCb.checked = acc.autoEmit !== false;
+
+    const isDefaultCb = document.getElementById('webmania-is-default');
+    if (isDefaultCb) isDefaultCb.checked = Boolean(acc.isDefault);
+
+    // Mantém credenciais vazias ao editar para não apagar o segredo atual
+    ['webmania-nfe-consumer-key', 'webmania-nfe-consumer-secret', 'webmania-nfe-access-token', 'webmania-nfe-access-secret', 'webmania-nfse-bearer-token']
+        .forEach((id) => setVal(id, ''));
+
+    const bearerInput = document.getElementById('webmania-nfse-bearer-token');
+    if (bearerInput) {
+        bearerInput.placeholder = acc.nfseTokenLast4
+            ? `Token atual (****${acc.nfseTokenLast4}) — deixe em branco para manter`
+            : 'Bearer Token NFS-e';
+    }
+
+    const editBanner = document.getElementById('webmania-edit-banner');
+    if (editBanner) {
+        editBanner.classList.remove('hidden');
+        editBanner.classList.add('flex');
+    }
+
+    const saveBtn = document.getElementById('btn-salvar-webmania');
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-save"></i> <span>Salvar Alterações</span>';
+    }
+
+    document.getElementById('webmania-account-label')?.focus();
+}
+
+function setupWebmaniaForm() {
+    const labelInput = document.getElementById('webmania-account-label');
+    const slugInput = document.getElementById('webmania-account-slug');
+    const cancelBtn = document.getElementById('btn-cancel-webmania-edit');
+    const saveBtn = document.getElementById('btn-salvar-webmania');
+
+    labelInput?.addEventListener('input', () => {
+        if (!fiscalSlugManuallyEdited && !editingFiscalAccountId && slugInput) {
+            slugInput.value = slugifyAccountId(labelInput.value);
+        }
+    });
+
+    slugInput?.addEventListener('input', () => {
+        if (!editingFiscalAccountId) {
+            fiscalSlugManuallyEdited = slugInput.value.trim().length > 0;
+        }
+    });
+
+    cancelBtn?.addEventListener('click', () => {
+        resetWebmaniaForm();
+        clearWebmaniaStatusMessage();
+    });
+
+    saveBtn?.addEventListener('click', async () => {
+        const label = labelInput?.value.trim() || '';
+        const slug = slugifyAccountId(slugInput?.value.trim() || label);
+
+        if (label.length < 2) {
+            showWebmaniaStatusMessage('Informe o apelido/nome da empresa emissora.', 'error');
+            labelInput?.focus();
+            return;
+        }
+        if (!slug || slug === 'default') {
+            showWebmaniaStatusMessage('Informe um slug válido (não pode ser vazio ou "default").', 'error');
+            slugInput?.focus();
+            return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Salvando conta fiscal...</span>';
+        clearWebmaniaStatusMessage();
+
+        try {
+            const payload = {
+                label,
+                slug,
+                cnpj: document.getElementById('webmania-cnpj')?.value.trim() || '',
+                inscricaoMunicipal: document.getElementById('webmania-im')?.value.trim() || '',
+                razaoSocial: document.getElementById('webmania-razao-social')?.value.trim() || '',
+                environment: document.getElementById('webmania-environment')?.value || 'homologacao',
+                defaultNfeTaxClass: document.getElementById('webmania-default-tax-class')?.value.trim().toUpperCase() || '',
+                defaultNfseServiceCode: document.getElementById('webmania-default-service-code')?.value.trim() || '',
+                defaultNfseCnae: document.getElementById('webmania-default-cnae')?.value.trim() || '',
+                defaultNfseIssRate: document.getElementById('webmania-default-iss')?.value.trim() || '',
+                autoEmit: Boolean(document.getElementById('webmania-auto-emit')?.checked),
+                isDefault: Boolean(document.getElementById('webmania-is-default')?.checked),
+                nfeConsumerKey: document.getElementById('webmania-nfe-consumer-key')?.value.trim() || '',
+                nfeConsumerSecret: document.getElementById('webmania-nfe-consumer-secret')?.value.trim() || '',
+                nfeAccessToken: document.getElementById('webmania-nfe-access-token')?.value.trim() || '',
+                nfeAccessTokenSecret: document.getElementById('webmania-nfe-access-secret')?.value.trim() || '',
+                nfseBearerToken: document.getElementById('webmania-nfse-bearer-token')?.value.trim() || ''
+            };
+
+            const result = await saveFiscalAccountCallable(payload);
+            const resData = result.data || {};
+            if (resData.success) {
+                resetWebmaniaForm();
+                showWebmaniaStatusMessage(resData.message || 'Conta fiscal salva com sucesso!', 'success');
+            } else {
+                showWebmaniaStatusMessage(resData.message || 'Não foi possível salvar a conta fiscal.', 'error');
+            }
+        } catch (err) {
+            console.error('Erro ao salvar conta fiscal Webmania:', err);
+            showWebmaniaStatusMessage(err?.message || 'Erro ao salvar a conta fiscal.', 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = editingFiscalAccountId
+                ? '<i class="fas fa-save"></i> <span>Salvar Alterações</span>'
+                : '<i class="fas fa-check-circle"></i> <span>Salvar Conta Fiscal</span>';
+        }
+    });
+}
+
+function setupWebmaniaCopyButtons() {
+    document.querySelectorAll('.copy-webmania-url-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const targetId = btn.dataset.copyTarget;
+            const input = targetId ? document.getElementById(targetId) : null;
+            const value = input?.value || '';
+            if (!value) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    input.select();
+                    document.execCommand('copy');
+                }
+                showWebmaniaStatusMessage(`Webhook copiado: ${value}`, 'info');
+            } catch {
+                showWebmaniaStatusMessage(`Copie manualmente: ${value}`, 'info');
+            }
+        });
+    });
+}
+
+function loadFiscalAccounts() {
+    if (activeFiscalSnapshotUnsubscribe) {
+        activeFiscalSnapshotUnsubscribe();
+    }
+
+    const tbody = document.getElementById('webmania-accounts-table-body');
+    if (!tbody) return;
+
+    const fiscalCollection = collection(db, 'fiscalAccounts');
+    activeFiscalSnapshotUnsubscribe = onSnapshot(fiscalCollection, (snapshot) => {
+        tbody.innerHTML = '';
+        fiscalAccountsCache = [];
+
+        if (snapshot.empty) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-gray-400 text-sm">
+                        Nenhuma conta fiscal Webmania cadastrada ainda. O sistema está em modo standby seguro até o cadastro da conta.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        snapshot.forEach((docSnap) => {
+            const acc = docSnap.data() || {};
+            fiscalAccountsCache.push({ id: docSnap.id, ...acc });
+
+            const isProd = acc.environment === 'producao';
+            const envBadge = isProd
+                ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Produção</span>'
+                : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Homologação</span>';
+            const defaultBadge = acc.isDefault
+                ? '<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">Principal</span>'
+                : '';
+            const nfeCredBadge = acc.hasNfeCredentials
+                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">NF-e OK</span>'
+                : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">NF-e Pendente</span>';
+            const nfseCredBadge = acc.hasNfseCredentials
+                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">NFS-e OK</span>'
+                : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">NFS-e Pendente</span>';
+
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors";
+            tr.innerHTML = `
+                <td class="p-4">
+                    <div class="flex items-center font-semibold text-gray-900 dark:text-white">
+                        <span>${escapeHtml(acc.label || docSnap.id)}</span>
+                        ${defaultBadge}
+                    </div>
+                    <div class="text-[11px] text-gray-400 font-mono mt-0.5">${acc.cnpj ? `CNPJ: ${escapeHtml(acc.cnpj)} • ` : ''}ID: ${escapeHtml(docSnap.id)}</div>
+                </td>
+                <td class="p-4 text-xs space-y-1">
+                    <div>${envBadge}</div>
+                    <div class="text-gray-500 dark:text-gray-400">${acc.autoEmit !== false ? 'Automática pós-pagamento' : 'Emissão manual'}</div>
+                </td>
+                <td class="p-4 text-xs space-y-1">
+                    <div class="flex flex-wrap gap-1">${nfeCredBadge} ${nfseCredBadge}</div>
+                    ${acc.defaultNfeTaxClass ? `<div class="text-[11px] text-gray-400 font-mono">REF: ${escapeHtml(acc.defaultNfeTaxClass)}</div>` : ''}
+                </td>
+                <td class="p-4 text-right whitespace-nowrap">
+                    <button type="button" class="edit-webmania-account-btn text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 p-2 rounded-lg transition-colors text-sm mr-1"
+                        data-id="${escapeHtml(docSnap.id)}" title="Editar Conta Fiscal">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="delete-webmania-account-btn text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 p-2 rounded-lg transition-colors text-sm"
+                        data-id="${escapeHtml(docSnap.id)}" title="Remover Conta Fiscal">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.edit-webmania-account-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const docId = btn.dataset.id;
+                const acc = fiscalAccountsCache.find((item) => item.id === docId);
+                if (acc) enterEditWebmaniaAccountMode(acc);
+            });
+        });
+
+        tbody.querySelectorAll('.delete-webmania-account-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const docId = btn.dataset.id;
+                showConfirm(
+                    'Tem certeza que deseja remover esta conta fiscal Webmania?',
+                    async () => {
+                        try {
+                            await deleteFiscalAccountCallable({ slug: docId });
+                            if (editingFiscalAccountId === docId) resetWebmaniaForm();
+                            showAlert('Conta fiscal removida com sucesso.', 'Sucesso');
+                        } catch (error) {
+                            console.error('Erro ao deletar conta fiscal:', error);
+                            showAlert('Erro ao remover conta fiscal: ' + error.message, 'Erro');
+                        }
+                    },
+                    'Remover Conta Fiscal'
+                );
+            });
+        });
+    }, (error) => {
+        console.error("Erro ao carregar contas fiscais Webmania:", error);
+        tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-red-500">Erro ao carregar contas fiscais.</td></tr>';
     });
 }

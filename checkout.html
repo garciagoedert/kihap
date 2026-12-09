@@ -202,6 +202,157 @@
                             </div>
                         </div>
 
+                        <!-- Endereço Fiscal / Entrega -->
+                        <fieldset class="pt-6 border-t border-[#E6E0D6] space-y-4">
+                            <legend class="text-xs font-extrabold text-[#111111] uppercase tracking-wider mb-1">
+                                Endereço <span class="text-[#665F56] font-semibold normal-case">(para Nota Fiscal e Entrega)</span>
+                            </legend>
+
+                            <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                                <div class="md:col-span-2">
+                                    <label for="cep" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        CEP <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="cep"
+                                        name="cep"
+                                        autocomplete="postal-code"
+                                        inputmode="numeric"
+                                        maxlength="9"
+                                        enterkeyhint="next"
+                                        placeholder="00000-000"
+                                        data-error="erro-cep"
+                                        class="store-input"
+                                        required
+                                    >
+                                    <span id="cep-status" aria-live="polite" class="block text-[11px] font-semibold text-[#665F56] mt-1"></span>
+                                    <p id="erro-cep" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> Informe um CEP válido com 8 dígitos.
+                                    </p>
+                                </div>
+
+                                <div class="md:col-span-4">
+                                    <label for="logradouro" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        Logradouro (Rua / Quadra / Avenida) <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="logradouro"
+                                        name="logradouro"
+                                        autocomplete="address-line1"
+                                        enterkeyhint="next"
+                                        placeholder="Ex.: CLS 115 Bloco C"
+                                        data-error="erro-logradouro"
+                                        class="store-input"
+                                        required
+                                    >
+                                    <p id="erro-logradouro" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> Informe o logradouro.
+                                    </p>
+                                </div>
+
+                                <div class="md:col-span-2">
+                                    <label for="numero" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        Número <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="numero"
+                                        name="numero"
+                                        enterkeyhint="next"
+                                        placeholder="Nº ou S/N"
+                                        data-error="erro-numero"
+                                        class="store-input"
+                                        required
+                                    >
+                                    <p id="erro-numero" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> Informe o número (ou S/N).
+                                    </p>
+                                </div>
+
+                                <div class="md:col-span-4">
+                                    <label for="complemento" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        Complemento <span class="text-[#665F56] font-normal normal-case">(opcional)</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="complemento"
+                                        name="complemento"
+                                        autocomplete="address-line2"
+                                        enterkeyhint="next"
+                                        placeholder="Apto, bloco, loja..."
+                                        class="store-input"
+                                    >
+                                </div>
+
+                                <div class="md:col-span-2">
+                                    <label for="bairro" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        Bairro <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="bairro"
+                                        name="bairro"
+                                        enterkeyhint="next"
+                                        placeholder="Bairro / Setor"
+                                        data-error="erro-bairro"
+                                        class="store-input"
+                                        required
+                                    >
+                                    <p id="erro-bairro" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> Informe o bairro.
+                                    </p>
+                                </div>
+
+                                <div class="md:col-span-3">
+                                    <label for="cidade" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        Cidade <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="cidade"
+                                        name="cidade"
+                                        autocomplete="address-level2"
+                                        enterkeyhint="next"
+                                        placeholder="Cidade"
+                                        data-error="erro-cidade"
+                                        class="store-input"
+                                        required
+                                    >
+                                    <p id="erro-cidade" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> Informe a cidade.
+                                    </p>
+                                </div>
+
+                                <div class="md:col-span-1">
+                                    <label for="estado" class="block text-xs font-extrabold uppercase tracking-wider text-[#4A453E] mb-1.5">
+                                        UF <span aria-hidden="true" class="text-[#B91C1C]">*</span>
+                                    </label>
+                                    <select
+                                        id="estado"
+                                        name="estado"
+                                        autocomplete="address-level1"
+                                        data-error="erro-estado"
+                                        class="store-select"
+                                        required
+                                    >
+                                        <option value="">UF</option>
+                                        <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
+                                        <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
+                                        <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+                                        <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option>
+                                        <option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option>
+                                        <option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option>
+                                        <option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
+                                    </select>
+                                    <p id="erro-estado" class="error-msg">
+                                        <span role="img" aria-label="Erro">⚠</span> UF.
+                                    </p>
+                                </div>
+                            </div>
+                        </fieldset>
+
                         <!-- Participantes Dinâmicos -->
                         <div id="participants-container" class="space-y-6 pt-6 border-t border-[#E6E0D6]">
                             <!-- JS will inject participant forms here -->
@@ -342,6 +493,6 @@
 
     <script src="js/script.js"></script>
     <script type="module" src="js/store-ui.js"></script>
-    <script type="module" src="js/checkout.js?v=4.0"></script>
+    <script type="module" src="js/checkout.js?v=4.1"></script>
 </body>
 </html>

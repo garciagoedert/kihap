@@ -196,11 +196,20 @@ export async function setupStorePage() {
     const productLengthInput = document.getElementById('product-length');
     const productWidthInput = document.getElementById('product-width');
     const productHeightInput = document.getElementById('product-height');
-    const productEmitNfeInput = document.getElementById('product-emit-nfe');
+    const productFiscalTypeSelect = document.getElementById('product-fiscal-type');
+    const productFiscalAccountSelect = document.getElementById('product-fiscal-account');
+    const fiscalAccountWrapper = document.getElementById('fiscal-account-wrapper');
+    const fiscalNfeFields = document.getElementById('fiscal-nfe-fields');
+    const fiscalNfseFields = document.getElementById('fiscal-nfse-fields');
     const productNcmInput = document.getElementById('product-ncm');
     const productOrigemInput = document.getElementById('product-origem');
     const productUnitFiscalInput = document.getElementById('product-unit-fiscal');
     const productCestInput = document.getElementById('product-cest');
+    const productNfeTaxClassInput = document.getElementById('product-nfe-tax-class');
+    const productNfseServiceCodeInput = document.getElementById('product-nfse-service-code');
+    const productNfseCnaeInput = document.getElementById('product-nfse-cnae');
+    const productNfseIssRateInput = document.getElementById('product-nfse-iss-rate');
+    const productNfseDescriptionInput = document.getElementById('product-nfse-description');
     const productSeoKeywordsInput = document.getElementById('product-seo-keywords');
     const productUrlSlugInput = document.getElementById('product-url-slug');
     const generateKobeDescBtn = document.getElementById('generate-kobe-desc-btn');
@@ -466,6 +475,17 @@ export async function setupStorePage() {
 
     if (productPaymentProviderSelect) {
         productPaymentProviderSelect.addEventListener('change', syncPaymentProviderUI);
+    }
+
+    const syncProductFiscalUI = () => {
+        const fiscalType = productFiscalTypeSelect ? productFiscalTypeSelect.value : 'none';
+        if (fiscalAccountWrapper) fiscalAccountWrapper.classList.toggle('hidden', fiscalType === 'none');
+        if (fiscalNfeFields) fiscalNfeFields.classList.toggle('hidden', fiscalType !== 'nfe');
+        if (fiscalNfseFields) fiscalNfseFields.classList.toggle('hidden', fiscalType !== 'nfse');
+    };
+
+    if (productFiscalTypeSelect) {
+        productFiscalTypeSelect.addEventListener('change', syncProductFiscalUI);
     }
     const subscriptionFrequencyContainer = document.getElementById('subscription-frequency-container');
     const subscriptionFrequencyInput = document.getElementById('subscription-frequency');
@@ -978,6 +998,33 @@ export async function setupStorePage() {
         return `<span class="px-2 py-1 rounded-full text-xs font-medium ${config.class}">${config.text}</span>`;
     };
 
+    const escapeFiscalHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const renderFiscalStatusTag = (fiscal) => {
+        if (!fiscal || !fiscal.status || fiscal.status === 'not_required') return '';
+
+        const typeLabel = fiscal.type === 'nfse' ? 'NFS-e' : 'NF-e';
+        const numLabel = fiscal.numero ? ` #${escapeFiscalHtml(fiscal.numero)}` : '';
+        const map = {
+            approved: { text: `${typeLabel}${numLabel}`, cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20', icon: 'fa-check-circle' },
+            issued: { text: `${typeLabel}${numLabel}`, cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20', icon: 'fa-check-circle' },
+            processing: { text: `${typeLabel} Processando`, cls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20', icon: 'fa-spinner fa-spin' },
+            pending: { text: `${typeLabel} Na Fila`, cls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20', icon: 'fa-clock' },
+            pending_manual: { text: `${typeLabel} Manual`, cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/20', icon: 'fa-hand-pointer' },
+            awaiting_config: { text: 'Aguardando Webmania', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25', icon: 'fa-hourglass-half' },
+            rejected: { text: `${typeLabel} Rejeitada`, cls: 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/20', icon: 'fa-times-circle' },
+            error: { text: `Erro ${typeLabel}`, cls: 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/20', icon: 'fa-exclamation-triangle' },
+            canceled: { text: `${typeLabel} Cancelada`, cls: 'bg-gray-500/15 text-gray-500 dark:text-gray-400 border border-gray-500/20', icon: 'fa-ban' }
+        };
+        const cfg = map[fiscal.status] || { text: escapeFiscalHtml(fiscal.status), cls: 'bg-gray-500/15 text-gray-400', icon: 'fa-file-invoice' };
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${cfg.cls}" title="Status Fiscal (Webmania)"><i class="fas ${cfg.icon} text-[9px]"></i>${cfg.text}</span>`;
+    };
+
     // --- Sales Log Logic ---
     const fetchSales = async (loadAllHistory = false) => {
         if (isFullHistoryLoaded && !loadAllHistory) {
@@ -1075,7 +1122,12 @@ export async function setupStorePage() {
                 <td class="p-4 text-gray-500 dark:text-gray-400 text-sm" data-label="Email">${sale.userEmail || 'N/A'}</td>
                 <td class="p-4" data-label="Produto">${productDisplay}</td>
                 <td class="p-4 text-gray-900 dark:text-white font-bold" data-label="Valor">${amount}</td>
-                <td class="p-4" data-label="Status do Pagamento">${renderStatusTag(sale.paymentStatus)}</td>
+                <td class="p-4" data-label="Status do Pagamento">
+                    <div class="flex flex-col items-start gap-1">
+                        ${renderStatusTag(sale.paymentStatus)}
+                        ${renderFiscalStatusTag(sale.fiscal)}
+                    </div>
+                </td>
                 <td class="p-4" data-label="Entrega">${renderFulfillmentStatusTag(sale.fulfillmentStatus)}</td>
                 <td class="p-4 text-gray-400 text-[10px] font-medium" data-label="Data da Compra">${date}</td>
                 <td class="p-4" data-label="Ações">
@@ -1286,6 +1338,29 @@ export async function setupStorePage() {
             });
         } catch (error) {
             console.error('Error fetching Cielo Accounts:', error);
+        }
+    };
+
+    const fetchFiscalAccounts = async () => {
+        if (!productFiscalAccountSelect) return;
+        try {
+            const q = query(collection(db, 'fiscalAccounts'));
+            const querySnapshot = await getDocs(q);
+
+            productFiscalAccountSelect.innerHTML = '<option value="default">CNPJ Principal (Padrão)</option>';
+
+            querySnapshot.forEach((docSnap) => {
+                const account = docSnap.data() || {};
+                if (account.active === false) return;
+                const option = document.createElement('option');
+                option.value = docSnap.id;
+                const cnpjLabel = account.cnpj ? ` (${account.cnpj})` : '';
+                const defaultTag = account.isDefault ? ' ★' : '';
+                option.textContent = `${account.label || account.razaoSocial || docSnap.id}${cnpjLabel}${defaultTag}`;
+                productFiscalAccountSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error fetching Fiscal Accounts:', error);
         }
     };
 
@@ -2694,6 +2769,18 @@ export async function setupStorePage() {
             if (productMpAccountSelect) productMpAccountSelect.value = 'default';
             if (productCieloAccountSelect) productCieloAccountSelect.value = 'default';
             syncPaymentProviderUI();
+            if (productFiscalTypeSelect) productFiscalTypeSelect.value = 'none';
+            if (productFiscalAccountSelect) productFiscalAccountSelect.value = 'default';
+            if (productNcmInput) productNcmInput.value = '';
+            if (productOrigemInput) productOrigemInput.value = '0';
+            if (productUnitFiscalInput) productUnitFiscalInput.value = 'UN';
+            if (productCestInput) productCestInput.value = '';
+            if (productNfeTaxClassInput) productNfeTaxClassInput.value = '';
+            if (productNfseServiceCodeInput) productNfseServiceCodeInput.value = '';
+            if (productNfseCnaeInput) productNfseCnaeInput.value = '';
+            if (productNfseIssRateInput) productNfseIssRateInput.value = '';
+            if (productNfseDescriptionInput) productNfseDescriptionInput.value = '';
+            syncProductFiscalUI();
             openProductEditor();
         });
     }
@@ -2872,11 +2959,18 @@ Requisitos:
                         width: productWidthInput ? (parseInt(productWidthInput.value, 10) || null) : null,
                         height: productHeightInput ? (parseInt(productHeightInput.value, 10) || null) : null
                     },
-                    emitNfe: productEmitNfeInput ? productEmitNfeInput.checked : true,
+                    fiscalType: productFiscalTypeSelect ? productFiscalTypeSelect.value : 'none',
+                    fiscalAccountId: productFiscalAccountSelect ? productFiscalAccountSelect.value : 'default',
+                    emitNfe: (productFiscalTypeSelect ? productFiscalTypeSelect.value : 'none') !== 'none',
                     ncm: productNcmInput ? productNcmInput.value.trim().replace(/\D/g, '') : '',
                     origem: productOrigemInput ? productOrigemInput.value : '0',
                     unidadeFiscal: productUnitFiscalInput ? productUnitFiscalInput.value : 'UN',
                     cest: productCestInput ? productCestInput.value.trim().replace(/\D/g, '') : '',
+                    nfeTaxClass: productNfeTaxClassInput ? productNfeTaxClassInput.value.trim() : '',
+                    nfseServiceCode: productNfseServiceCodeInput ? productNfseServiceCodeInput.value.trim() : '',
+                    nfseCnae: productNfseCnaeInput ? productNfseCnaeInput.value.trim().replace(/\D/g, '') : '',
+                    nfseIssRate: (productNfseIssRateInput && productNfseIssRateInput.value !== '') ? parseFloat(productNfseIssRateInput.value) : null,
+                    nfseDescription: productNfseDescriptionInput ? productNfseDescriptionInput.value.trim() : '',
                     seoKeywords: productSeoKeywordsInput ? productSeoKeywordsInput.value.trim() : '',
                     urlSlug: productUrlSlugInput ? productUrlSlugInput.value.trim() : '',
                     visible: productVisibleInput.checked,
@@ -3230,11 +3324,23 @@ Requisitos:
                 if (productLengthInput) productLengthInput.value = product.dimensions?.length || '';
                 if (productWidthInput) productWidthInput.value = product.dimensions?.width || '';
                 if (productHeightInput) productHeightInput.value = product.dimensions?.height || '';
-                if (productEmitNfeInput) productEmitNfeInput.checked = product.emitNfe !== false;
+                const cleanNcm = String(product.ncm || '').replace(/\D/g, '');
+                let resolvedFiscalType = product.fiscalType;
+                if (!resolvedFiscalType) {
+                    resolvedFiscalType = (product.emitNfe !== false && cleanNcm.length === 8) ? 'nfe' : 'none';
+                }
+                if (productFiscalTypeSelect) productFiscalTypeSelect.value = resolvedFiscalType;
+                if (productFiscalAccountSelect) productFiscalAccountSelect.value = product.fiscalAccountId || 'default';
                 if (productNcmInput) productNcmInput.value = product.ncm || '';
                 if (productOrigemInput) productOrigemInput.value = product.origem !== undefined ? String(product.origem) : '0';
                 if (productUnitFiscalInput) productUnitFiscalInput.value = product.unidadeFiscal || 'UN';
                 if (productCestInput) productCestInput.value = product.cest || '';
+                if (productNfeTaxClassInput) productNfeTaxClassInput.value = product.nfeTaxClass || '';
+                if (productNfseServiceCodeInput) productNfseServiceCodeInput.value = product.nfseServiceCode || '';
+                if (productNfseCnaeInput) productNfseCnaeInput.value = product.nfseCnae || '';
+                if (productNfseIssRateInput) productNfseIssRateInput.value = (product.nfseIssRate !== null && product.nfseIssRate !== undefined) ? String(product.nfseIssRate) : '';
+                if (productNfseDescriptionInput) productNfseDescriptionInput.value = product.nfseDescription || '';
+                syncProductFiscalUI();
                 if (productSeoKeywordsInput) productSeoKeywordsInput.value = product.seoKeywords || '';
                 if (productUrlSlugInput) productUrlSlugInput.value = product.urlSlug || '';
                 
@@ -5096,6 +5202,20 @@ Requisitos:
                             <p><span class="text-gray-500 dark:text-gray-400">Email:</span> <span class="text-gray-900 dark:text-white break-all font-medium">${sale.userEmail || 'N/A'}</span></p>
                             <p><span class="text-gray-500 dark:text-gray-400">Telefone:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userPhone || 'N/A'}</span></p>
                             <p><span class="text-gray-500 dark:text-gray-400">CPF:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userCpf || 'N/A'}</span></p>
+                            ${sale.userAddress && (sale.userAddress.cep || sale.userAddress.logradouro) ? `
+                                <p class="pt-1 border-t border-gray-200/60 dark:border-gray-700/40 text-xs">
+                                    <span class="text-gray-500 dark:text-gray-400 block mb-0.5">Endereço Fiscal / Entrega:</span>
+                                    <span class="text-gray-900 dark:text-white font-medium">${escapeFiscalHtml(
+                                        [
+                                            [sale.userAddress.logradouro, sale.userAddress.numero].filter(Boolean).join(', '),
+                                            sale.userAddress.complemento,
+                                            sale.userAddress.bairro,
+                                            [sale.userAddress.cidade, sale.userAddress.estado].filter(Boolean).join('/'),
+                                            sale.userAddress.cep ? `CEP ${sale.userAddress.cep}` : ''
+                                        ].filter(Boolean).join(' — ')
+                                    )}</span>
+                                </p>
+                            ` : ''}
                             ${sale.userAge ? `<p><span class="text-gray-500 dark:text-gray-400">Idade:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userAge}</span></p>` : ''}
                             <p><span class="text-gray-500 dark:text-gray-400">Unidade:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userUnit || 'N/A'}</span></p>
                             <p><span class="text-gray-500 dark:text-gray-400">Programa:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.userPrograma || 'N/A'}</span></p>
@@ -5140,8 +5260,192 @@ Requisitos:
                         </div>
                     </div>
                 </div>
+
+                <!-- Card Fiscal (Webmania NF-e / NFS-e) -->
+                ${(() => {
+                    const fiscal = sale.fiscal || null;
+                    const isPaid = sale.paymentStatus === 'paid' || sale.paymentStatus === 'approved';
+                    const canManageFiscal = Boolean(currentUser && (currentUser.isAdmin || currentUser.isStore));
+                    const isIssued = fiscal?.status === 'approved' || fiscal?.status === 'issued';
+                    const hasInvoiceId = Boolean(fiscal?.invoiceId);
+                    const isAwaiting = fiscal?.status === 'awaiting_config';
+                    const isError = fiscal?.status === 'error' || fiscal?.status === 'rejected';
+
+                    return `
+                        <div id="sale-fiscal-card" class="bg-gray-50/60 dark:bg-gray-800/40 p-4 rounded-xl border border-gray-200 dark:border-gray-700/60 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-2">
+                                    <span>🧾</span> Nota Fiscal (Webmania)
+                                </h4>
+                                <div class="flex items-center gap-2">
+                                    ${fiscal ? renderFiscalStatusTag(fiscal) : '<span class="text-xs text-gray-400">Sem nota emitida</span>'}
+                                </div>
+                            </div>
+
+                            ${fiscal ? `
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                    ${fiscal.type ? `<p><span class="text-gray-500 dark:text-gray-400">Modelo:</span> <span class="font-bold text-gray-900 dark:text-white">${fiscal.type === 'nfse' ? 'NFS-e (Serviço)' : 'NF-e (Mod. 55)'}</span></p>` : ''}
+                                    ${fiscal.numero ? `<p><span class="text-gray-500 dark:text-gray-400">Número / Série:</span> <span class="font-mono font-bold text-gray-900 dark:text-white">${escapeFiscalHtml(fiscal.numero)}${fiscal.serie ? ` / ${escapeFiscalHtml(fiscal.serie)}` : ''}</span></p>` : ''}
+                                    ${fiscal.chave ? `<p class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">Chave de Acesso / Protocolo:</span> <span class="font-mono text-gray-900 dark:text-white break-all">${escapeFiscalHtml(fiscal.chave)}</span></p>` : ''}
+                                    ${fiscal.accountLabel ? `<p><span class="text-gray-500 dark:text-gray-400">Emissor:</span> <span class="text-gray-900 dark:text-white font-medium">${escapeFiscalHtml(fiscal.accountLabel)}</span></p>` : ''}
+                                </div>
+                            ` : '<p class="text-xs text-gray-500 dark:text-gray-400">Nenhuma emissão fiscal registrada para esta venda até o momento.</p>'}
+
+                            ${isAwaiting ? `
+                                <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
+                                    <span><strong>Modo Standby:</strong> ${escapeFiscalHtml(fiscal?.errorMessage || 'Credenciais Webmania ainda não configuradas para esta conta.')}</span>
+                                    <a href="contas-mp.html?tab=webmania" target="_blank" class="font-bold underline hover:opacity-80">Configurar Webmania</a>
+                                </div>
+                            ` : ''}
+
+                            ${isError && fiscal?.errorMessage ? `
+                                <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400">
+                                    <strong>Motivo do erro:</strong> ${escapeFiscalHtml(fiscal.errorMessage)}
+                                </div>
+                            ` : ''}
+
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                ${fiscal?.danfeUrl ? `
+                                    <a href="${escapeFiscalHtml(fiscal.danfeUrl)}" target="_blank" rel="noopener noreferrer"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all inline-flex items-center gap-1.5">
+                                        <i class="fas fa-file-pdf"></i> Abrir DANFE / PDF
+                                    </a>
+                                ` : ''}
+                                ${fiscal?.xmlUrl ? `
+                                    <a href="${escapeFiscalHtml(fiscal.xmlUrl)}" target="_blank" rel="noopener noreferrer"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white transition-all inline-flex items-center gap-1.5">
+                                        <i class="fas fa-code"></i> Baixar XML
+                                    </a>
+                                ` : ''}
+                                ${canManageFiscal && isPaid && !isIssued ? `
+                                    <button type="button" id="fiscal-emit-btn"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all inline-flex items-center gap-1.5">
+                                        <i class="fas fa-paper-plane"></i> ${fiscal ? 'Reemitir Nota Fiscal' : 'Emitir Nota Fiscal'}
+                                    </button>
+                                ` : ''}
+                                ${canManageFiscal && hasInvoiceId ? `
+                                    <button type="button" id="fiscal-consult-btn"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all inline-flex items-center gap-1.5">
+                                        <i class="fas fa-sync-alt"></i> Consultar Status
+                                    </button>
+                                ` : ''}
+                                ${canManageFiscal && hasInvoiceId && isIssued ? `
+                                    <button type="button" id="fiscal-cancel-btn"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600/90 hover:bg-red-500 text-white transition-all inline-flex items-center gap-1.5">
+                                        <i class="fas fa-ban"></i> Cancelar Nota
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                })()}
             </div>
         `;
+
+        // Bind Fiscal Webmania actions inside modal
+        const refreshSaleAfterFiscalAction = async () => {
+            try {
+                const refreshedSnap = await getDoc(doc(db, 'inscricoesFaixaPreta', saleId));
+                if (refreshedSnap.exists()) {
+                    const freshData = refreshedSnap.data();
+                    sale.fiscal = freshData.fiscal || null;
+                    const idx = allSales.findIndex(s => s.id === saleId);
+                    if (idx !== -1) allSales[idx].fiscal = sale.fiscal;
+                    const fIdx = lastFilteredSalesList.findIndex(s => s.id === saleId);
+                    if (fIdx !== -1) lastFilteredSalesList[fIdx].fiscal = sale.fiscal;
+                    renderSalesRows(lastFilteredSalesList, currentRenderedSalesCount);
+                }
+            } catch (refreshErr) {
+                console.warn('Falha ao atualizar venda após ação fiscal:', refreshErr);
+            }
+            await openModalWithSaleDetails(saleId);
+        };
+
+        const fiscalEmitBtn = document.getElementById('fiscal-emit-btn');
+        if (fiscalEmitBtn) {
+            fiscalEmitBtn.addEventListener('click', async () => {
+                const orig = fiscalEmitBtn.innerHTML;
+                fiscalEmitBtn.disabled = true;
+                fiscalEmitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
+                try {
+                    const functions = getFunctions();
+                    const emitManual = httpsCallable(functions, 'emitSaleFiscalManual');
+                    const res = await emitManual({ saleId });
+                    const data = res.data || {};
+                    if (data.skipped) {
+                        alert(`Emissão ignorada: ${data.reason || 'Produto configurado para não emitir nota fiscal.'}`);
+                    } else {
+                        const firstRes = (data.results && data.results[0]) || {};
+                        if (firstRes.status === 'awaiting_config') {
+                            alert('Modo Standby: A venda foi registrada como Aguardando Webmania. Configure as credenciais em Financeiro > Contas.');
+                        } else if (firstRes.status === 'error') {
+                            alert(`Webmania retornou erro: ${firstRes.errorMessage || 'Verifique os logs fiscais.'}`);
+                        } else {
+                            alert(`Solicitação fiscal enviada! Status: ${firstRes.status || 'processado'}.`);
+                        }
+                    }
+                    await refreshSaleAfterFiscalAction();
+                } catch (err) {
+                    console.error('Erro ao emitir nota fiscal manual:', err);
+                    alert('Erro ao emitir nota fiscal: ' + (err?.message || 'Erro desconhecido.'));
+                } finally {
+                    fiscalEmitBtn.disabled = false;
+                    fiscalEmitBtn.innerHTML = orig;
+                }
+            });
+        }
+
+        const fiscalConsultBtn = document.getElementById('fiscal-consult-btn');
+        if (fiscalConsultBtn && sale.fiscal?.invoiceId) {
+            fiscalConsultBtn.addEventListener('click', async () => {
+                const orig = fiscalConsultBtn.innerHTML;
+                fiscalConsultBtn.disabled = true;
+                fiscalConsultBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Consultando...';
+                try {
+                    const functions = getFunctions();
+                    const consultFn = httpsCallable(functions, 'consultSaleFiscal');
+                    const res = await consultFn({ invoiceId: sale.fiscal.invoiceId });
+                    const data = res.data || {};
+                    alert(`Status na Webmania: ${data.status || 'atualizado'}${data.numero ? ` (Nº ${data.numero})` : ''}`);
+                    await refreshSaleAfterFiscalAction();
+                } catch (err) {
+                    console.error('Erro ao consultar nota fiscal:', err);
+                    alert('Erro ao consultar nota fiscal: ' + (err?.message || 'Erro desconhecido.'));
+                } finally {
+                    fiscalConsultBtn.disabled = false;
+                    fiscalConsultBtn.innerHTML = orig;
+                }
+            });
+        }
+
+        const fiscalCancelBtn = document.getElementById('fiscal-cancel-btn');
+        if (fiscalCancelBtn && sale.fiscal?.invoiceId) {
+            fiscalCancelBtn.addEventListener('click', async () => {
+                const motivo = prompt('Informe a justificativa do cancelamento fiscal (mínimo de 15 caracteres):');
+                if (motivo === null) return;
+                const cleanMotivo = motivo.trim();
+                if (cleanMotivo.length < 15) {
+                    alert('A justificativa deve ter pelo menos 15 caracteres (exigência SEFAZ/Prefeitura).');
+                    return;
+                }
+                const orig = fiscalCancelBtn.innerHTML;
+                fiscalCancelBtn.disabled = true;
+                fiscalCancelBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cancelando...';
+                try {
+                    const functions = getFunctions();
+                    const cancelFn = httpsCallable(functions, 'cancelSaleFiscal');
+                    await cancelFn({ invoiceId: sale.fiscal.invoiceId, motivo: cleanMotivo });
+                    alert('Nota fiscal cancelada com sucesso!');
+                    await refreshSaleAfterFiscalAction();
+                } catch (err) {
+                    console.error('Erro ao cancelar nota fiscal:', err);
+                    alert('Erro ao cancelar nota fiscal: ' + (err?.message || 'Erro desconhecido.'));
+                } finally {
+                    fiscalCancelBtn.disabled = false;
+                    fiscalCancelBtn.innerHTML = orig;
+                }
+            });
+        }
 
 
         // Load email logs
@@ -5984,7 +6288,7 @@ Requisitos:
 
         // 2. Secondary non-blocking data (deferred so page is immediately responsive)
         setTimeout(async () => {
-            await Promise.all([fetchMpAccounts(), fetchCieloAccounts()]);
+            await Promise.all([fetchMpAccounts(), fetchCieloAccounts(), fetchFiscalAccounts()]);
             populateEventFilter();
             populateBIFilters();
         }, 150);
