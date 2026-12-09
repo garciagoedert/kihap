@@ -670,6 +670,8 @@ async function updateUserProfileUI() {
             // Atualiza visibilidade dinâmica da Store e suas sub-abas no menu lateral com dados frescos
             updateStoreMenuUI(currentUser);
             applySidebarPagePermissions(currentUser);
+        } else if (userNameEl.textContent.trim() === 'Carregando...') {
+            userNameEl.textContent = 'Sessão expirada';
         }
     } catch (error) {
         console.error("Error updating profile UI:", error);
@@ -1059,6 +1061,14 @@ async function loadComponents(pageSpecificSetup) {
                         return;
                     }
                     applySidebarPagePermissions(fresh, sidebarContainer);
+                } else {
+                    // Sessão expirada ou migração de persistência (ex: IndexedDB -> localStorage)
+                    localStorage.removeItem('currentUser');
+                    const authPublicPaths = ['/intranet/login', '/intranet/login.html', '/intranet/recuperacao', '/intranet/recuperacao.html'];
+                    if (!authPublicPaths.includes(window.location.pathname)) {
+                        const redirectTarget = encodeURIComponent(window.location.pathname + window.location.search);
+                        window.location.href = `login.html?redirect=${redirectTarget}`;
+                    }
                 }
             });
         }

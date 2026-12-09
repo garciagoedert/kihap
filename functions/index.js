@@ -1629,8 +1629,15 @@ exports.createCartCheckoutSession = functions.https.onRequest(async (req, res) =
             mpPreference = await createCartMercadoPagoPreference(cartItems, finalTotalAmount, saleDocIds, notificationUrl, globalUserData, mpAccountId, selectedPaymentMethod);
         }
 
+        const resolvedMpAccountId = subscriptionProduct
+            ? (subscriptionProduct.mpAccountId || 'default')
+            : (mpAccountId || 'default');
         for (const docId of saleDocIds) {
-            await db.collection('inscricoesFaixaPreta').doc(docId).update({ mercadoPagoPreferenceId: mpPreference.id });
+            await db.collection('inscricoesFaixaPreta').doc(docId).update({
+                mercadoPagoPreferenceId: mpPreference.id,
+                paymentProvider: 'mercadopago',
+                mpAccountId: resolvedMpAccountId
+            });
         }
         
         const isSandbox = process.env.MERCADOPAGO_ACCESS_TOKEN && process.env.MERCADOPAGO_ACCESS_TOKEN.startsWith('TEST-');
@@ -2028,7 +2035,11 @@ exports.createCheckoutSession = functions.https.onRequest(async (req, res) => {
         console.log('[createCheckoutSession] Preferência Mercado Pago criada com sucesso:', mpPreference.id);
 
         for (const docId of saleDocIds) {
-            await db.collection('inscricoesFaixaPreta').doc(docId).update({ mercadoPagoPreferenceId: mpPreference.id });
+            await db.collection('inscricoesFaixaPreta').doc(docId).update({
+                mercadoPagoPreferenceId: mpPreference.id,
+                paymentProvider: 'mercadopago',
+                mpAccountId: product.mpAccountId || 'default'
+            });
         }
         
         const isSandbox = process.env.MERCADOPAGO_ACCESS_TOKEN && process.env.MERCADOPAGO_ACCESS_TOKEN.startsWith('TEST-');

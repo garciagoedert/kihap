@@ -6,8 +6,84 @@ import { onAuthReady } from './auth.js';
 
 let allSales = [];
 let allProducts = [];
+const productsByIdMap = new Map();
+const mpAccountsMap = new Map();
+const cieloAccountsMap = new Map();
 let currentPage = 1;
 const rowsPerPage = 15;
+
+function escapeHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function resolveSalePaymentAccount(sale) {
+    if (!sale || typeof sale !== 'object') {
+        return { gatewayKey: 'other', gateway: 'Outros', account: 'Não identificado' };
+    }
+    const prod = sale.productId ? (productsByIdMap.get(sale.productId) || allProducts.find(p => p.id === sale.productId)) : null;
+
+    if (sale.saleType === 'manual' || sale.paymentMethod === 'manual_update') {
+        return {
+            gatewayKey: 'manual',
+            gateway: 'Manual',
+            account: sale.manualPaymentAccount || 'Manual (Admin)'
+        };
+    }
+
+    const hasGatewayRef = Boolean(
+        sale.paymentProvider ||
+        sale.cieloOrderNumber ||
+        sale.cieloAccountId ||
+        sale.mercadoPagoPreferenceId ||
+        sale.mercadoPagoPaymentId ||
+        sale.mpAccountId ||
+        sale.pagarmeOrderId ||
+        sale.stripeSessionId
+    );
+    if (!hasGatewayRef && (Number(sale.amountTotal || 0) === 0 || sale.paymentMethod === 'free')) {
+        return {
+            gatewayKey: 'free',
+            gateway: 'Gratuito',
+            account: 'Gratuito (R$ 0,00)'
+        };
+    }
+
+    if (sale.paymentProvider === 'cielo' || sale.cieloOrderNumber || sale.cieloAccountId) {
+        const accId = sale.cieloAccountId || prod?.cieloAccountId || 'default';
+        const accLabel = accId === 'default'
+            ? 'KIHAP STORE (Padrão)'
+            : (cieloAccountsMap.get(accId) || accId);
+        return { gatewayKey: 'cielo', gateway: 'Cielo', account: accLabel };
+    }
+
+    if (sale.paymentProvider === 'mercadopago' || sale.mercadoPagoPreferenceId || sale.mercadoPagoPaymentId || sale.mpAccountId) {
+        const prodMpAcc = prod && prod.paymentProvider !== 'cielo' ? prod.mpAccountId : '';
+        const accId = sale.mpAccountId || prodMpAcc || 'default';
+        const accLabel = accId === 'default'
+            ? 'STORE MP (Padrão)'
+            : (mpAccountsMap.get(accId) || accId);
+        return { gatewayKey: 'mercadopago', gateway: 'Mercado Pago', account: accLabel };
+    }
+
+    if (sale.paymentProvider === 'pagarme' || sale.pagarmeOrderId) {
+        return { gatewayKey: 'pagarme', gateway: 'Pagar.me', account: 'Pagar.me' };
+    }
+
+    if (sale.stripeSessionId || sale.paymentProvider === 'stripe') {
+        return { gatewayKey: 'stripe', gateway: 'Stripe', account: 'Stripe' };
+    }
+
+    return {
+        gatewayKey: 'other',
+        gateway: sale.paymentProvider || 'Outros',
+        account: 'Não identificado'
+    };
+}
 
 function getSaleSeatLabel(sale) {
     if (!sale) return '';
@@ -428,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function initializeHistory() {
-    await fetchProducts();
+    await Promise.all([fetchProducts(), fetchPaymentAccounts()]);
     await fetchSales();
     populateFilters();
     applyFilters();
@@ -447,6 +523,7 @@ async function initializeHistory() {
     const clearFiltersBtn = document.getElementById('clear-filters-btn');
     const fulfillmentFilter = document.getElementById('filter-fulfillment');
     const paymentStatusFilter = document.getElementById('filter-payment-status');
+    const gatewayFilter = document.getElementById('filter-gateway');
     const resendMissingTicketsBtn = document.getElementById('resend-missing-tickets-btn');
     const exportBtn = document.getElementById('export-btn');
     const exportModal = document.getElementById('export-modal');
@@ -492,7 +569,7 @@ async function initializeHistory() {
     }
 
     // Filter Listeners
-    [searchInput, unitFilter, productFilter, monthFilter, dateFilter, filterStartDate, filterEndDate, fulfillmentFilter, paymentStatusFilter].forEach(el => {
+    [searchInput, unitFilter, productFilter, monthFilter, dateFilter, filterStartDate, filterEndDate, fulfillmentFilter, paymentStatusFilter, gatewayFilter].forEach(el => {
         if (!el) return;
         el.addEventListener('change', () => {
             currentPage = 1;
@@ -519,6 +596,7 @@ async function initializeHistory() {
             if (filterEndDate) filterEndDate.value = '';
             if (fulfillmentFilter) fulfillmentFilter.value = '';
             if (paymentStatusFilter) paymentStatusFilter.value = '';
+            if (gatewayFilter) gatewayFilter.value = '';
 
             containerMonth?.classList.add('hidden');
             containerSingle?.classList.add('hidden');
@@ -573,10 +651,12 @@ const openExportModal = () => {
     const unitFilter = document.getElementById('filter-unit');
     const productFilter = document.getElementById('filter-product');
     const fulfillmentFilter = document.getElementById('filter-fulfillment');
+    const gatewayFilter = document.getElementById('filter-gateway');
     const exportFilterUnit = document.getElementById('export-filter-unit');
     const exportFilterProduct = document.getElementById('export-filter-product');
     const exportFilterStatus = document.getElementById('export-filter-status');
     const exportFilterFulfillment = document.getElementById('export-filter-fulfillment');
+    const exportFilterGateway = document.getElementById('export-filter-gateway');
     const exportFilterStartDate = document.getElementById('export-start-date');
     const exportFilterEndDate = document.getElementById('export-end-date');
 
@@ -591,6 +671,7 @@ const openExportModal = () => {
     if (exportFilterProduct) exportFilterProduct.value = productFilter.value;
     if (exportFilterStatus) exportFilterStatus.value = '';
     if (exportFilterFulfillment) exportFilterFulfillment.value = fulfillmentFilter.value;
+    if (exportFilterGateway) exportFilterGateway.value = gatewayFilter ? gatewayFilter.value : '';
     
     const { startDate: activeStart, endDate: activeEnd } = getFilterDateRange();
     if (exportFilterStartDate) {
@@ -631,6 +712,7 @@ const handleExport = async (e) => {
     const exportFilterProduct = document.getElementById('export-filter-product');
     const exportFilterStatus = document.getElementById('export-filter-status');
     const exportFilterFulfillment = document.getElementById('export-filter-fulfillment');
+    const exportFilterGateway = document.getElementById('export-filter-gateway');
     const confirmExportBtn = document.getElementById('confirm-export-btn');
     
     const selectedStartDate = exportFilterStartDate.value;
@@ -639,6 +721,7 @@ const handleExport = async (e) => {
     const selectedProduct = exportFilterProduct ? exportFilterProduct.value : '';
     const selectedStatus = exportFilterStatus.value;
     const selectedFulfillment = exportFilterFulfillment.value;
+    const selectedGateway = exportFilterGateway ? exportFilterGateway.value : '';
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
 
     const flatSales = allSales.flat();
@@ -650,6 +733,7 @@ const handleExport = async (e) => {
         const productMatch = !selectedProduct || sale.productId === selectedProduct;
         const statusMatch = !selectedStatus || sale.paymentStatus === selectedStatus;
         const fulfillmentMatch = !selectedFulfillment || sale.fulfillmentStatus === selectedFulfillment || (selectedFulfillment === 'pending' && !sale.fulfillmentStatus);
+        const gatewayMatch = !selectedGateway || resolveSalePaymentAccount(sale).gatewayKey === selectedGateway;
 
         let dateMatch = true;
         if (sale.created) {
@@ -673,7 +757,7 @@ const handleExport = async (e) => {
             dateMatch = false;
         }
 
-        return (nameMatch || emailMatch) && unitMatch && productMatch && dateMatch && statusMatch && fulfillmentMatch;
+        return (nameMatch || emailMatch) && unitMatch && productMatch && dateMatch && statusMatch && fulfillmentMatch && gatewayMatch;
     });
 
     const checkboxes = document.querySelectorAll('#export-columns-container input[type="checkbox"]:checked');
@@ -723,6 +807,10 @@ const handleExport = async (e) => {
             const ageInfo = needsAgeLookup ? resolveSaleAgeInfo(sale, ageIndex) : null;
             const resolvedAge = ageInfo && ageInfo.age !== null && ageInfo.age !== undefined ? ageInfo.age : 'N/A';
             const resolvedBirthDate = ageInfo && ageInfo.birthDateFormatted ? ageInfo.birthDateFormatted : 'N/A';
+            const paymentAccountInfo = resolveSalePaymentAccount(sale);
+            const paymentStatusLabel = (sale.paymentStatus === 'paid' || sale.paymentStatus === 'approved')
+                ? 'Pago'
+                : ((sale.paymentStatus === 'canceled' || sale.paymentStatus === 'cancelled') ? 'Cancelado' : 'Pendente');
 
             const allPossibleColumns = {
                 id: { header: 'ID da Venda', value: sale.id || 'N/A' },
@@ -743,7 +831,9 @@ const handleExport = async (e) => {
                 userGraduacao: { header: 'Graduação', value: sale.userGraduacao || 'N/A' },
                 userProfessor: { header: 'Professor', value: sale.userProfessor || 'N/A' },
                 amountTotal: { header: 'Valor Unitário', value: (sale.amountTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) },
-                paymentStatus: { header: 'Status do Pagamento', value: sale.paymentStatus === 'paid' ? 'Pago' : 'Pendente' },
+                paymentStatus: { header: 'Status do Pagamento', value: paymentStatusLabel },
+                paymentGateway: { header: 'Gateway de Pagamento', value: paymentAccountInfo.gateway },
+                paymentAccount: { header: 'Conta de Recebimento', value: paymentAccountInfo.account },
                 paymentMethod: { header: 'Método de Pagamento', value: methodMap[sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method)] || sale.paymentMethod || (sale.paymentDetails && sale.paymentDetails.method) || 'N/A' },
                 cardLast4: { header: 'Cartão (Final)', value: (sale.paymentDetails && sale.paymentDetails.cardLast4) ? `**** **** **** ${sale.paymentDetails.cardLast4}` : 'N/A' },
                 cardBrand: { header: 'Bandeira', value: (sale.paymentDetails && (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId)) ? (sale.paymentDetails.cardBrand || sale.paymentDetails.paymentMethodId).toUpperCase() : 'N/A' },
@@ -880,7 +970,15 @@ const openSaleDetailsModal = async (saleIds) => {
                     <p class="flex items-center justify-between"><span class="text-gray-500 dark:text-gray-400">Data:</span> <span class="text-gray-900 dark:text-white font-medium">${sale.created ? new Date(sale.created.toDate()).toLocaleString('pt-BR') : 'N/A'}</span></p>
                 </div>
                 <div class="md:border-l border-gray-200 dark:border-gray-700 md:pl-6 space-y-3">
+                    ${(() => {
+                        const accInfo = resolveSalePaymentAccount(sale);
+                        return `
+                            <p class="flex items-center justify-between"><span class="text-gray-500 dark:text-gray-400">Gateway:</span> <span class="text-gray-900 dark:text-white font-bold">${escapeHtml(accInfo.gateway)}</span></p>
+                            <p class="flex items-center justify-between"><span class="text-gray-500 dark:text-gray-400">Conta:</span> <span class="text-gray-900 dark:text-white font-semibold">${escapeHtml(accInfo.account)}</span></p>
+                        `;
+                    })()}
                     <p class="flex items-center justify-between"><span class="text-gray-500 dark:text-gray-400">Método:</span> <span class="text-gray-900 dark:text-white uppercase font-bold">${sale.paymentMethod || 'N/A'}</span></p>
+                    ${sale.cieloOrderNumber ? `<p class="text-[10px] kihap-muted-text mt-1 break-all">Pedido Cielo: ${escapeHtml(sale.cieloOrderNumber)}</p>` : ''}
                     ${sale.stripeSessionId ? `<p class="text-[10px] text-blue-600 dark:text-blue-400 mt-2 break-all opacity-70" title="${sale.stripeSessionId}">Stripe ID: ${sale.stripeSessionId}</p>` : ''}
                     ${sale.mercadoPagoPreferenceId ? `<p class="text-[10px] text-blue-600 dark:text-blue-400 mt-1 break-all opacity-70" title="${sale.mercadoPagoPreferenceId}">MP ID: ${sale.mercadoPagoPreferenceId}</p>` : ''}
                 </div>
@@ -1073,9 +1171,35 @@ async function fetchProducts() {
     try {
         const q = query(collection(db, 'products'), orderBy('name', 'asc'));
         const querySnapshot = await getDocs(q);
-        allProducts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        productsByIdMap.clear();
+        allProducts = querySnapshot.docs.map(docSnap => {
+            const p = { id: docSnap.id, ...docSnap.data() };
+            productsByIdMap.set(docSnap.id, p);
+            return p;
+        });
     } catch (error) {
         console.error('Error fetching products:', error);
+    }
+}
+
+async function fetchPaymentAccounts() {
+    try {
+        const [mpSnap, cieloSnap] = await Promise.all([
+            getDocs(collection(db, 'mercadopagoAccounts')),
+            getDocs(collection(db, 'cieloAccounts'))
+        ]);
+        mpAccountsMap.clear();
+        mpSnap.forEach(docSnap => {
+            const d = docSnap.data() || {};
+            mpAccountsMap.set(docSnap.id, d.label || d.name || docSnap.id);
+        });
+        cieloAccountsMap.clear();
+        cieloSnap.forEach(docSnap => {
+            const d = docSnap.data() || {};
+            cieloAccountsMap.set(docSnap.id, d.label || d.fantasyName || docSnap.id);
+        });
+    } catch (error) {
+        console.warn('[History] Erro ao carregar contas MP/Cielo:', error);
     }
 }
 
@@ -1224,12 +1348,14 @@ function applyFilters() {
     const productFilter = document.getElementById('filter-product');
     const fulfillmentFilter = document.getElementById('filter-fulfillment');
     const paymentStatusFilter = document.getElementById('filter-payment-status');
+    const gatewayFilter = document.getElementById('filter-gateway');
 
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
     const selectedUnit = unitFilter ? unitFilter.value : '';
     const selectedProduct = productFilter ? productFilter.value : '';
     const selectedFulfillment = fulfillmentFilter ? fulfillmentFilter.value : '';
     const selectedPaymentStatus = paymentStatusFilter ? paymentStatusFilter.value : '';
+    const selectedGateway = gatewayFilter ? gatewayFilter.value : '';
 
     const { startDate, endDate } = getFilterDateRange();
 
@@ -1241,6 +1367,7 @@ function applyFilters() {
             const productMatch = !selectedProduct || sale.productId === selectedProduct;
             const fulfillmentMatch = !selectedFulfillment || sale.fulfillmentStatus === selectedFulfillment || (selectedFulfillment === 'pending' && !sale.fulfillmentStatus);
             const paymentStatusMatch = !selectedPaymentStatus || sale.paymentStatus === selectedPaymentStatus;
+            const gatewayMatch = !selectedGateway || resolveSalePaymentAccount(sale).gatewayKey === selectedGateway;
 
             let dateMatch = true;
             if (startDate || endDate) {
@@ -1254,7 +1381,7 @@ function applyFilters() {
                 }
             }
 
-            return (nameMatch || emailMatch) && unitMatch && productMatch && dateMatch && fulfillmentMatch && paymentStatusMatch;
+            return (nameMatch || emailMatch) && unitMatch && productMatch && dateMatch && fulfillmentMatch && paymentStatusMatch && gatewayMatch;
         });
     });
 
@@ -1304,30 +1431,31 @@ function renderSalesLog(groupsToDisplay) {
         // Verifica se pelo menos um e-mail no grupo foi enviado
         const isAnyEmailSent = group.some(sale => sale.emailSent);
         const emailSentStatusHtml = isAnyEmailSent
-            ? `<span class="px-2 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400">Enviado</span>`
-            : `<span class="px-2 py-1 rounded-full text-xs font-medium bg-yellow-500/20 text-yellow-400">Pendente</span>`;
+            ? `<span class="kihap-badge kihap-badge-paid"><i class="fas fa-check-circle text-[9px]" aria-hidden="true"></i><span>Enviado</span></span>`
+            : `<span class="kihap-badge kihap-badge-pending"><i class="fas fa-clock text-[9px]" aria-hidden="true"></i><span>Pendente</span></span>`;
 
         return `
-            <tr class="hover:bg-gray-50 dark:hover:bg-[#2a2a2a] border-b border-gray-100 dark:border-gray-800 transition-colors group">
-                <td class="p-4 text-gray-900 dark:text-white font-bold">${namesList}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">${emailsList}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">${phonesList}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">${agesList}</td>
-                <td class="p-4 text-gray-900 dark:text-white font-medium">${productName}${seatBadgesHtml}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">${mainSale.userPrograma || 'N/A'}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">${mainSale.userGraduacao || 'N/A'}</td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-xs font-bold">${mainSale.userProfessor || 'N/A'}</td>
-                <td class="p-4 text-gray-900 dark:text-white font-bold">${amount}</td>
-                <td class="p-4">${status}</td>
-                <td class="p-4">${emailSentStatusHtml}</td>
-                <td class="p-4 text-gray-400 dark:text-gray-500 text-[10px] font-medium">${date}</td>
-                <td class="p-4 text-center">
-                    <button class="update-status-btn bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-xl text-xs font-bold transition-all border border-blue-100 dark:border-transparent flex items-center justify-center gap-2 mx-auto" 
-                        data-ids="${group.map(s => s.id).join(',')}" 
-                        data-name="${mainSale.userName}" 
-                        data-product="${productName}"
-                        data-status="${mainSale.paymentStatus}">
-                        <i class="fas fa-eye text-[10px]"></i> Ver
+            <tr class="group">
+                <td class="font-bold">${namesList}</td>
+                <td class="kihap-muted-text text-xs">${emailsList}</td>
+                <td class="kihap-muted-text text-xs kihap-tabular">${phonesList}</td>
+                <td class="kihap-muted-text text-xs kihap-tabular">${agesList}</td>
+                <td class="font-medium">${productName}${seatBadgesHtml}</td>
+                <td class="kihap-muted-text text-xs">${mainSale.userPrograma || 'N/A'}</td>
+                <td class="kihap-muted-text text-xs">${mainSale.userGraduacao || 'N/A'}</td>
+                <td class="kihap-muted-text text-xs font-bold">${mainSale.userProfessor || 'N/A'}</td>
+                <td class="font-bold kihap-tabular whitespace-nowrap">${amount}</td>
+                <td>${status}</td>
+                <td>${emailSentStatusHtml}</td>
+                <td class="kihap-muted-text text-[11px] font-medium kihap-tabular whitespace-nowrap">${date}</td>
+                <td class="text-center">
+                    <button type="button" class="update-status-btn kihap-action-icon-btn mx-auto"
+                        data-ids="${group.map(s => s.id).join(',')}"
+                        data-name="${escapeHtml(mainSale.userName || '')}"
+                        data-product="${escapeHtml(productName || '')}"
+                        data-status="${escapeHtml(mainSale.paymentStatus || '')}"
+                        aria-label="Ver detalhes da venda de ${escapeHtml(mainSale.userName || 'cliente')}">
+                        <i class="fas fa-eye text-[11px] mr-1" aria-hidden="true"></i> Ver
                     </button>
                 </td>
             </tr>
@@ -1357,21 +1485,23 @@ function renderPagination(totalItems) {
     }
 
     let paginationHTML = `
-        <span class="text-sm text-gray-400">
+        <span class="text-xs sm:text-sm font-semibold kihap-muted-text kihap-tabular">
             Página ${currentPage} de ${totalPages}
         </span>
         <div class="flex items-center gap-2">
     `;
 
     paginationHTML += `
-        <button id="prev-page-btn" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded-md ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}" ${currentPage === 1 ? 'disabled' : ''}>
-            Anterior
+        <button type="button" id="prev-page-btn" class="kihap-btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-xs ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}" ${currentPage === 1 ? 'disabled' : ''}>
+            <i class="fas fa-chevron-left text-[10px]" aria-hidden="true"></i>
+            <span>Anterior</span>
         </button>
     `;
 
     paginationHTML += `
-        <button id="next-page-btn" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded-md ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : ''}" ${currentPage === totalPages ? 'disabled' : ''}>
-            Próxima
+        <button type="button" id="next-page-btn" class="kihap-btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-xs ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : ''}" ${currentPage === totalPages ? 'disabled' : ''}>
+            <span>Próxima</span>
+            <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
         </button>
     `;
 
@@ -1418,26 +1548,22 @@ function populateFilters() {
 
 const renderStatusTag = (status) => {
     if (!status) return 'N/A';
-    
-    let statusText = 'Pendente';
-    let colorClasses = 'bg-yellow-50 dark:bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 border border-yellow-100 dark:border-yellow-500/20';
-    
-    if (status === 'paid' || status === 'approved') {
-        statusText = 'Pago';
-        colorClasses = 'bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-500 border border-green-100 dark:border-green-500/20';
-    } else if (status === 'active' || status === 'authorized') {
-        statusText = 'Ativa';
-        colorClasses = 'bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-500 border border-green-100 dark:border-green-500/20';
-    } else if (status === 'canceled' || status === 'cancelled') {
-        statusText = 'Cancelado';
-        colorClasses = 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-500 border border-red-100 dark:border-red-500/20';
-    } else if (status === 'pending') {
-        statusText = 'Pendente';
-        colorClasses = 'bg-yellow-50 dark:bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 border border-yellow-100 dark:border-yellow-500/20';
-    } else {
-        statusText = status.charAt(0).toUpperCase() + status.slice(1);
-    }
 
-    return `<span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${colorClasses}">${statusText}</span>`;
+    const statusMap = {
+        paid: { text: 'Pago', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+        approved: { text: 'Pago', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+        active: { text: 'Ativa', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+        authorized: { text: 'Ativa', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+        canceled: { text: 'Cancelado', cls: 'kihap-badge-canceled', icon: 'fa-ban' },
+        cancelled: { text: 'Cancelado', cls: 'kihap-badge-canceled', icon: 'fa-ban' },
+        pending: { text: 'Pendente', cls: 'kihap-badge-pending', icon: 'fa-clock' }
+    };
+    const cfg = statusMap[status] || {
+        text: escapeHtml(status.charAt(0).toUpperCase() + status.slice(1)),
+        cls: 'kihap-badge-neutral',
+        icon: 'fa-circle'
+    };
+
+    return `<span class="kihap-badge ${cfg.cls}"><i class="fas ${cfg.icon} text-[9px]" aria-hidden="true"></i><span>${cfg.text}</span></span>`;
 };
 

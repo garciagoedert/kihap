@@ -30,11 +30,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="log.css">
+    <link rel="stylesheet" href="store-intranet-theme.css?v=1.0">
     <style>
         body { font-family: 'Inter', sans-serif; }
     </style>
 </head>
-<body class="bg-gray-50 dark:bg-[#111111] text-gray-900 dark:text-gray-200 transition-colors duration-300 h-screen">
+<body class="kihap-intranet-store bg-gray-50 dark:bg-[#111111] text-gray-900 dark:text-gray-200 transition-colors duration-300 h-screen">
     <div id="sidebar-container"></div>
     <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
 
@@ -42,50 +43,55 @@
         <div id="header-container"></div>
 
         <div class="flex-grow p-4 md:p-6 lg:p-8 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-                <div class="flex items-center gap-4">
-                    <div>
-                        <h1 class="text-2xl font-bold">Histórico de Vendas</h1>
-                        <p id="sales-stats" class="text-gray-400 text-sm">Carregando registros...</p>
-                    </div>
-                    <button id="resend-missing-tickets-btn"
-                        class="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-500 transition-all duration-200 shadow-lg shadow-purple-600/20" title="Reenviar Ingressos não recebidos">
-                        <i class="fas fa-sync-alt mr-2"></i>Reenviar Pendentes
-                    </button>
-                    <button id="export-btn"
-                        class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-500 transition-all duration-200 shadow-lg shadow-green-600/20">
-                        <i class="fas fa-file-export mr-2"></i>Exportar
-                    </button>
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+                <div class="space-y-1.5">
+                    <span class="kihap-eyebrow">
+                        <i class="fas fa-receipt" aria-hidden="true"></i> Kihap Store · Financeiro
+                    </span>
+                    <h1 class="kihap-display-title text-2xl sm:text-3xl tracking-tight">Histórico de Vendas</h1>
+                    <p id="sales-stats" class="kihap-muted-text text-sm font-semibold kihap-tabular">Carregando registros...</p>
                 </div>
-                <a href="store.html" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg">
-                    <i class="fas fa-arrow-left mr-2"></i>Voltar para a Loja
-                </a>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button" id="resend-missing-tickets-btn"
+                        class="kihap-btn-secondary" title="Reenviar Ingressos não recebidos">
+                        <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                        <span>Reenviar Pendentes</span>
+                    </button>
+                    <button type="button" id="export-btn" class="kihap-btn-accent">
+                        <i class="fas fa-file-excel" aria-hidden="true"></i>
+                        <span>Exportar</span>
+                    </button>
+                    <a href="store.html" class="kihap-btn-primary">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                        <span>Voltar para a Loja</span>
+                    </a>
+                </div>
             </div>
 
             <!-- Sales Log Content -->
             <div id="content-sales-log" class="tab-content">
                 <!-- Filters -->
-                <div class="bg-white dark:bg-[#1a1a1a] p-4 rounded-lg shadow-sm dark:shadow-lg mb-6 border border-gray-200 dark:border-transparent transition-all">
+                <div class="kihap-card p-5 sm:p-6 mb-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
-                            <label for="search-input" class="text-sm font-medium text-gray-500 dark:text-gray-400">Buscar por Nome/Email:</label>
-                            <input type="text" id="search-input" placeholder="Nome ou e-mail do cliente..." class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="search-input" class="kihap-label">Buscar por Nome/Email</label>
+                            <input type="search" id="search-input" autocomplete="off" placeholder="Nome ou e-mail do cliente..." class="kihap-input">
                         </div>
                         <div>
-                            <label for="filter-unit" class="text-sm font-medium text-gray-500 dark:text-gray-400">Filtrar por Unidade:</label>
-                            <select id="filter-unit" class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="filter-unit" class="kihap-label">Filtrar por Unidade</label>
+                            <select id="filter-unit" class="kihap-select">
                                 <option value="">Todas as Unidades</option>
                             </select>
                         </div>
                         <div>
-                            <label for="filter-product" class="text-sm font-medium text-gray-500 dark:text-gray-400">Filtrar por Produto:</label>
-                            <select id="filter-product" class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="filter-product" class="kihap-label">Filtrar por Produto</label>
+                            <select id="filter-product" class="kihap-select">
                                 <option value="">Todos os Produtos</option>
                             </select>
                         </div>
                         <div>
-                            <label for="filter-period" class="text-sm font-medium text-gray-500 dark:text-gray-400">Filtrar por Período:</label>
-                            <select id="filter-period" class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="filter-period" class="kihap-label">Filtrar por Período</label>
+                            <select id="filter-period" class="kihap-select">
                                 <option value="all">Todas as Datas</option>
                                 <option value="today">Hoje</option>
                                 <option value="yesterday">Ontem</option>
@@ -102,29 +108,29 @@
 
                             <!-- Sub-input para Escolher Mês -->
                             <div id="filter-container-month" class="hidden mt-2">
-                                <input type="month" id="filter-month" class="w-full px-3 py-2 text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                <input type="month" id="filter-month" class="kihap-input !text-sm">
                             </div>
 
                             <!-- Sub-input para Dia Específico -->
                             <div id="filter-container-single" class="hidden mt-2">
-                                <input type="date" id="filter-date" class="w-full px-3 py-2 text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                <input type="date" id="filter-date" class="kihap-input !text-sm">
                             </div>
 
                             <!-- Sub-input para Intervalo Personalizado -->
                             <div id="filter-container-custom" class="hidden mt-2 grid grid-cols-2 gap-2">
                                 <div>
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 block mb-0.5">De:</span>
-                                    <input type="date" id="filter-start-date" class="w-full px-2 py-1.5 text-xs text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                    <label for="filter-start-date" class="text-[11px] font-bold kihap-muted-text block mb-0.5">De:</label>
+                                    <input type="date" id="filter-start-date" class="kihap-input !min-h-[38px] !px-2 !py-1.5 !text-xs">
                                 </div>
                                 <div>
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 block mb-0.5">Até:</span>
-                                    <input type="date" id="filter-end-date" class="w-full px-2 py-1.5 text-xs text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                    <label for="filter-end-date" class="text-[11px] font-bold kihap-muted-text block mb-0.5">Até:</label>
+                                    <input type="date" id="filter-end-date" class="kihap-input !min-h-[38px] !px-2 !py-1.5 !text-xs">
                                 </div>
                             </div>
                         </div>
                         <div>
-                            <label for="filter-fulfillment" class="text-sm font-medium text-gray-500 dark:text-gray-400">Status Entrega:</label>
-                            <select id="filter-fulfillment" class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="filter-fulfillment" class="kihap-label">Status Entrega</label>
+                            <select id="filter-fulfillment" class="kihap-select">
                                 <option value="">Todos os Status</option>
                                 <option value="pending">Pendente</option>
                                 <option value="processing">Em Preparação</option>
@@ -135,102 +141,114 @@
                             </select>
                         </div>
                         <div>
-                            <label for="filter-payment-status" class="text-sm font-medium text-gray-500 dark:text-gray-400">Status Pagamento:</label>
-                            <select id="filter-payment-status" class="w-full px-3 py-2 mt-1 text-gray-900 dark:text-white bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label for="filter-payment-status" class="kihap-label">Status Pagamento</label>
+                            <select id="filter-payment-status" class="kihap-select">
                                 <option value="">Todos os Status</option>
                                 <option value="paid">Pago</option>
                                 <option value="pending">Pendente</option>
                                 <option value="canceled">Cancelado</option>
                             </select>
                         </div>
+                        <div>
+                            <label for="filter-gateway" class="kihap-label">Gateway / Conta</label>
+                            <select id="filter-gateway" class="kihap-select">
+                                <option value="">Todos os Gateways</option>
+                                <option value="cielo">Cielo</option>
+                                <option value="mercadopago">Mercado Pago</option>
+                                <option value="pagarme">Pagar.me</option>
+                                <option value="manual">Manual</option>
+                                <option value="free">Gratuito</option>
+                            </select>
+                        </div>
                         <div class="flex items-end">
-                            <button type="button" id="clear-filters-btn" class="w-full px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 border border-gray-300 dark:border-gray-600 rounded-md transition-all flex items-center justify-center gap-2" title="Limpar todos os filtros">
-                                <i class="fas fa-undo-alt text-xs"></i> Limpar Filtros
+                            <button type="button" id="clear-filters-btn" class="kihap-btn-subtle w-full" title="Limpar todos os filtros">
+                                <i class="fas fa-undo-alt text-xs" aria-hidden="true"></i>
+                                <span>Limpar Filtros</span>
                             </button>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Sales Table -->
-                <div class="bg-white dark:bg-[#1a1a1a] p-4 md:p-6 rounded-2xl shadow-sm dark:shadow-2xl overflow-x-auto border border-gray-100 dark:border-gray-800/50 transition-all">
-                    <table class="w-full text-left">
+                <div tabindex="0" role="region" aria-label="Tabela do histórico de vendas" class="kihap-table-wrap">
+                    <table class="kihap-table">
                         <thead>
-                            <tr class="border-b border-gray-100 dark:border-gray-800/50 text-gray-500 dark:text-gray-400 uppercase text-[10px] tracking-widest font-bold">
-                                <th class="p-4">Cliente</th>
-                                <th class="p-4">Email</th>
-                                <th class="p-4">Telefone</th>
-                                <th class="p-4">Idade</th>
-                                <th class="p-4">Produto</th>
-                                <th class="p-4">Programa</th>
-                                <th class="p-4">Graduação</th>
-                                <th class="p-4">Professor</th>
-                                <th class="p-4">Valor</th>
-                                <th class="p-4">Pagamento</th>
-                                <th class="p-4">Envio</th>
-                                <th class="p-4">Data</th>
-                                <th class="p-4 text-center">Ações</th>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Email</th>
+                                <th>Telefone</th>
+                                <th>Idade</th>
+                                <th>Produto</th>
+                                <th>Programa</th>
+                                <th>Graduação</th>
+                                <th>Professor</th>
+                                <th>Valor</th>
+                                <th>Pagamento</th>
+                                <th>Envio</th>
+                                <th>Data</th>
+                                <th class="text-center">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="sales-table-body" class="text-sm">
                             <tr>
-                                <td colspan="13" class="text-center p-8 text-gray-500">Carregando vendas...</td>
+                                <td colspan="13" class="text-center p-8 kihap-muted-text">Carregando vendas...</td>
                             </tr>
                         </tbody>
                     </table>
-                    <div id="pagination-container" class="flex justify-between items-center mt-6 pt-4 border-t border-gray-100 dark:border-gray-800/50">
-                        <!-- Pagination controls will be injected here -->
-                    </div>
+                </div>
+                <div id="pagination-container" class="flex flex-wrap justify-between items-center gap-3 mt-4 px-1">
+                    <!-- Pagination controls will be injected here -->
                 </div>
             </div>
         </div>
     </main>
-    <script type="module" src="sales-history.js?v=2.0"></script>
+    <script type="module" src="sales-history.js?v=2.1"></script>
 
     <!-- Export Modal -->
     <div id="export-modal" class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-[#1a1a1a] w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
-            <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
-                <h2 class="text-xl font-bold text-gray-900 dark:text-white">Exportar Vendas para Excel</h2>
-                <button id="close-export-modal-btn" class="text-gray-400 hover:text-gray-600 dark:hover:text-white transition-colors">
-                    <i class="fas fa-times text-lg"></i>
+        <div class="kihap-card w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-5 sm:p-6 border-b border-[#D6D0C6] dark:border-[#2C2C33] flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-[#FFF4E0] dark:bg-yellow-500/15 text-[#B45309] dark:text-[#FACC15] flex items-center justify-center">
+                        <i class="fas fa-file-excel" aria-hidden="true"></i>
+                    </span>
+                    <h2 class="kihap-display-title text-lg sm:text-xl">Exportar Vendas para Excel</h2>
+                </div>
+                <button type="button" id="close-export-modal-btn" class="w-9 h-9 rounded-lg flex items-center justify-center kihap-muted-text hover:text-[#111111] dark:hover:text-white transition-colors" aria-label="Fechar modal de exportação">
+                    <i class="fas fa-times text-lg" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <form id="export-form" class="p-6 space-y-6">
+            <form id="export-form" class="p-5 sm:p-6 space-y-5 overflow-y-auto">
                 <!-- Data Range Group -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Data de Início (Opcional)</label>
-                        <input type="date" id="export-start-date"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <label for="export-start-date" class="kihap-label">Data de Início (Opcional)</label>
+                        <input type="date" id="export-start-date" class="kihap-input">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Data de Fim (Opcional)</label>
-                        <input type="date" id="export-end-date"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <label for="export-end-date" class="kihap-label">Data de Fim (Opcional)</label>
+                        <input type="date" id="export-end-date" class="kihap-input">
                     </div>
                 </div>
 
                 <!-- Collection Filters Group -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Filtro de Unidade</label>
-                        <select id="export-filter-unit"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none appearance-none transition-all">
+                        <label for="export-filter-unit" class="kihap-label">Filtro de Unidade</label>
+                        <select id="export-filter-unit" class="kihap-select">
                             <option value="">Todas as Unidades</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Filtro de Produto</label>
-                        <select id="export-filter-product"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none appearance-none transition-all">
+                        <label for="export-filter-product" class="kihap-label">Filtro de Produto</label>
+                        <select id="export-filter-product" class="kihap-select">
                             <option value="">Todos os Produtos</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Status Pagamento</label>
-                        <select id="export-filter-status"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <label for="export-filter-status" class="kihap-label">Status Pagamento</label>
+                        <select id="export-filter-status" class="kihap-select">
                             <option value="">Todos os Status</option>
                             <option value="paid">Pago</option>
                             <option value="pending">Pendente</option>
@@ -238,9 +256,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Status Entrega</label>
-                        <select id="export-filter-fulfillment"
-                            class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <label for="export-filter-fulfillment" class="kihap-label">Status Entrega</label>
+                        <select id="export-filter-fulfillment" class="kihap-select">
                             <option value="">Todos os Status</option>
                             <option value="pending">Pendente</option>
                             <option value="processing">Em Preparação</option>
@@ -248,6 +265,17 @@
                             <option value="delivered">Entregue</option>
                             <option value="returned">Devolvido</option>
                             <option value="canceled">Cancelado</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="export-filter-gateway" class="kihap-label">Gateway / Conta</label>
+                        <select id="export-filter-gateway" class="kihap-select">
+                            <option value="">Todos os Gateways</option>
+                            <option value="cielo">Cielo</option>
+                            <option value="mercadopago">Mercado Pago</option>
+                            <option value="pagarme">Pagar.me</option>
+                            <option value="manual">Manual</option>
+                            <option value="free">Gratuito</option>
                         </select>
                     </div>
                 </div>
@@ -327,9 +355,17 @@
                             <input type="checkbox" data-column="amountTotal" checked class="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-blue-600 focus:ring-blue-500">
                             Valor
                         </label>
-                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-blue-600 dark:hover:text-white transition-colors">
-                            <input type="checkbox" data-column="paymentStatus" checked class="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-blue-600 focus:ring-blue-500">
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-[#B45309] dark:hover:text-[#FACC15] transition-colors">
+                            <input type="checkbox" data-column="paymentStatus" checked class="rounded border-gray-300 dark:border-gray-700">
                             Status Pagamento
+                        </label>
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-[#B45309] dark:hover:text-[#FACC15] transition-colors">
+                            <input type="checkbox" data-column="paymentGateway" checked class="rounded border-gray-300 dark:border-gray-700">
+                            Gateway (Cielo / MP)
+                        </label>
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-[#B45309] dark:hover:text-[#FACC15] transition-colors">
+                            <input type="checkbox" data-column="paymentAccount" checked class="rounded border-gray-300 dark:border-gray-700">
+                            Conta de Recebimento
                         </label>
                         <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-blue-600 dark:hover:text-white transition-colors">
                             <input type="checkbox" data-column="paymentMethod" checked class="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-blue-600 focus:ring-blue-500">
@@ -354,12 +390,12 @@
                     </div>
                 </div>
 
-                <div class="flex gap-4 pt-4">
-                    <button type="button" id="cancel-export-btn" class="flex-1 px-4 py-3 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl font-bold">
+                <div class="flex gap-3 pt-2">
+                    <button type="button" id="cancel-export-btn" class="kihap-btn-secondary flex-1">
                         Cancelar
                     </button>
-                    <button type="submit" id="confirm-export-btn" class="flex-[2] bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
-                        <i class="fas fa-file-excel text-lg"></i>
+                    <button type="submit" id="confirm-export-btn" class="kihap-btn-accent flex-[2]">
+                        <i class="fas fa-file-excel text-base" aria-hidden="true"></i>
                         <span>Gerar Arquivo Excel</span>
                     </button>
                 </div>
@@ -435,19 +471,17 @@
                 </div>
             </div>
 
-            <div class="mt-10 pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center flex-wrap gap-4">
-                <div class="flex gap-3">
-                    <button id="resend-email-btn-modal"
-                        class="px-6 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2">
-                        <i class="fas fa-paper-plane text-xs"></i><span id="resend-email-text">Reenviar Email</span>
+            <div class="mt-10 pt-6 border-t border-[#D6D0C6] dark:border-[#2C2C33] flex justify-between items-center flex-wrap gap-3">
+                <div class="flex flex-wrap gap-2.5">
+                    <button type="button" id="resend-email-btn-modal" class="kihap-btn-primary">
+                        <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i><span id="resend-email-text">Reenviar Email</span>
                     </button>
-                    <button id="recover-cart-btn-modal"
-                        class="px-6 py-2.5 text-sm font-bold text-white bg-green-600 rounded-xl hover:bg-green-700 hidden transition-all shadow-lg shadow-green-600/20 flex items-center gap-2">
-                        <i class="fas fa-link text-xs"></i>Link de Pagamento
+                    <button type="button" id="recover-cart-btn-modal" class="kihap-btn-accent hidden">
+                        <i class="fas fa-link text-xs" aria-hidden="true"></i><span>Link de Pagamento</span>
                     </button>
                 </div>
-                <button id="delete-sale-btn-modal"
-                    class="px-6 py-2.5 text-sm font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl hover:bg-red-600 hover:text-white transition-all hidden">Apagar Log</button>
+                <button type="button" id="delete-sale-btn-modal"
+                    class="px-5 py-2.5 text-sm font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl hover:bg-red-600 hover:text-white transition-all hidden">Apagar Log</button>
             </div>
         </div>
     </div>

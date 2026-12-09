@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getFirestore, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 // Importa connectFunctionsEmulator
 import { getFunctions, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
@@ -32,11 +32,11 @@ isSupported().then((supported) => {
   }
 }).catch((err) => console.log("Analytics block omitido:", err));
 
-// Inicializa Autenticação definindo explicitamente a Persistência para não travar no iOS Capacitor (Bug de IndexedDB)
+// Evita deadlock do indexedDBLocalPersistence em abas múltiplas, Edge Tracking Prevention e WebView
 let authInstance;
 try {
   authInstance = initializeAuth(app, {
-    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+    persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence]
   });
 } catch (e) {
   // Fallback pra contornar caso o erro seja de recriação

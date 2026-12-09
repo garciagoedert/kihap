@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="log.css">
+    <link rel="stylesheet" href="store-intranet-theme.css?v=1.0">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -401,7 +402,7 @@
     </style>
 </head>
 
-<body class="bg-gray-50 dark:bg-[#111111] text-gray-900 dark:text-gray-200 transition-colors duration-300 h-screen">
+<body class="kihap-intranet-store bg-gray-50 dark:bg-[#111111] text-gray-900 dark:text-gray-200 transition-colors duration-300 h-screen">
     <div id="sidebar-container"></div>
     <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 hidden"></div>
 
@@ -409,38 +410,43 @@
         <div id="header-container"></div>
 
         <div class="flex-grow p-4 md:p-6 lg:p-8 flex flex-col">
-            <div class="flex items-center justify-between mb-6">
-                <h1 class="text-2xl font-bold">Store</h1>
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+                <div class="space-y-1.5">
+                    <span class="kihap-eyebrow">
+                        <i class="fas fa-store" aria-hidden="true"></i> Kihap Store · Gestão
+                    </span>
+                    <h1 class="kihap-display-title text-2xl sm:text-3xl tracking-tight">Store</h1>
+                </div>
             </div>
 
-            <!-- Tabs Navigation (Modern Pill Style) -->
-            <div class="mb-8 flex justify-start">
-                <div class="flex bg-gray-200/50 dark:bg-gray-800/50 p-1 rounded-xl backdrop-blur-sm overflow-x-auto no-scrollbar max-w-full">
-                    <button id="tab-dashboard" 
-                        class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 whitespace-nowrap">
-                        📈 Dashboard
+            <!-- Tabs Navigation (Kihap + Modern Web Guidance) -->
+            <div class="mb-6 flex justify-start">
+                <div id="store-tablist" role="tablist" aria-label="Seções da Store" class="kihap-tablist">
+                    <button type="button" id="tab-dashboard" role="tab" aria-selected="false" tabindex="-1" class="kihap-tab">
+                        <i class="fas fa-chart-line text-xs" aria-hidden="true"></i>
+                        <span>Dashboard</span>
                     </button>
-                    <button id="tab-sales-log" 
-                        class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300 bg-white dark:bg-gray-700 text-primary shadow-sm whitespace-nowrap">
-                        📊 Log de Vendas
+                    <button type="button" id="tab-sales-log" role="tab" aria-selected="true" tabindex="0" class="kihap-tab">
+                        <i class="fas fa-receipt text-xs" aria-hidden="true"></i>
+                        <span>Log de Vendas</span>
                     </button>
-                    <button id="tab-manage-products"
-                        class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 whitespace-nowrap">
-                        📦 Produtos
+                    <button type="button" id="tab-manage-products" role="tab" aria-selected="false" tabindex="-1" class="kihap-tab">
+                        <i class="fas fa-box-open text-xs" aria-hidden="true"></i>
+                        <span>Produtos</span>
                     </button>
-                    <button id="tab-marketing"
-                        class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 whitespace-nowrap">
-                        🎯 Marketing
+                    <button type="button" id="tab-marketing" role="tab" aria-selected="false" tabindex="-1" class="kihap-tab">
+                        <i class="fas fa-bullhorn text-xs" aria-hidden="true"></i>
+                        <span>Marketing</span>
                     </button>
-                    <button id="tab-events"
-                        class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 whitespace-nowrap">
-                        🎫 Eventos
+                    <button type="button" id="tab-events" role="tab" aria-selected="false" tabindex="-1" class="kihap-tab">
+                        <i class="fas fa-ticket-alt text-xs" aria-hidden="true"></i>
+                        <span>Eventos</span>
                     </button>
                 </div>
             </div>
 
             <!-- BI Dashboard Content -->
-            <div id="content-dashboard" class="tab-content hidden animate-fadeIn">
+            <div id="content-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" class="tab-content hidden animate-fadeIn">
                 <!-- BI Filters Header Bar -->
                 <div class="glass-card bg-white/70 dark:bg-[#1a1a1a]/70 backdrop-blur-xl p-6 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm mb-8">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-gray-200/60 dark:border-gray-800/60">
@@ -798,170 +804,128 @@
             </div>
 
             <!-- Sales Log Content -->
-            <div id="content-sales-log" class="tab-content">
+            <div id="content-sales-log" role="tabpanel" aria-labelledby="tab-sales-log" tabindex="0" class="tab-content">
                 <!-- KPIs -->
                 <div id="store-kpi-container"
                     class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
                     <!-- Store KPI Cards will be injected here by JavaScript -->
                 </div>
                 <!-- Filters -->
-                <div class="glass-card bg-white/70 dark:bg-[#1a1a1a]/70 backdrop-blur-xl p-6 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm mb-8">
+                <div class="kihap-card p-5 sm:p-6 mb-6">
                     <div class="flex flex-col lg:flex-row lg:items-end gap-4">
                         <!-- Search and Filter Toggle -->
-                        <div class="flex-grow flex items-end gap-3">
+                        <div class="flex-grow flex items-end gap-2.5">
                             <div class="flex-grow">
-                                <label for="search-input"
-                                    class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2 block">Buscar</label>
+                                <label for="search-input" class="kihap-label">Buscar</label>
                                 <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <i class="fas fa-search text-gray-400"></i>
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                        <i class="fas fa-search text-sm kihap-muted-text" aria-hidden="true"></i>
                                     </div>
-                                    <input type="text" id="search-input" placeholder="Nome ou e-mail do cliente..."
-                                        class="w-full pl-10 pr-3 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400">
+                                    <input type="search" id="search-input" autocomplete="off" placeholder="Nome ou e-mail do cliente..."
+                                        class="kihap-input !pl-10">
                                 </div>
                             </div>
-                            <button id="toggle-filters-btn" class="p-3 bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-white hover:border-blue-500 transition-all duration-200 h-[46px]" title="Filtros Avançados">
-                                <i class="fas fa-filter"></i>
+                            <button type="button" id="toggle-filters-btn" class="kihap-btn-subtle !w-11 !h-11 !p-0" title="Filtros Avançados" aria-label="Abrir filtros avançados" aria-expanded="false" aria-controls="filter-grid-container">
+                                <i class="fas fa-sliders-h" aria-hidden="true"></i>
                             </button>
                         </div>
 
                         <!-- Action Buttons -->
-                        <div class="flex flex-wrap items-center gap-3">
-                            <button id="add-manual-sale-btn"
-                                class="px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 shadow-lg shadow-blue-600/20 whitespace-nowrap">
-                                <i class="fas fa-plus mr-2"></i>Venda Manual
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" id="add-manual-sale-btn" class="kihap-btn-primary">
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                                <span>Venda Manual</span>
                             </button>
                             
-                            <a href="sales-history.html" id="view-all-sales-btn"
-                                class="px-4 py-2.5 text-sm font-medium text-gray-300 bg-[#2a2a2a] border border-[#444] rounded-lg hover:bg-[#333] hover:text-white transition-all duration-200 whitespace-nowrap" title="Ver Histórico Completo">
-                                <i class="fas fa-history mr-2"></i>Histórico
+                            <a href="sales-history.html" id="view-all-sales-btn" class="kihap-btn-secondary" title="Ver Histórico Completo">
+                                <i class="fas fa-history" aria-hidden="true"></i>
+                                <span>Histórico Completo</span>
                             </a>
-
                         </div>
                     </div>
 
                     <!-- Collapsible Filter Grid -->
-                    <div id="filter-grid-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 border-t border-gray-800 mt-6 animate-fadeIn">
+                    <div id="filter-grid-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 pt-5 border-t border-[#D6D0C6] dark:border-gray-800 mt-5 animate-fadeIn">
                         <div>
-                            <label for="filter-unit"
-                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">Unidade</label>
-                            <div class="relative">
-                                <select id="filter-unit"
-                                    class="w-full pl-3 pr-10 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none transition-all duration-200">
-                                    <option value="">Todas as Unidades</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                                    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
-                                </div>
-                            </div>
+                            <label for="filter-unit" class="kihap-label">Unidade</label>
+                            <select id="filter-unit" class="kihap-select">
+                                <option value="">Todas as Unidades</option>
+                            </select>
                         </div>
                         <div>
-                            <label for="filter-product"
-                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">Produto</label>
-                            <div class="relative">
-                                <select id="filter-product"
-                                    class="w-full pl-3 pr-10 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none transition-all duration-200">
-                                    <option value="">Todos os Produtos</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                                    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
-                                </div>
-                            </div>
+                            <label for="filter-product" class="kihap-label">Produto</label>
+                            <select id="filter-product" class="kihap-select">
+                                <option value="">Todos os Produtos</option>
+                            </select>
                         </div>
                         <div>
-                            <label for="filter-period"
-                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">Período</label>
-                            <div class="relative mb-2">
-                                <select id="filter-period"
-                                    class="w-full pl-3 pr-10 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none transition-all duration-200">
-                                    <option value="7">Últimos 7 dias</option>
-                                    <option value="15">Últimos 15 dias</option>
-                                    <option value="30">Últimos 30 dias</option>
-                                    <option value="month">Este Mês</option>
-                                    <option value="all">Todo o Período</option>
-                                    <option value="custom">Personalizado</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                                    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
-                                </div>
-                            </div>
+                            <label for="filter-period" class="kihap-label">Período</label>
+                            <select id="filter-period" class="kihap-select">
+                                <option value="7">Últimos 7 dias</option>
+                                <option value="15">Últimos 15 dias</option>
+                                <option value="30">Últimos 30 dias</option>
+                                <option value="month">Este Mês</option>
+                                <option value="all">Todo o Período</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
                             <div id="filter-custom-date" class="hidden grid grid-cols-2 gap-2 mt-2">
                                 <div>
-                                    <label class="block text-[10px] text-gray-500 mb-1">Início</label>
-                                    <input type="date" id="filter-start-date"
-                                        class="w-full px-2 py-1.5 text-xs text-white bg-[#2a2a2a] border border-[#444] rounded focus:outline-none focus:border-blue-500">
+                                    <label for="filter-start-date" class="block text-[10px] font-bold kihap-muted-text mb-1">Início</label>
+                                    <input type="date" id="filter-start-date" class="kihap-input !min-h-[36px] !py-1.5 !px-2 !text-xs">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] text-gray-500 mb-1">Fim</label>
-                                    <input type="date" id="filter-end-date"
-                                        class="w-full px-2 py-1.5 text-xs text-white bg-[#2a2a2a] border border-[#444] rounded focus:outline-none focus:border-blue-500">
+                                    <label for="filter-end-date" class="block text-[10px] font-bold kihap-muted-text mb-1">Fim</label>
+                                    <input type="date" id="filter-end-date" class="kihap-input !min-h-[36px] !py-1.5 !px-2 !text-xs">
                                 </div>
                             </div>
                         </div>
                         <div>
-                            <label for="filter-status"
-                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">Pagamento</label>
-                            <div class="relative">
-                                <select id="filter-status"
-                                    class="w-full pl-3 pr-10 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none transition-all duration-200">
-                                    <option value="">Todos os Status</option>
-                                    <option value="paid">Pago</option>
-                                    <option value="pending">Pendente</option>
-                                    <option value="canceled">Cancelado</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                                    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
-                                </div>
-                            </div>
+                            <label for="filter-status" class="kihap-label">Pagamento</label>
+                            <select id="filter-status" class="kihap-select">
+                                <option value="">Todos os Status</option>
+                                <option value="paid">Pago</option>
+                                <option value="pending">Pendente</option>
+                                <option value="canceled">Cancelado</option>
+                            </select>
                         </div>
                         <div>
-                            <label for="filter-fulfillment"
-                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">Status Entrega</label>
-                            <div class="relative">
-                                <select id="filter-fulfillment"
-                                    class="w-full pl-3 pr-10 py-2.5 text-gray-900 dark:text-white bg-gray-50 dark:bg-[#2a2a2a] border border-gray-200 dark:border-[#444] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none transition-all duration-200">
-                                    <option value="">Todos os Status</option>
-                                    <option value="pending">Pendente</option>
-                                    <option value="processing">Em Preparação</option>
-                                    <option value="shipped">Enviado</option>
-                                    <option value="delivered">Entregue</option>
-                                    <option value="returned">Devolvido</option>
-                                    <option value="canceled">Cancelado</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                                    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
-                                </div>
-                            </div>
+                            <label for="filter-fulfillment" class="kihap-label">Status Entrega</label>
+                            <select id="filter-fulfillment" class="kihap-select">
+                                <option value="">Todos os Status</option>
+                                <option value="pending">Pendente</option>
+                                <option value="processing">Em Preparação</option>
+                                <option value="shipped">Enviado</option>
+                                <option value="delivered">Entregue</option>
+                                <option value="returned">Devolvido</option>
+                                <option value="canceled">Cancelado</option>
+                            </select>
                         </div>
                     </div>
-
-
-                    </div>
-                
+                </div>
 
                 <!-- Sales Table -->
-                <div class="glass-card bg-white/70 dark:bg-[#1a1a1a]/70 backdrop-blur-xl p-0 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-x-auto">
-                    <table class="w-full text-left">
+                <div tabindex="0" role="region" aria-label="Log de vendas recentes" class="kihap-table-wrap">
+                    <table class="kihap-table">
                         <thead>
-                            <tr class="border-b border-gray-200 dark:border-gray-700">
-                                <th class="p-4">Nome do Cliente</th>
-                                <th class="p-4">Email</th>
-                                <th class="p-4">Produto</th>
-                                <th class="p-4">Valor</th>
-                                <th class="p-4">Status do Pagamento</th>
-                                <th class="p-4">Entrega</th>
-                                <th class="p-4">Data da Compra</th>
-                                <th class="p-4">Ações</th>
+                            <tr>
+                                <th>Nome do Cliente</th>
+                                <th>Email</th>
+                                <th>Produto</th>
+                                <th>Valor</th>
+                                <th>Status do Pagamento</th>
+                                <th>Entrega</th>
+                                <th>Data da Compra</th>
+                                <th class="text-center">Ações</th>
                             </tr>
                         </thead>
                         <tbody id="sales-table-body">
                             <tr>
-                                <td colspan="8" class="text-center p-8 text-gray-500">Carregando vendas...</td>
+                                <td colspan="8" class="text-center p-8 kihap-muted-text">Carregando vendas...</td>
                             </tr>
                         </tbody>
                     </table>
-                    <div id="sales-load-more-container" class="hidden p-4 border-t border-gray-100 dark:border-gray-800/80 text-center bg-gray-50/50 dark:bg-gray-800/20">
-                        <button type="button" id="sales-load-more-btn" class="px-6 py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-xl transition-all shadow-sm border border-blue-200 dark:border-blue-800/40">
+                    <div id="sales-load-more-container" class="hidden p-4 border-t border-[#D6D0C6] dark:border-gray-800 text-center bg-[#F2EFEA]/60 dark:bg-gray-900/40">
+                        <button type="button" id="sales-load-more-btn" class="kihap-btn-secondary !text-xs !py-2">
                             Carregar mais vendas (<span id="sales-loaded-count">0</span> de <span id="sales-total-count">0</span>)
                         </button>
                     </div>
@@ -969,7 +933,7 @@
             </div>
 
             <!-- Manage Products Content -->
-            <div id="content-manage-products" class="tab-content hidden space-y-6">
+            <div id="content-manage-products" role="tabpanel" aria-labelledby="tab-manage-products" class="tab-content hidden space-y-6">
                 <!-- VIEW 1: Catalog & Stock Overview -->
                 <div id="products-catalog-view" class="space-y-6">
                     <!-- Top KPI Cards Grid -->
@@ -2279,7 +2243,7 @@
             </div>
 
             <!-- Marketing Content -->
-            <div id="content-marketing" class="tab-content hidden">
+            <div id="content-marketing" role="tabpanel" aria-labelledby="tab-marketing" class="tab-content hidden">
                 <!-- Marketing Sub-Tabs (Smaller Pill Style) -->
                 <div class="mb-6 flex justify-start">
                     <div class="flex bg-gray-200/40 dark:bg-gray-800/40 p-1 rounded-lg backdrop-blur-sm">
@@ -2506,7 +2470,7 @@
             </div>
 
             <!-- Events Content -->
-            <div id="content-events" class="tab-content hidden">
+            <div id="content-events" role="tabpanel" aria-labelledby="tab-events" class="tab-content hidden">
                 <!-- Event KPIs -->
                 <div id="event-kpi-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                     <div id="kpi-card-registrations" role="button" tabindex="0"

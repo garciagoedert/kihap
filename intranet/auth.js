@@ -68,7 +68,8 @@ export function onAuthReady(callback) {
         } else {
             // Usuário está deslogado.
             // Redireciona para a página de login se não estiver nela.
-            if (window.location.pathname !== '/intranet/login.html' && window.location.pathname !== '/intranet/recuperacao.html') {
+            const authPublicPaths = ['/intranet/login', '/intranet/login.html', '/intranet/recuperacao', '/intranet/recuperacao.html'];
+            if (!authPublicPaths.includes(window.location.pathname)) {
                 window.location.href = 'login.html';
             }
             callback(null);
@@ -76,41 +77,127 @@ export function onAuthReady(callback) {
     });
 }
 
-// Função para obter o usuário atualmente logado e seus dados
-export function getCurrentUser() {
-    console.log('[DEBUG-AUTH] Solicitando getCurrentUser...');
-    return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-            console.error('[DEBUG-AUTH] Timeout ao tentar obter estado de autenticação (5s).');
-            resolve(null);
-        }, 5000);
+// Estado compartilhado (single-flight + cache por UID) para evitar múltiplas inscrições e timeouts simultâneos
+let _cachedUserUid = null;
+let _cachedUserData = null;
+let _pendingUserDataPromise = null;
+let _authReadyPromise = null;
+let _authCacheSyncAttached = false;
 
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            clearTimeout(timeout);
-            unsubscribe(); // Para de ouvir após obter o primeiro resultado
-            if (user) {
-                console.log('[DEBUG-AUTH] Firebase Auth detectou usuário:', user.uid);
-                const userData = await getUserData(user.uid);
-                if (userData) {
-                    console.log('[DEBUG-AUTH] Documento Firestore carregado com sucesso para:', user.uid);
-                } else {
-                    console.warn('[DEBUG-AUTH] Usuário logado no Auth, mas documento no Firestore NÃO encontrado.');
-                }
-                resolve(userData);
-            } else {
-                console.warn('[DEBUG-AUTH] Firebase Auth reportou usuário como NULL.');
-                resolve(null);
-            }
-        }, (error) => {
-            clearTimeout(timeout);
-            console.error('[DEBUG-AUTH] Erro no onAuthStateChanged:', error);
-            reject(error);
-        });
+function ensureAuthCacheSync() {
+    if (_authCacheSyncAttached) return;
+    _authCacheSyncAttached = true;
+    onAuthStateChanged(auth, (user) => {
+        if (!user || user.uid !== _cachedUserUid) {
+            _cachedUserUid = user ? user.uid : null;
+            _cachedUserData = null;
+            _pendingUserDataPromise = null;
+        }
     });
+}
+
+function waitForInitialAuthUser() {
+    if (auth.currentUser) {
+        return Promise.resolve(auth.currentUser);
+    }
+    if (_authReadyPromise) {
+        return _authReadyPromise;
+    }
+
+    _authReadyPromise = (async () => {
+        if (typeof auth.authStateReady === 'function') {
+            try {
+                await Promise.race([
+                    auth.authStateReady(),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('authStateReady timeout')), 8000))
+                ]);
+                return auth.currentUser;
+            } catch (err) {
+                console.warn('[DEBUG-AUTH] authStateReady falhou ou expirou, tentando fallback via listener:', err);
+            }
+        }
+
+        return await new Promise((resolve) => {
+            let settled = false;
+            let unsubscribe = () => {};
+            const timeout = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                unsubscribe();
+                console.error('[DEBUG-AUTH] Timeout ao tentar obter estado de autenticação (8s).');
+                resolve(auth.currentUser || null);
+            }, 8000);
+
+            unsubscribe = onAuthStateChanged(auth, (user) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                unsubscribe();
+                resolve(user);
+            }, (error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                unsubscribe();
+                console.error('[DEBUG-AUTH] Erro no onAuthStateChanged:', error);
+                resolve(null);
+            });
+        });
+    })();
+
+    return _authReadyPromise.finally(() => {
+        // Permite nova checagem caso ainda não haja usuário resolvido após erro/timeout
+        if (!auth.currentUser) {
+            _authReadyPromise = null;
+        }
+    });
+}
+
+// Função para obter o usuário atualmente logado e seus dados
+export async function getCurrentUser(forceRefresh = false) {
+    ensureAuthCacheSync();
+
+    const firebaseUser = await waitForInitialAuthUser();
+    if (!firebaseUser) {
+        _cachedUserUid = null;
+        _cachedUserData = null;
+        console.warn('[DEBUG-AUTH] Firebase Auth reportou usuário como NULL.');
+        return null;
+    }
+
+    if (!forceRefresh && _cachedUserUid === firebaseUser.uid && _cachedUserData) {
+        return _cachedUserData;
+    }
+
+    if (!forceRefresh && _pendingUserDataPromise) {
+        return _pendingUserDataPromise;
+    }
+
+    console.log('[DEBUG-AUTH] Carregando documento do usuário:', firebaseUser.uid);
+    _pendingUserDataPromise = getUserData(firebaseUser.uid)
+        .then((userData) => {
+            if (userData) {
+                _cachedUserUid = firebaseUser.uid;
+                _cachedUserData = userData;
+                console.log('[DEBUG-AUTH] Documento Firestore carregado com sucesso para:', firebaseUser.uid);
+            } else {
+                console.warn('[DEBUG-AUTH] Usuário logado no Auth, mas documento no Firestore NÃO encontrado.');
+            }
+            return userData;
+        })
+        .finally(() => {
+            _pendingUserDataPromise = null;
+        });
+
+    return _pendingUserDataPromise;
 }
 
 // Função de logout
 window.logout = function () {
+    _cachedUserUid = null;
+    _cachedUserData = null;
+    _pendingUserDataPromise = null;
+    _authReadyPromise = null;
     signOut(auth).then(() => {
         sessionStorage.clear();
         localStorage.clear();

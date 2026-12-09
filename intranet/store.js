@@ -21,6 +21,72 @@ import { getCurrentUser, checkAdminStatus } from './auth.js';
     let allCoupons = [];
     let allCheckins = [];
     let searchTimeout = null;
+    const mpAccountsMap = new Map();
+    const cieloAccountsMap = new Map();
+
+    const resolveSalePaymentAccount = (sale) => {
+        if (!sale || typeof sale !== 'object') {
+            return { gatewayKey: 'other', gateway: 'Outros', account: 'Não identificado' };
+        }
+        const prod = sale.productId ? allProducts.find(p => p.id === sale.productId) : null;
+
+        if (sale.saleType === 'manual' || sale.paymentMethod === 'manual_update') {
+            return {
+                gatewayKey: 'manual',
+                gateway: 'Manual',
+                account: sale.manualPaymentAccount || 'Manual (Admin)'
+            };
+        }
+
+        const hasGatewayRef = Boolean(
+            sale.paymentProvider ||
+            sale.cieloOrderNumber ||
+            sale.cieloAccountId ||
+            sale.mercadoPagoPreferenceId ||
+            sale.mercadoPagoPaymentId ||
+            sale.mpAccountId ||
+            sale.pagarmeOrderId ||
+            sale.stripeSessionId
+        );
+        if (!hasGatewayRef && (Number(sale.amountTotal || 0) === 0 || sale.paymentMethod === 'free')) {
+            return {
+                gatewayKey: 'free',
+                gateway: 'Gratuito',
+                account: 'Gratuito (R$ 0,00)'
+            };
+        }
+
+        if (sale.paymentProvider === 'cielo' || sale.cieloOrderNumber || sale.cieloAccountId) {
+            const accId = sale.cieloAccountId || prod?.cieloAccountId || 'default';
+            const accLabel = accId === 'default'
+                ? 'KIHAP STORE (Padrão)'
+                : (cieloAccountsMap.get(accId) || accId);
+            return { gatewayKey: 'cielo', gateway: 'Cielo', account: accLabel };
+        }
+
+        if (sale.paymentProvider === 'mercadopago' || sale.mercadoPagoPreferenceId || sale.mercadoPagoPaymentId || sale.mpAccountId) {
+            const prodMpAcc = prod && prod.paymentProvider !== 'cielo' ? prod.mpAccountId : '';
+            const accId = sale.mpAccountId || prodMpAcc || 'default';
+            const accLabel = accId === 'default'
+                ? 'STORE MP (Padrão)'
+                : (mpAccountsMap.get(accId) || accId);
+            return { gatewayKey: 'mercadopago', gateway: 'Mercado Pago', account: accLabel };
+        }
+
+        if (sale.paymentProvider === 'pagarme' || sale.pagarmeOrderId) {
+            return { gatewayKey: 'pagarme', gateway: 'Pagar.me', account: 'Pagar.me' };
+        }
+
+        if (sale.stripeSessionId || sale.paymentProvider === 'stripe') {
+            return { gatewayKey: 'stripe', gateway: 'Stripe', account: 'Stripe' };
+        }
+
+        return {
+            gatewayKey: 'other',
+            gateway: sale.paymentProvider || 'Outros',
+            account: 'Não identificado'
+        };
+    };
 
     const parseSaleCreatedTime = (val) => {
         if (!val) return 0;
@@ -50,6 +116,13 @@ const debounce = (func, delay) => {
 
 export async function setupStorePage() {
     const currentUser = await getCurrentUser();
+    if (!currentUser) {
+        localStorage.removeItem('currentUser');
+        const redirectTarget = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `login.html?redirect=${redirectTarget}`;
+        return;
+    }
+
     const isAdmin = await checkAdminStatus(currentUser);
     const isStore = currentUser && (currentUser.isStore === true || currentUser.isStore === 'true');
     const hasExplicitSub = currentUser && (
@@ -629,28 +702,30 @@ export async function setupStorePage() {
     const transferModalProductName = document.getElementById('transfer-modal-product-name');
 
     // --- Tab Switching Logic ---
-    function switchTab(activeTab) {
-        const tabs = [
-            { id: 'dashboard', el: tabDashboard },
-            { id: 'sales', el: tabSalesLog },
-            { id: 'products', el: tabManageProducts },
-            { id: 'marketing', el: tabMarketing },
-            { id: 'events', el: tabEvents }
-        ];
+    const storeTablist = document.getElementById('store-tablist');
+    const orderedTabs = [
+        { id: 'dashboard', el: tabDashboard },
+        { id: 'sales', el: tabSalesLog },
+        { id: 'products', el: tabManageProducts },
+        { id: 'marketing', el: tabMarketing },
+        { id: 'events', el: tabEvents }
+    ];
 
-        tabs.forEach(tab => {
+    function switchTab(activeTab) {
+        orderedTabs.forEach(tab => {
             if (!tab.el) return;
-            if (tab.id === activeTab) {
-                tab.el.classList.add('bg-white', 'dark:bg-gray-700', 'text-primary', 'shadow-sm');
-                tab.el.classList.remove('text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200');
-            } else {
-                tab.el.classList.remove('bg-white', 'dark:bg-gray-700', 'text-primary', 'shadow-sm');
-                tab.el.classList.add('text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200');
+            const isSelected = tab.id === activeTab;
+            tab.el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            tab.el.setAttribute('tabindex', isSelected ? '0' : '-1');
+            if (isSelected) {
+                tab.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             }
         });
 
         [contentDashboard, contentSalesLog, contentManageProducts, contentMarketing, contentEvents].forEach(content => {
-            if (content) content.classList.add('hidden');
+            if (!content) return;
+            content.classList.add('hidden');
+            content.removeAttribute('tabindex');
         });
 
         if (activeTab === 'dashboard' && contentDashboard) {
@@ -745,6 +820,24 @@ export async function setupStorePage() {
         if (allCheckins.length === 0) fetchEventSubscribers();
     });
 
+    if (storeTablist) {
+        const tabButtons = orderedTabs.map(t => t.el).filter(Boolean);
+        storeTablist.addEventListener('keydown', (e) => {
+            const idx = tabButtons.indexOf(document.activeElement);
+            if (idx === -1) return;
+            let nextIdx = null;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+            else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+            if (nextIdx !== null) {
+                e.preventDefault();
+                tabButtons[nextIdx].focus();
+                tabButtons[nextIdx].click();
+            }
+        });
+    }
+
     if (subtabBanners) subtabBanners.addEventListener('click', () => switchMarketingSubTab('banners'));
     if (subtabCoupons) subtabCoupons.addEventListener('click', () => switchMarketingSubTab('coupons'));
     if (subtabPayments) subtabPayments.addEventListener('click', () => switchMarketingSubTab('payments'));
@@ -756,9 +849,12 @@ export async function setupStorePage() {
     // --- Filter Toggle Logic ---
     if (toggleFiltersBtn && filterGridContainer) {
         toggleFiltersBtn.addEventListener('click', () => {
-            filterGridContainer.classList.toggle('hidden');
-            toggleFiltersBtn.classList.toggle('bg-blue-600');
-            toggleFiltersBtn.classList.toggle('text-white');
+            const isHidden = filterGridContainer.classList.toggle('hidden');
+            const isExpanded = !isHidden;
+            toggleFiltersBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+            toggleFiltersBtn.classList.toggle('!bg-[#111111]', isExpanded);
+            toggleFiltersBtn.classList.toggle('!text-[#FACC15]', isExpanded);
+            toggleFiltersBtn.classList.toggle('!border-[#111111]', isExpanded);
         });
     }
 
@@ -950,52 +1046,58 @@ export async function setupStorePage() {
     };
 
     const renderFulfillmentStatusTag = (status) => {
-        let colorClass = 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-transparent';
+        let badgeClass = 'kihap-badge-neutral';
+        let iconClass = 'fa-clock';
         let text = 'Pendente';
 
         switch (status) {
             case 'processing':
-                colorClass = 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 border border-blue-100 dark:border-blue-800/30';
+                badgeClass = 'kihap-badge-info';
+                iconClass = 'fa-box-open';
                 text = 'Em Preparação';
                 break;
             case 'shipped':
-                colorClass = 'bg-indigo-50 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-transparent';
+                badgeClass = 'kihap-badge-info';
+                iconClass = 'fa-shipping-fast';
                 text = 'Enviado';
                 break;
             case 'delivered':
-                colorClass = 'bg-green-50 dark:bg-green-900/50 text-green-600 dark:text-green-300 border border-green-100 dark:border-transparent';
+                badgeClass = 'kihap-badge-paid';
+                iconClass = 'fa-check-double';
                 text = 'Entregue';
                 break;
             case 'returned':
-                colorClass = 'bg-yellow-50 dark:bg-yellow-900/50 text-yellow-600 dark:text-yellow-300 border border-yellow-100 dark:border-transparent';
+                badgeClass = 'kihap-badge-pending';
+                iconClass = 'fa-undo';
                 text = 'Devolvido';
                 break;
             case 'canceled':
-                colorClass = 'bg-red-50 dark:bg-red-900/50 text-red-600 dark:text-red-300 border border-red-100 dark:border-transparent';
+                badgeClass = 'kihap-badge-canceled';
+                iconClass = 'fa-times-circle';
                 text = 'Cancelado';
                 break;
             default:
                 break;
         }
 
-        return `<span class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full ${colorClass}">${text}</span>`;
+        return `<span class="kihap-badge ${badgeClass}"><i class="fas ${iconClass} text-[9px]" aria-hidden="true"></i><span>${text}</span></span>`;
     };
 
     const renderStatusTag = (status) => {
         if (!status) return 'N/A';
 
         const statusMap = {
-            'paid': { text: 'Pago', class: 'bg-green-500/20 text-green-400' },
-            'approved': { text: 'Pago', class: 'bg-green-500/20 text-green-400' },
-            'active': { text: 'Ativa', class: 'bg-green-500/20 text-green-400' },
-            'authorized': { text: 'Ativa', class: 'bg-green-500/20 text-green-400' },
-            'cancelled': { text: 'Cancelado', class: 'bg-red-500/20 text-red-400' },
-            'canceled': { text: 'Cancelado', class: 'bg-red-500/20 text-red-400' },
-            'pending': { text: 'Pendente', class: 'bg-yellow-500/20 text-yellow-400' }
+            'paid': { text: 'Pago', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+            'approved': { text: 'Pago', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+            'active': { text: 'Ativa', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+            'authorized': { text: 'Ativa', cls: 'kihap-badge-paid', icon: 'fa-check-circle' },
+            'cancelled': { text: 'Cancelado', cls: 'kihap-badge-canceled', icon: 'fa-ban' },
+            'canceled': { text: 'Cancelado', cls: 'kihap-badge-canceled', icon: 'fa-ban' },
+            'pending': { text: 'Pendente', cls: 'kihap-badge-pending', icon: 'fa-clock' }
         };
-        const config = statusMap[status] || { text: 'Pendente', class: 'bg-yellow-500/20 text-yellow-400' };
+        const config = statusMap[status] || { text: 'Pendente', cls: 'kihap-badge-pending', icon: 'fa-clock' };
 
-        return `<span class="px-2 py-1 rounded-full text-xs font-medium ${config.class}">${config.text}</span>`;
+        return `<span class="kihap-badge ${config.cls}"><i class="fas ${config.icon} text-[9px]" aria-hidden="true"></i><span>${config.text}</span></span>`;
     };
 
     const escapeFiscalHtml = (val) => String(val ?? '')
@@ -1116,24 +1218,24 @@ export async function setupStorePage() {
             }
 
             row.innerHTML = `
-                <td class="p-4" data-label="Nome do Cliente">
+                <td data-label="Nome do Cliente">
                     ${nameDisplay}
                 </td>
-                <td class="p-4 text-gray-500 dark:text-gray-400 text-sm" data-label="Email">${sale.userEmail || 'N/A'}</td>
-                <td class="p-4" data-label="Produto">${productDisplay}</td>
-                <td class="p-4 text-gray-900 dark:text-white font-bold" data-label="Valor">${amount}</td>
-                <td class="p-4" data-label="Status do Pagamento">
+                <td class="text-sm kihap-muted-text" data-label="Email">${sale.userEmail || 'N/A'}</td>
+                <td data-label="Produto">${productDisplay}</td>
+                <td class="font-bold kihap-tabular" data-label="Valor">${amount}</td>
+                <td data-label="Status do Pagamento">
                     <div class="flex flex-col items-start gap-1">
                         ${renderStatusTag(sale.paymentStatus)}
                         ${renderFiscalStatusTag(sale.fiscal)}
                     </div>
                 </td>
-                <td class="p-4" data-label="Entrega">${renderFulfillmentStatusTag(sale.fulfillmentStatus)}</td>
-                <td class="p-4 text-gray-400 text-[10px] font-medium" data-label="Data da Compra">${date}</td>
-                <td class="p-4" data-label="Ações">
-                    <button class="update-status-btn w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors shadow-sm" 
-                        data-sale-id="${sale.id}" title="Ver Detalhes">
-                        <i class="fas fa-eye text-xs"></i>
+                <td data-label="Entrega">${renderFulfillmentStatusTag(sale.fulfillmentStatus)}</td>
+                <td class="text-[11px] font-medium kihap-muted-text kihap-tabular" data-label="Data da Compra">${date}</td>
+                <td class="text-center" data-label="Ações">
+                    <button type="button" class="update-status-btn kihap-action-icon-btn"
+                        data-sale-id="${sale.id}" title="Ver Detalhes" aria-label="Ver detalhes da venda de ${escapeFiscalHtml(sale.userName || 'cliente')}">
+                        <i class="fas fa-eye text-xs" aria-hidden="true"></i>
                     </button>
                 </td>
             `;
@@ -1300,20 +1402,25 @@ export async function setupStorePage() {
 
 
     const fetchMpAccounts = async () => {
-        if (!productMpAccountSelect) return;
         try {
             const q = query(collection(db, 'mercadopagoAccounts'));
             const querySnapshot = await getDocs(q);
-            
-            // Keep the default option
-            productMpAccountSelect.innerHTML = '<option value="default">STORE MP</option>';
-            
-            querySnapshot.forEach((doc) => {
-                const account = doc.data();
-                const option = document.createElement('option');
-                option.value = doc.id;
-                option.textContent = account.label || account.name || doc.id;
-                productMpAccountSelect.appendChild(option);
+            mpAccountsMap.clear();
+
+            if (productMpAccountSelect) {
+                productMpAccountSelect.innerHTML = '<option value="default">STORE MP</option>';
+            }
+
+            querySnapshot.forEach((docSnap) => {
+                const account = docSnap.data() || {};
+                const label = account.label || account.name || docSnap.id;
+                mpAccountsMap.set(docSnap.id, label);
+                if (productMpAccountSelect) {
+                    const option = document.createElement('option');
+                    option.value = docSnap.id;
+                    option.textContent = label;
+                    productMpAccountSelect.appendChild(option);
+                }
             });
         } catch (error) {
             console.error('Error fetching MP Accounts:', error);
@@ -1321,20 +1428,26 @@ export async function setupStorePage() {
     };
 
     const fetchCieloAccounts = async () => {
-        if (!productCieloAccountSelect) return;
         try {
             const q = query(collection(db, 'cieloAccounts'));
             const querySnapshot = await getDocs(q);
+            cieloAccountsMap.clear();
 
-            productCieloAccountSelect.innerHTML = '<option value="default">KIHAP STORE (Padrão)</option>';
+            if (productCieloAccountSelect) {
+                productCieloAccountSelect.innerHTML = '<option value="default">KIHAP STORE (Padrão)</option>';
+            }
 
             querySnapshot.forEach((docSnap) => {
                 const account = docSnap.data() || {};
+                const label = account.label || account.fantasyName || docSnap.id;
+                cieloAccountsMap.set(docSnap.id, label);
                 if (account.active === false) return;
-                const option = document.createElement('option');
-                option.value = docSnap.id;
-                option.textContent = account.label || account.fantasyName || docSnap.id;
-                productCieloAccountSelect.appendChild(option);
+                if (productCieloAccountSelect) {
+                    const option = document.createElement('option');
+                    option.value = docSnap.id;
+                    option.textContent = label;
+                    productCieloAccountSelect.appendChild(option);
+                }
             });
         } catch (error) {
             console.error('Error fetching Cielo Accounts:', error);
@@ -6994,9 +7107,7 @@ Requisitos:
         const isExtraSeat = isEventExtraSeatRecord(sub, currentSelectedEventProduct);
         const city = resolveEventCity(sub, currentSelectedEventProduct);
         const venue = resolveEventVenue(sub, currentSelectedEventProduct);
-        const gateway = sub.paymentProvider === 'cielo'
-            ? 'Cielo'
-            : (sub.paymentProvider === 'mercadopago' || sub.mercadoPagoPreferenceId || sub.mercadoPagoPaymentId ? 'Mercado Pago' : (sub.paymentProvider || 'Outros'));
+        const paymentAccInfo = resolveSalePaymentAccount(sub);
         return {
             city,
             venue,
@@ -7018,7 +7129,8 @@ Requisitos:
             time: sub.eventTime || '',
             amountCents: Number(sub.amountTotal || 0),
             amountFormatted: formatBrlAmount(sub.amountTotal),
-            gateway,
+            gateway: paymentAccInfo.gateway,
+            paymentAccount: paymentAccInfo.account,
             checkin: sub.checkinStatus === 'realizado' ? 'SIM' : 'NAO',
             createdAt: sub.created && sub.created.toDate ? new Date(sub.created.toDate()).toLocaleString('pt-BR') : ''
         };
@@ -7036,13 +7148,13 @@ Requisitos:
         const modePrefix = currentEventRecordType === 'seats'
             ? 'assentos'
             : (currentEventRecordType === 'all' ? 'todos' : 'inscricoes');
-        const headers = ['Cidade', 'Local/Teatro', 'Numero', 'Tipo', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Unidade', 'Programa', 'Graduacao/Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Valor (R$)', 'Gateway', 'Check-in', 'Data Compra'];
+        const headers = ['Cidade', 'Local/Teatro', 'Numero', 'Tipo', 'Nome', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF', 'Unidade', 'Programa', 'Graduacao/Categoria', 'Sessao', 'Assento/Cadeira', 'Ringue', 'Dia', 'Hora', 'Valor (R$)', 'Gateway', 'Conta de Recebimento', 'Check-in', 'Data Compra'];
         const rows = exportRowsSource.map(sub => {
             const r = buildEventExportRecord(sub);
             return [
                 r.city, r.venue, r.attendeeNumber, r.type, r.userName, r.payerName, r.userEmail, r.userPhone, r.userCpf,
                 r.unit, r.program, r.graduation, r.sessionLabel, r.seatLabel, r.ring, r.day, r.time,
-                r.amountFormatted, r.gateway, r.checkin, r.createdAt
+                r.amountFormatted, r.gateway, r.paymentAccount, r.checkin, r.createdAt
             ];
         });
         const csvLines = [
@@ -7145,7 +7257,7 @@ Requisitos:
         const cityHeaders = [
             'Cidade', 'Local/Teatro', 'Tipo', 'Numero', 'Sessao', 'Assento/Cadeira',
             'Participante', 'Responsavel/Pagador', 'Email', 'Telefone', 'CPF',
-            'Unidade', 'Programa', 'Graduacao/Categoria', 'Valor (R$)', 'Gateway', 'Check-in', 'Data Compra'
+            'Unidade', 'Programa', 'Graduacao/Categoria', 'Valor (R$)', 'Gateway', 'Conta de Recebimento', 'Check-in', 'Data Compra'
         ];
 
         sortedCities.forEach((city) => {
@@ -7176,6 +7288,7 @@ Requisitos:
                     r.graduation,
                     Number((r.amountCents / 100).toFixed(2)),
                     r.gateway,
+                    r.paymentAccount,
                     r.checkin,
                     r.createdAt
                 ])
@@ -7185,7 +7298,7 @@ Requisitos:
             ws['!cols'] = [
                 { wch: 18 }, { wch: 24 }, { wch: 20 }, { wch: 10 }, { wch: 22 }, { wch: 16 },
                 { wch: 28 }, { wch: 26 }, { wch: 28 }, { wch: 16 }, { wch: 15 },
-                { wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 13 }, { wch: 14 }, { wch: 10 }, { wch: 20 }
+                { wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 13 }, { wch: 14 }, { wch: 24 }, { wch: 10 }, { wch: 20 }
             ];
             window.XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(city, usedSheetNames));
         });

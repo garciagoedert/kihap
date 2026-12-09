@@ -1,0 +1,520 @@
+/* Kihap Store Intranet — Identidade Visual Kihap & Modern Web Guidance */
+
+@font-face {
+    font-family: 'Neue Machina';
+    src: url('/fonte/NeueMachina-Regular.woff') format('woff');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Neue Machina';
+    src: url('/fonte/NEUEMACHINA-ULTRABOLD.OTF') format('opentype');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --kihap-canvas: #F8F7F4;
+    --kihap-surface: #FFFFFF;
+    --kihap-subtle: #F2EFEA;
+    --kihap-border: #D6D0C6;
+    --kihap-border-ui: #B5ADA0;
+    --kihap-ink: #111111;
+    --kihap-ink-secondary: #4A453E;
+    --kihap-muted: #5C554C;
+    --kihap-gold: #FACC15;
+    --kihap-gold-hover: #EAB308;
+    --kihap-amber: #FF9800;
+    --kihap-accent-deep: #C26200;
+    --kihap-accent-text: #B45309;
+    --kihap-eyebrow-bg: #FFF4E0;
+    --kihap-eyebrow-border: #F5C57A;
+
+    --kihap-paid-bg: #ECFDF5;
+    --kihap-paid-ink: #15803D;
+    --kihap-paid-border: #86EFAC;
+
+    --kihap-pending-bg: #FFFBEB;
+    --kihap-pending-ink: #92400E;
+    --kihap-pending-border: #FCD34D;
+
+    --kihap-canceled-bg: #FEF2F2;
+    --kihap-canceled-ink: #B91C1C;
+    --kihap-canceled-border: #FCA5A5;
+
+    --kihap-info-bg: #FFF7ED;
+    --kihap-info-ink: #9A3412;
+    --kihap-info-border: #FDBA74;
+
+    --kihap-neutral-bg: #F2EFEA;
+    --kihap-neutral-ink: #4A453E;
+    --kihap-neutral-border: #D6D0C6;
+
+    color-scheme: light;
+    accent-color: #B45309;
+}
+
+html.dark {
+    --kihap-canvas: #0E0E10;
+    --kihap-surface: #17171A;
+    --kihap-subtle: #202025;
+    --kihap-border: #2C2C33;
+    --kihap-border-ui: #464652;
+    --kihap-ink: #F5F5F4;
+    --kihap-ink-secondary: #D4D4D8;
+    --kihap-muted: #A1A1AA;
+    --kihap-gold: #FACC15;
+    --kihap-gold-hover: #FDE047;
+    --kihap-amber: #FFA726;
+    --kihap-accent-deep: #FACC15;
+    --kihap-accent-text: #FCD34D;
+    --kihap-eyebrow-bg: rgba(250, 204, 21, 0.12);
+    --kihap-eyebrow-border: rgba(250, 204, 21, 0.35);
+
+    --kihap-paid-bg: rgba(22, 163, 74, 0.16);
+    --kihap-paid-ink: #86EFAC;
+    --kihap-paid-border: rgba(74, 222, 128, 0.32);
+
+    --kihap-pending-bg: rgba(217, 119, 6, 0.18);
+    --kihap-pending-ink: #FCD34D;
+    --kihap-pending-border: rgba(251, 191, 36, 0.35);
+
+    --kihap-canceled-bg: rgba(220, 38, 38, 0.18);
+    --kihap-canceled-ink: #FCA5A5;
+    --kihap-canceled-border: rgba(248, 113, 113, 0.35);
+
+    --kihap-info-bg: rgba(251, 146, 60, 0.16);
+    --kihap-info-ink: #FDBA74;
+    --kihap-info-border: rgba(251, 146, 60, 0.35);
+
+    --kihap-neutral-bg: #27272E;
+    --kihap-neutral-ink: #D4D4D8;
+    --kihap-neutral-border: #3F3F46;
+
+    color-scheme: dark;
+    accent-color: #FACC15;
+}
+
+body.kihap-intranet-store {
+    background-color: var(--kihap-canvas) !important;
+    color: var(--kihap-ink);
+    scrollbar-gutter: stable;
+}
+
+body.kihap-intranet-store :focus-visible {
+    outline: 3px solid var(--kihap-amber);
+    outline-offset: 2px;
+}
+
+/* Tipografia & Cabeçalho Editorial */
+.kihap-display-title {
+    font-family: 'Neue Machina', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: var(--kihap-ink);
+}
+
+.kihap-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--kihap-eyebrow-bg);
+    border: 1px solid var(--kihap-eyebrow-border);
+    color: var(--kihap-accent-text);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.kihap-muted-text {
+    color: var(--kihap-muted);
+}
+
+/* Superfície & Cards */
+body.kihap-intranet-store .kihap-card,
+body.kihap-intranet-store .glass-card {
+    background-color: var(--kihap-surface) !important;
+    border: 1px solid var(--kihap-border) !important;
+    border-radius: 1.25rem;
+    box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+}
+
+/* Tabs acessíveis (Modern Web Guidance: linha única + indicador forma + cor via aria-selected) */
+.kihap-tablist {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem;
+    background-color: var(--kihap-subtle);
+    border: 1px solid var(--kihap-border);
+    border-radius: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-inline-size: 100%;
+    scroll-snap-type: inline proximity;
+}
+
+.kihap-tablist::-webkit-scrollbar {
+    display: none;
+}
+
+.kihap-tab {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.05rem;
+    min-block-size: 40px;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--kihap-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.kihap-tab:hover {
+    color: var(--kihap-ink);
+    background-color: rgba(17, 17, 17, 0.04);
+}
+
+html.dark .kihap-tab:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.kihap-tab[aria-selected="true"] {
+    background-color: var(--kihap-surface);
+    color: var(--kihap-ink);
+    border-color: var(--kihap-border);
+    box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08);
+}
+
+.kihap-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.85rem;
+    inset-block-end: 0;
+    border-block-end: 3px solid var(--kihap-accent-deep);
+    border-radius: 999px;
+}
+
+.kihap-tab[aria-selected="true"] i {
+    color: var(--kihap-accent-text);
+}
+
+/* Botões Kihap */
+.kihap-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 42px;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    background-color: #111111;
+    color: #FFFFFF;
+    border: 1px solid #111111;
+    box-shadow: 0 2px 6px rgba(17, 17, 17, 0.12);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+}
+
+.kihap-btn-primary:hover {
+    background-color: #27272A;
+    border-color: #27272A;
+}
+
+.kihap-btn-primary i {
+    color: #FACC15;
+}
+
+html.dark .kihap-btn-primary {
+    background-color: #FACC15;
+    color: #111111;
+    border-color: #FACC15;
+}
+
+html.dark .kihap-btn-primary:hover {
+    background-color: #FDE047;
+    border-color: #FDE047;
+}
+
+html.dark .kihap-btn-primary i {
+    color: #111111;
+}
+
+.kihap-btn-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 42px;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+    background-color: #FACC15;
+    color: #111111;
+    border: 1px solid #EAB308;
+    box-shadow: 0 2px 6px rgba(234, 179, 8, 0.22);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.kihap-btn-accent:hover {
+    background-color: #EAB308;
+    border-color: #CA8A04;
+}
+
+.kihap-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 42px;
+    padding: 0.55rem 1.05rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    background-color: var(--kihap-surface);
+    color: var(--kihap-ink);
+    border: 1px solid var(--kihap-border-ui);
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.kihap-btn-secondary:hover {
+    background-color: var(--kihap-subtle);
+    border-color: var(--kihap-ink);
+}
+
+.kihap-btn-subtle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 42px;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    background-color: var(--kihap-subtle);
+    color: var(--kihap-ink-secondary);
+    border: 1px solid var(--kihap-border);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.kihap-btn-subtle:hover {
+    background-color: var(--kihap-border);
+    color: var(--kihap-ink);
+}
+
+/* Inputs & Selects */
+.kihap-label {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--kihap-muted);
+    margin-block-end: 0.45rem;
+}
+
+.kihap-input,
+.kihap-select {
+    width: 100%;
+    min-block-size: 44px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--kihap-ink);
+    background-color: var(--kihap-canvas);
+    border: 1px solid var(--kihap-border-ui);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.kihap-input::placeholder {
+    color: var(--kihap-muted);
+    opacity: 0.8;
+}
+
+.kihap-input:focus,
+.kihap-select:focus {
+    outline: none;
+    border-color: var(--kihap-amber);
+    background-color: var(--kihap-surface);
+    box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.18);
+}
+
+/* Tabela Responsiva com Header Sticky & Região Rolável */
+.kihap-table-wrap {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(72dvh, 760px);
+    background-color: var(--kihap-surface);
+    border: 1px solid var(--kihap-border);
+    border-radius: 1.25rem;
+    box-shadow: 0 1px 3px rgba(17, 17, 17, 0.04);
+}
+
+.kihap-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.kihap-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--kihap-subtle);
+    color: var(--kihap-muted);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.9rem 1rem;
+    border-block-end: 1px solid var(--kihap-border);
+    white-space: nowrap;
+}
+
+.kihap-table tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+.kihap-table tbody tr:hover {
+    background-color: var(--kihap-canvas);
+}
+
+.kihap-table tbody td {
+    padding: 0.9rem 1rem;
+    border-block-end: 1px solid var(--kihap-border);
+    vertical-align: middle;
+}
+
+.kihap-table tbody tr:last-child td {
+    border-block-end: 0;
+}
+
+.kihap-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Badges Semânticos (Alto Contraste + Ícone) */
+.kihap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.kihap-badge-paid {
+    background-color: var(--kihap-paid-bg);
+    color: var(--kihap-paid-ink);
+    border-color: var(--kihap-paid-border);
+}
+
+.kihap-badge-pending {
+    background-color: var(--kihap-pending-bg);
+    color: var(--kihap-pending-ink);
+    border-color: var(--kihap-pending-border);
+}
+
+.kihap-badge-canceled {
+    background-color: var(--kihap-canceled-bg);
+    color: var(--kihap-canceled-ink);
+    border-color: var(--kihap-canceled-border);
+}
+
+.kihap-badge-info {
+    background-color: var(--kihap-info-bg);
+    color: var(--kihap-info-ink);
+    border-color: var(--kihap-info-border);
+}
+
+.kihap-badge-neutral {
+    background-color: var(--kihap-neutral-bg);
+    color: var(--kihap-neutral-ink);
+    border-color: var(--kihap-neutral-border);
+}
+
+.kihap-action-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 36px;
+    min-block-size: 36px;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background-color: var(--kihap-subtle);
+    color: var(--kihap-ink);
+    border: 1px solid var(--kihap-border);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.kihap-action-icon-btn:hover {
+    background-color: #111111;
+    color: #FACC15;
+    border-color: #111111;
+}
+
+html.dark .kihap-action-icon-btn:hover {
+    background-color: #FACC15;
+    color: #111111;
+    border-color: #FACC15;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+    body.kihap-intranet-store *,
+    body.kihap-intranet-store *::before,
+    body.kihap-intranet-store *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Windows Forced Colors (High Contrast) */
+@media (forced-colors: active) {
+    .kihap-tab[aria-selected="true"]::after {
+        border-block-end-color: Highlight;
+    }
+    .kihap-btn-primary,
+    .kihap-btn-accent,
+    .kihap-btn-secondary,
+    .kihap-badge {
+        border: 1px solid ButtonText;
+    }
+}
